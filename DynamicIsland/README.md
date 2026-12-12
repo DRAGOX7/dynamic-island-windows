@@ -65,7 +65,8 @@ shortcut of their own.
    sound to other speakers or headphones.
 6. **Widgets**: weather with the next five days (Open-Meteo, for where you are to about 1 km, or a city you type),
    processor, memory and network use, and a camera mirror that can fill the whole island. You can add your next
-   meetings, your Claude Code tokens for the week (counted from its logs on this PC) and the battery.
+   meetings, your Claude Code tokens for the week (counted from its logs on this PC) and the battery. The page widens to
+   fit any four of them; with more, the edge fades and the mouse wheel or the arrows scroll.
 7. **Controls**: up to twelve tiles out of twenty, in your order. Wi-Fi, Bluetooth, microphone, dark mode, live
    captions, screenshot, keep awake, sound, switch output, mirror, teleprompter, translate what you copied, focus and more.
    **Copy text** reads text out of anything on screen, Arabic included. **Pick a colour** copies a colour as hex.

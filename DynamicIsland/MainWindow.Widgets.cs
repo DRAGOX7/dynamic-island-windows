@@ -4,6 +4,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using DynamicIsland.Services;
 
 namespace DynamicIsland
@@ -35,8 +36,11 @@ namespace DynamicIsland
                 if (_camera.Running) StopMirror(); else StartMirror();
             };
             BtnMirrorSize.Click += (_, _) => SetMirrorLarge(!_mirrorLarge);
-            // More widgets than fit: the wheel scrolls the row sideways.
-            WidgetScroll.PreviewMouseWheel += (_, e) => { WidgetScroll.ScrollToHorizontalOffset(WidgetScroll.HorizontalOffset - e.Delta * 0.8); e.Handled = true; };
+            // More widgets than fit: the wheel or the arrows scroll the row sideways.
+            WidgetsTab.PreviewMouseWheel += (_, e) => { e.Handled = true; ScrollWidgets(WidgetScroll.HorizontalOffset - e.Delta * 0.8, false); };
+            WidgetScroll.ScrollChanged += (_, _) => ShowWidgetHints();
+            BtnWidgetsLeft.Click += (_, _) => ScrollToHiddenWidget(false);
+            BtnWidgetsRight.Click += (_, _) => ScrollToHiddenWidget(true);
             WidgetRow.MouseRightButtonUp += (_, e) => { e.Handled = true; OpenSettings("widgets"); };
             WidgetsEmpty.MouseLeftButtonUp += (_, e) => { e.Handled = true; OpenSettings("widgets"); };
             LayoutWidgets();
@@ -169,28 +173,91 @@ namespace DynamicIsland
 
         bool _mirrorLarge;
 
+        /// <summary>The page grows until any four widgets fit. Past that it would cover too much of what is under it, so the row scrolls.</summary>
+        const double WidgetsMaxWidth = 804, WidgetGap = 8, WidgetFade = 56;
+        double _widgetsNeed;
+
+        double WidgetsWidth => _mirrorLarge ? PageWidth
+            : Math.Clamp(_widgetsNeed + TabHost.Margin.Left + TabHost.Margin.Right, PageWidth, Math.Max(PageWidth, Math.Min(WidgetsMaxWidth, _screenWidth - 40)));
+
         /// <summary>Puts your widgets side by side. What is left over goes to the mirror, where space does the most good.</summary>
         void LayoutWidgets()
         {
-            const double room = 596, gap = 8;
+            const double gap = WidgetGap;
             var known = new System.Collections.Generic.Dictionary<string, (Border card, double width)>
             {
                 ["weather"] = (WeatherCard, 226), ["pc"] = (PcCard, 140), ["mirror"] = (MirrorCard, 150),
                 ["next"] = (NextCard, 200), ["usage"] = (UsageCard, 158), ["battery"] = (BatteryCard, 108),
             };
             var show = _mirrorLarge ? new() { "mirror" } : _settings.Widgets.Where(known.ContainsKey).Distinct().ToList();
-            double spare = Math.Max(0, room - show.Sum(w => known[w].width) - gap * (show.Count - 1));
+            _widgetsNeed = show.Sum(w => known[w].width) + gap * (show.Count - 1);
+            double room = WidgetsWidth - TabHost.Margin.Left - TabHost.Margin.Right;
+            double spare = Math.Max(0, room - _widgetsNeed);
+            double pixel = VisualTreeHelper.GetDpi(this).DpiScaleX;
             WidgetRow.Children.Clear();
+            ScrollWidgets(0, false); // a different row starts at its beginning
             foreach (var w in show)
             {
                 var (card, width) = known[w];
-                card.Width = width + (show.Contains("mirror") ? (w == "mirror" ? spare : 0) : spare / show.Count);
+                // Whole screen pixels, rounded down: rounding up would push a row that fits just past the edge.
+                card.Width = Math.Floor((width + (show.Contains("mirror") ? (w == "mirror" ? spare : 0) : spare / show.Count)) * pixel) / pixel;
                 card.Margin = new Thickness(WidgetRow.Children.Count == 0 ? 0 : gap, 0, 0, 0);
                 WidgetRow.Children.Add(card);
             }
             WidgetsEmpty.Visibility = show.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
             BtnMirrorSize.Content = _mirrorLarge ? "\uE73F" : "\uE740";
             BtnMirrorSize.ToolTip = _mirrorLarge ? "Smaller" : "Larger";
+        }
+
+        // ------------------------------------------------------------------ when they don't all fit
+
+        static readonly DependencyProperty WidgetOffsetProperty = DependencyProperty.Register("WidgetOffset", typeof(double), typeof(MainWindow),
+            new PropertyMetadata(0.0, (d, e) => ((MainWindow)d).WidgetScroll.ScrollToHorizontalOffset((double)e.NewValue)));
+
+        void ScrollWidgets(double to, bool glide)
+        {
+            to = Math.Clamp(to, 0, WidgetScroll.ScrollableWidth);
+            double from = WidgetScroll.HorizontalOffset;
+            BeginAnimation(WidgetOffsetProperty, null); // the wheel takes over from an arrow that is still gliding
+            if (!glide || ReducedMotion) { WidgetScroll.ScrollToHorizontalOffset(to); return; }
+            BeginAnimation(WidgetOffsetProperty, new DoubleAnimation(from, to, TimeSpan.FromMilliseconds(320)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
+        }
+
+        /// <summary>Brings the next widget that is cut off on one side fully into view, clear of the fade.</summary>
+        void ScrollToHiddenWidget(bool right)
+        {
+            double left = 0, offset = WidgetScroll.HorizontalOffset, view = WidgetScroll.ViewportWidth, to = right ? WidgetScroll.ScrollableWidth : 0;
+            foreach (FrameworkElement card in WidgetRow.Children)
+            {
+                left += card.Margin.Left;
+                double end = left + card.Width;
+                if (right && end > offset + view - WidgetFade + 1) { to = end - view + WidgetFade; break; }
+                if (!right && left < offset + WidgetFade - 1) to = left - WidgetFade;
+                left = end;
+            }
+            ScrollWidgets(to, true);
+        }
+
+        (bool left, bool right, double view) _hints;
+
+        /// <summary>An edge fades out and shows an arrow while there is more on that side.</summary>
+        void ShowWidgetHints()
+        {
+            bool left = WidgetScroll.HorizontalOffset > 2, right = WidgetScroll.HorizontalOffset < WidgetScroll.ScrollableWidth - 2;
+            var now = (left, right, WidgetScroll.ViewportWidth);
+            if (now == _hints) return;
+            _hints = now;
+            BtnWidgetsLeft.Visibility = left ? Visibility.Visible : Visibility.Collapsed;
+            BtnWidgetsRight.Visibility = right ? Visibility.Visible : Visibility.Collapsed;
+            if (!left && !right) { WidgetScroll.OpacityMask = null; return; }
+            double part = WidgetFade / WidgetScroll.ViewportWidth;
+            var mask = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(1, 0) };
+            mask.GradientStops.Add(new GradientStop(left ? Colors.Transparent : Colors.Black, 0));
+            mask.GradientStops.Add(new GradientStop(Colors.Black, part));
+            mask.GradientStops.Add(new GradientStop(Colors.Black, 1 - part));
+            mask.GradientStops.Add(new GradientStop(right ? Colors.Transparent : Colors.Black, 1));
+            mask.Freeze();
+            WidgetScroll.OpacityMask = mask;
         }
 
         void SetMirrorLarge(bool on)

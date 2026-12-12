@@ -26,7 +26,7 @@ namespace DynamicIsland
     {
         // The window only needs its full height while expanded; compact states fit in a short strip,
         // which keeps every repaint (bars run at 30 fps while music plays) about 2.5× cheaper.
-        const double WinW = 760, WinH = 320, CompactH = 126;
+        const double WinW = 880, WinH = 320, CompactH = 126;
         TrayIcon _tray;
 
         enum Mode { Idle, Music, NowPlaying, Timer, Agent, AgentDone, Hud, Charging, Download, Notice, Alert, Approve, Prompter, Expanded }
@@ -98,11 +98,15 @@ namespace DynamicIsland
             Microsoft.Win32.SystemEvents.DisplaySettingsChanged += (_, _) => Dispatcher.BeginInvoke(PlaceWindow);
         }
 
+        double _screenWidth;
+
         void PlaceWindow()
         {
             Width = WinW;
             Height = HeightFor(_mode);
             var screen = _hwnd == IntPtr.Zero ? null : ChosenScreen();
+            _screenWidth = screen == null ? SystemParameters.PrimaryScreenWidth : (screen.Area.Right - screen.Area.Left) / screen.Scale;
+            if (IsLoaded) { LayoutWidgets(); ResizeExpanded(); } // a narrower display has room for fewer of them
             if (screen == null || screen.Primary)
             {
                 Left = (SystemParameters.PrimaryScreenWidth - WinW) / 2;
@@ -244,12 +248,14 @@ namespace DynamicIsland
             return _settings.ClosedSize switch { 0 => (w * 0.9, h - 4), 2 => (w * 1.12, h + 6), _ => (w, h) };
         }
 
+        const double PageWidth = 640;
+
         /// <summary>Some pages need more room than others.</summary>
         (double w, double h) ExpandedSize =>
             _tabPanel == SettingsTab ? (700, 400)
-            : _tabPanel == WidgetsTab && _mirrorLarge ? (640, 400)
-            : _tabPanel == ControlsTab ? (640, 228 + 52 * Math.Max(0, TileRows - 2))
-            : (640, 228);
+            : _tabPanel == WidgetsTab ? (WidgetsWidth, _mirrorLarge ? 400 : 228)
+            : _tabPanel == ControlsTab ? (PageWidth, 228 + 52 * Math.Max(0, TileRows - 2))
+            : (PageWidth, 228);
 
         (double w, double h) NormalSize(Mode m) => (m, Floating) switch
         {
@@ -369,6 +375,8 @@ namespace DynamicIsland
         /// <summary>The open island changes size when the page it shows needs more or less room.</summary>
         void ResizeExpanded()
         {
+            // The tabs stay where they are when a page grows sideways, so the next one you aim for hasn't moved.
+            HeaderBar.MaxWidth = _tabPanel == WidgetsTab ? PageWidth - 40 : double.PositiveInfinity;
             if (_mode != Mode.Expanded) return;
             var (w, h) = ExpandedSize;
             if (Math.Abs(_w.Target - w) < 0.5 && Math.Abs(_h.Target - h) < 0.5) return;

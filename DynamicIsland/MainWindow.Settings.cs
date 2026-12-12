@@ -470,7 +470,7 @@ namespace DynamicIsland
                 LayoutWidgets();
                 return null;
             }, problem));
-            Note("If they don't all fit, the mouse wheel scrolls them.");
+            Note("The page grows to fit any four. With more, scroll with the mouse wheel or the arrows.");
 
             Card("Weather",
                 Toggle("wx", "Show the weather", "From Open-Meteo", _settings.Weather, v => { _settings.Weather = v; _weatherAt = DateTime.MinValue; }),
