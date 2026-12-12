@@ -300,7 +300,10 @@ dotnet publish -c Release -o ..\publish
 ```
 
 Publishing precompiles the app (ReadyToRun), so it starts faster and uses less memory than a plain
-`dotnet build`. It needs the .NET 10 Desktop Runtime.
+`dotnet build`. It needs the .NET 10 Desktop Runtime. The [installer](../README.md#make-the-installer) brings its own.
+
+Starting it a second time opens the island that is already running. `DynamicIsland.exe --disconnect-all` takes its hooks out
+of Claude Code's and Codex' settings.
 
 ## Memory
 

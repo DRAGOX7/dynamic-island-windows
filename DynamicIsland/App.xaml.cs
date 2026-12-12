@@ -24,8 +24,18 @@ namespace DynamicIsland
                 return;
             }
 
+            // The uninstaller calls this: nothing of ours stays behind in Claude Code's, Codex' or Windows' own settings.
+            if (e.Args.Length > 0 && e.Args[0] == "--disconnect-all")
+            {
+                string err = (ClaudeHooks.IsInstalled() ? ClaudeHooks.Uninstall() : null) ?? (CodexHooks.IsInstalled() ? CodexHooks.Uninstall() : null);
+                if (err != null) Log(new Exception(err));
+                Shutdown(err == null ? 0 : 1);
+                return;
+            }
+
             _single = new Mutex(true, "DynamicIslandForWindows.SingleInstance", out bool first);
-            if (!first) { Shutdown(); return; }
+            // Clicked in the Start menu while it already runs: open the one that is there.
+            if (!first) { Signal("Open"); Shutdown(); return; }
             base.OnStartup(e);
 
             DispatcherUnhandledException += (_, a) => { Log(a.Exception); a.Handled = true; };
@@ -40,6 +50,8 @@ namespace DynamicIsland
 
             _island = new MainWindow(settings);
             _island.Show();
+            Listen("Open", _island.OpenFromOutside);
+            Listen("Quit", Quit); // the installer asks for this before it replaces or removes the files
 
             if (Environment.GetEnvironmentVariable("DI_MEMDIAG") == "1")
             {
@@ -47,6 +59,16 @@ namespace DynamicIsland
                 t.Tick += (_, _) => { t.Stop(); DumpMemory(); };
                 t.Start();
             }
+        }
+
+        static EventWaitHandle Event(string name) => new(false, EventResetMode.AutoReset, "DynamicIslandForWindows." + name);
+
+        static void Signal(string name) { try { using var e = Event(name); e.Set(); } catch { } }
+
+        void Listen(string name, Action act)
+        {
+            try { ThreadPool.RegisterWaitForSingleObject(Event(name), (_, _) => Dispatcher.BeginInvoke(act), null, Timeout.Infinite, false); }
+            catch (Exception ex) { Log(ex); }
         }
 
         public void Quit()

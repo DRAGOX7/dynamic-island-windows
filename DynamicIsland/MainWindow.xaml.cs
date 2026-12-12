@@ -150,6 +150,8 @@ namespace DynamicIsland
             };
         }
 
+        internal void OpenFromOutside() { if (!_expanded) ToggleFromShortcut(); }
+
         void OnLoaded(object sender, RoutedEventArgs e)
         {
             InitTabs();
