@@ -190,7 +190,7 @@ namespace DynamicIsland
             {
                 ["weather"] = (WeatherCard, 226), ["pc"] = (PcCard, 140), ["mirror"] = (MirrorCard, 150),
                 ["next"] = (NextCard, 200), ["usage"] = (UsageCard, 158), ["battery"] = (BatteryCard, 108),
-                ["prayer"] = (PrayerCard, 232),
+                ["prayer"] = (PrayerCard, 232), ["due"] = (DueCard, 236),
             };
             var show = _mirrorLarge ? new() { "mirror" } : _settings.Widgets.Where(known.ContainsKey).Distinct().ToList();
             _widgetsNeed = show.Sum(w => known[w].width) + gap * (show.Count - 1);

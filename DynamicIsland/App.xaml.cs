@@ -29,6 +29,7 @@ namespace DynamicIsland
             {
                 string err = (ClaudeHooks.IsInstalled() ? ClaudeHooks.Uninstall() : null) ?? (CodexHooks.IsInstalled() ? CodexHooks.Uninstall() : null);
                 if (err != null) Log(new Exception(err));
+                WindowsPopups.Apply(Settings.Load(), running: false);
                 Shutdown(err == null ? 0 : 1);
                 return;
             }
@@ -59,6 +60,12 @@ namespace DynamicIsland
                 t.Tick += (_, _) => { t.Stop(); DumpMemory(); };
                 t.Start();
             }
+        }
+
+        protected override void OnSessionEnding(SessionEndingCancelEventArgs e)
+        {
+            base.OnSessionEnding(e);
+            _island?.LetPopupsBack();
         }
 
         static EventWaitHandle Event(string name) => new(false, EventResetMode.AutoReset, "DynamicIslandForWindows." + name);

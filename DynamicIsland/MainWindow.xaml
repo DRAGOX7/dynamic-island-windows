@@ -740,6 +740,17 @@
                                 <StackPanel x:Name="NextList" Grid.Row="1" Margin="0,7,0,0"/>
                             </Grid>
                         </Border>
+                        <Border x:Name="DueCard" Background="{StaticResource Card}" CornerRadius="18" Padding="14,12">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+                                <TextBlock Style="{StaticResource Caption}" Text="DEADLINES"/>
+                                <TextBlock x:Name="DueMore" Style="{StaticResource Caption}" HorizontalAlignment="Right" FontWeight="Normal" ToolTipService.InitialShowDelay="200" Background="Transparent"/>
+                                <StackPanel x:Name="DueList" Grid.Row="1" Margin="0,5,0,0"/>
+                            </Grid>
+                        </Border>
                         <Border x:Name="PrayerCard" Background="{StaticResource Card}" CornerRadius="18" Padding="14,12" Cursor="Hand">
                             <Grid>
                                 <Grid.ColumnDefinitions>

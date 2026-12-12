@@ -13,6 +13,10 @@ namespace DynamicIsland.Services
     public sealed record CalendarEvent(string Title, DateTime Start, DateTime End, bool AllDay, string JoinUrl, string Place)
     {
         public string Key => Start.Ticks + "|" + Title;
+        /// <summary>The calendar's own name for it, which stays when the time changes.</summary>
+        public string Id { get; init; } = "";
+        /// <summary>Its category. In Moodle that is the course.</summary>
+        public string Group { get; init; } = "";
     }
 
     /// <summary>
@@ -22,7 +26,15 @@ namespace DynamicIsland.Services
     public sealed class CalendarService
     {
         const int MaxBytes = 20 * 1024 * 1024;
-        static readonly TimeSpan Every = TimeSpan.FromMinutes(10), Ahead = TimeSpan.FromDays(8);
+        readonly TimeSpan _every, _ahead;
+        readonly HttpClient _http;
+
+        public CalendarService(int daysAhead = 8, TimeSpan? every = null, TimeSpan? patience = null)
+        {
+            _ahead = TimeSpan.FromDays(daysAhead);
+            _every = every ?? TimeSpan.FromMinutes(10);
+            _http = patience is TimeSpan p ? Web.CreateClient(p) : Web.Http;
+        }
 
         DateTime _nextLoad = DateTime.MinValue;
         bool _busy;
@@ -73,24 +85,29 @@ namespace DynamicIsland.Services
             string url = _url;
             try
             {
-                using var r = await Web.Http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead);
+                using var r = await _http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead);
                 if (!r.IsSuccessStatusCode) throw new HttpRequestException("status " + (int)r.StatusCode);
                 if (r.Content.Headers.ContentLength > MaxBytes) throw new InvalidOperationException("too big");
-                string text = await r.Content.ReadAsStringAsync();
+                string text = Whole(await r.Content.ReadAsByteArrayAsync());
+                // What Moodle says about a link that stopped working, and about a calendar with nothing in it.
+                if (text.StartsWith("Invalid authentication")) throw new UnauthorizedAccessException();
+                if (text.StartsWith("bad serialization")) text = "BEGIN:VCALENDAR\nEND:VCALENDAR";
                 if (!text.Contains("BEGIN:VCALENDAR")) throw new FormatException();
+                // A download that broke off must not look like a calendar with fewer things in it.
+                if (!text.TrimEnd().EndsWith("END:VCALENDAR")) throw new InvalidOperationException("cut off");
                 var now = DateTime.Now;
-                var found = await Task.Run(() => Parse(text, now.AddHours(-12), now + Ahead));
+                var found = await Task.Run(() => Parse(text, now.AddHours(-30), now + _ahead));
                 if (url != _url) return; // the link was changed meanwhile
                 Events = found;
                 Error = null;
                 Loaded = true;
-                _nextLoad = DateTime.Now + Every;
+                _nextLoad = DateTime.Now + _every;
             }
             catch (Exception ex)
             {
                 if (url != _url) return;
-                Error = ex is FormatException ? "That link isn't a calendar" : "Calendar unavailable";
-                _nextLoad = DateTime.Now.AddMinutes(1); // keep showing the last good copy, and try again soon
+                Error = ex is FormatException ? "That link isn't a calendar" : ex is UnauthorizedAccessException ? "This link no longer works. Copy a new one" : "Calendar unavailable";
+                _nextLoad = DateTime.Now.AddMinutes(ex is UnauthorizedAccessException ? 30 : 1); // keep showing the last good copy, and try again soon
             }
             finally { _busy = false; }
             Changed?.Invoke();
@@ -104,7 +121,7 @@ namespace DynamicIsland.Services
 
         sealed class Raw
         {
-            public string Uid = "", Title = "", Place = "", Text = "", Url = "", Conference = "", Rule;
+            public string Uid = "", Group = "", Title = "", Place = "", Text = "", Url = "", Conference = "", Rule;
             public DateTime Start; public DateTime? End; public TimeSpan? Length; public bool AllDay, Cancelled; public TimeZoneInfo Zone;
             public readonly HashSet<DateTime> Except = new();
             public DateTime? Replaces;
@@ -139,10 +156,25 @@ namespace DynamicIsland.Services
                     if (r.Replaces == null && replaced.Contains((r.Uid, local))) continue;
                     var end = r.AllDay ? local + length : ToLocal(start + length, r);
                     if (end < from || local > to) continue;
-                    result.Add(new CalendarEvent(r.Title.Length > 0 ? r.Title : "Busy", local, end, r.AllDay, JoinLink(r), r.Place));
+                    result.Add(new CalendarEvent(r.Title.Length > 0 ? r.Title : "Busy", local, end, r.AllDay, JoinLink(r), r.Place) { Id = r.Uid, Group = r.Group });
                 }
             }
             return result.OrderBy(e => e.Start).ToList();
+        }
+
+        /// <summary>Long lines are cut by bytes, also through the middle of an Arabic letter. Join them before reading the letters.</summary>
+        internal static string Whole(byte[] b)
+        {
+            var o = new byte[b.Length];
+            int n = 0;
+            for (int i = 0; i < b.Length; i++)
+            {
+                int eol = b[i] == '\n' ? 1 : b[i] == '\r' && i + 1 < b.Length && b[i + 1] == '\n' ? 2 : 0;
+                if (eol > 0 && i + eol < b.Length && b[i + eol] is (byte)' ' or (byte)'\t') { i += eol; continue; }
+                o[n++] = b[i];
+            }
+            int bom = n >= 3 && o[0] == 0xEF && o[1] == 0xBB && o[2] == 0xBF ? 3 : 0;
+            return Encoding.UTF8.GetString(o, bom, n - bom);
         }
 
         static IEnumerable<string> Unfold(string ics)
@@ -174,6 +206,7 @@ namespace DynamicIsland.Services
             switch (head[0].ToUpperInvariant())
             {
                 case "UID": r.Uid = value; break;
+                case "CATEGORIES": r.Group = Plain(value); break;
                 case "SUMMARY": r.Title = Plain(value); break;
                 case "LOCATION": r.Place = Plain(value); break;
                 case "DESCRIPTION": r.Text = Plain(value); break;

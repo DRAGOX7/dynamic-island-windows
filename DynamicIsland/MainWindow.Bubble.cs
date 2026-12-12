@@ -155,6 +155,7 @@ namespace DynamicIsland
             TickMeetings();
             TickReminders();
             TickPrayers();
+            TickDeadlines();
             TickPhone();
             TickBreak();
             TickUsage();

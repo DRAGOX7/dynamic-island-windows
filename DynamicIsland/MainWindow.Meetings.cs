@@ -57,13 +57,15 @@ namespace DynamicIsland
 
         bool _nextIsTodo;
 
-        /// <summary>What comes first: a meeting or one of your reminders.</summary>
+        /// <summary>What comes first: a meeting, one of your reminders or something to hand in.</summary>
         string NextEventLine(TimeSpan within, out bool isTodo)
         {
             var now = DateTime.Now;
             var e = _calendar.Upcoming(now).FirstOrDefault(x => !x.AllDay && x.Start - now < within);
             var t = _settings.Todos.Where(x => !x.Done && !x.Told && x.Due > now && x.Due - now < within).MinBy(x => x.Due);
-            isTodo = t != null && (e == null || t.Due < e.Start);
+            var d = OpenDeadlines(DueClock()).FirstOrDefault(x => x.Due > now && x.Due - now < within);
+            isTodo = t != null && (e == null || t.Due < e.Start) && (d == null || t.Due < d.Due);
+            if (d != null && !isTodo && (e == null || d.Due < e.Start)) return $"{d.Title}, due {(d.Shown.Date == now.Date ? "" : "tomorrow ")}{d.Shown:t}";
             if (isTodo) return $"{t.Text}  {(t.Due.Value.Date == now.Date ? "" : DayText(t.Due.Value) + " ")}{t.Due.Value:t}";
             return e == null ? null : $"{e.Title}  {When(e, now)}";
         }
@@ -131,6 +133,7 @@ namespace DynamicIsland
         string ConnectCalendar(string typed)
         {
             string url = CalendarService.Normalize(typed);
+            if (url != null && (Deadlines.IsMoodle(url) || Deadlines.IsExportPage(url))) return ConnectMoodle(typed); // the right link in the wrong box
             if (url == null)
                 return typed?.Trim().StartsWith("http:", StringComparison.OrdinalIgnoreCase) == true
                     ? "Use a link that starts with https, so nobody can read it on the way" : "That isn't a calendar link";

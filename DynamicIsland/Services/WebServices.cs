@@ -11,10 +11,10 @@ namespace DynamicIsland.Services
 {
     static class Web
     {
-        public static readonly HttpClient Http = CreateClient();
-        static HttpClient CreateClient()
+        public static readonly HttpClient Http = CreateClient(TimeSpan.FromSeconds(10));
+        public static HttpClient CreateClient(TimeSpan patience)
         {
-            var c = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
+            var c = new HttpClient { Timeout = patience };
             c.DefaultRequestHeaders.UserAgent.ParseAdd("DynamicIslandForWindows/1.0");
             return c;
         }

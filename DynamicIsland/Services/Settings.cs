@@ -138,6 +138,13 @@ namespace DynamicIsland.Services
         /// <summary>Minutes before a meeting to say so. 0: never.</summary>
         public int MeetingNotice { get; set; } = 5;
 
+        /// <summary>The link of your university's Moodle calendar, encrypted for this Windows user. Null: deadlines are off.</summary>
+        public string DeadlineLink { get; set; }
+        public List<Deadline> Deadlines { get; set; } = new();
+        /// <summary>Hours before something is due to say so, early and once more. 0: never.</summary>
+        public int DeadlineFirst { get; set; } = 24;
+        public int DeadlineLast { get; set; } = 3;
+
         /// <summary>A city you picked. Null: use Windows' location.</summary>
         public string WeatherCity { get; set; }
         public double WeatherLat { get; set; }
@@ -161,6 +168,10 @@ namespace DynamicIsland.Services
         public int PrompterSpeed { get; set; } = 34;
 
         public bool Notify { get; set; } = true;
+        /// <summary>Keep Windows' own pop-ups away while the island runs, with Do not disturb.</summary>
+        public bool NotifyOnlyHere { get; set; }
+        /// <summary>The island turned Do not disturb on, so it is the one to turn it off.</summary>
+        public bool QuietByIsland { get; set; }
         /// <summary>"all", "sender" or "app".</summary>
         public string NotifyShows { get; set; } = "all";
         public int NotifySeconds { get; set; } = 6;
@@ -210,6 +221,10 @@ namespace DynamicIsland.Services
                 if (t.RemindAt == null) t.Remind(null);
                 else if (!Reminders.Known(t.Repeat)) t.Repeat = null;
             }
+            Deadlines ??= new();
+            Deadlines.RemoveAll(d => string.IsNullOrEmpty(d?.Id) || string.IsNullOrWhiteSpace(d.Title));
+            foreach (var d in Deadlines) { d.Course ??= ""; d.CourseName ??= ""; d.Due = DateTime.SpecifyKind(d.Due, DateTimeKind.Unspecified); }
+            DeadlineFirst = Math.Clamp(DeadlineFirst, 0, 336); DeadlineLast = Math.Clamp(DeadlineLast, 0, 48);
             Timers ??= new();
             Timers.RemoveAll(t => t == null || t.Length <= TimeSpan.Zero || t.Length > LengthReader.Longest || (t.EndsAt == null && t.Left <= TimeSpan.Zero));
             foreach (var t in Timers)

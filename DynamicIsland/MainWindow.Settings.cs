@@ -471,6 +471,7 @@ namespace DynamicIsland
             ("pc", "", "This PC", "processor, memory, network"),
             ("mirror", "", "Mirror", "your camera, takes the free space"),
             ("next", "", "Up next", "your calendar"),
+            ("due", "\uE7BE", "Deadlines", "what to hand in, from Moodle"),
             ("prayer", "\uE708", "Prayer times", "the next one and today's five"),
             ("usage", "", "Claude Code use", "tokens, read on this PC"),
             ("battery", "", "Battery", null),
@@ -683,6 +684,8 @@ namespace DynamicIsland
                 if (!_calendar.Loaded && _calendar.Error == null)
                     Later(900, () => { if (_setShown == "calendar" && !_typing) RebuildSettingsPage(); });
                 Note("Add the Up next widget under Widgets to see your day.");
+                BuildDeadlines();
+                if (NeedsMoodleLink) Card("Where to find the link", MoodleHelp());
                 return;
             }
             var problem = ProblemLine();
@@ -695,12 +698,21 @@ namespace DynamicIsland
             });
             Card("Connect your calendar", view);
             SetBody.Children.Add(problem);
-            Card("Where to find the link",
+            BuildDeadlines();
+            var help = new List<FrameworkElement>
+            {
                 Row("Google Calendar", "On the web: Settings, your calendar, “Secret address in iCal format”", null),
                 Row("Outlook", "On the web: Settings, Calendar, Shared calendars, publish it and copy the ICS link", null),
-                Row("Apple", "iCloud Calendar: share as a public calendar and copy the link", null));
-            Note("The island only reads it. The link is stored encrypted on this PC and nothing is sent anywhere else.");
+                Row("Apple", "iCloud Calendar: share as a public calendar and copy the link", null),
+            };
+            if (NeedsMoodleLink) help.Insert(0, MoodleHelp());
+            Card("Where to find the links", help.ToArray());
+            Note("The island only reads them. The links are stored encrypted on this PC and nothing is sent anywhere else.");
         }
+
+        bool NeedsMoodleLink => !DeadlinesOn || _moodle.Error != null;
+
+        FrameworkElement MoodleHelp() => Row("Moodle", "On its website: Calendar, Import or export calendars, Export calendar. Choose All events, press “Get calendar URL” and copy it", null);
 
         void BuildAbout()
         {
@@ -712,7 +724,7 @@ namespace DynamicIsland
                 Row("Prayer times", "Worked out on this PC. A city you type is looked up with Open-Meteo", State(PrayersOn)),
                 Row("Translate", "Only what you translate, to MyMemory", State(null)),
                 Row("Files for your phone", "Only to the phone that scanned the code, over your Wi-Fi, encrypted", State(null)),
-                Row("Calendar", "Nothing is sent. It downloads your calendar link", State(_calendar.Connected)));
+                Row("Calendar and deadlines", "Nothing is sent. It downloads the links you paste", State(_calendar.Connected || DeadlinesOn)));
             Card("What stays here",
                 Row("Notes, to-dos, shelf and clipboard", "The clipboard is forgotten when the island quits", null),
                 Row("Windows notifications", "Read from Windows' own list and never saved", State(_settings.Notify)),

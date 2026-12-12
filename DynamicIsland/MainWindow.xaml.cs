@@ -150,6 +150,8 @@ namespace DynamicIsland
             };
         }
 
+        internal void LetPopupsBack() => WindowsPopups.Apply(_settings, running: false);
+
         internal void OpenFromOutside() { if (!_expanded) ToggleFromShortcut(); }
 
         void OnLoaded(object sender, RoutedEventArgs e)
@@ -173,6 +175,7 @@ namespace DynamicIsland
             InitMessages();
             InitSearch();
             InitMeetings();
+            InitDeadlines();
             InitPrompter();
             InitGhost();
 
@@ -230,6 +233,7 @@ namespace DynamicIsland
 
         public void Shutdown()
         {
+            WindowsPopups.Apply(_settings, running: false); // pop-ups come back with nobody else here to show them
             _phone?.Dispose();
             _shuttingDown = true;
             _tick.Stop();

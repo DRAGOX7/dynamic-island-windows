@@ -47,6 +47,7 @@ namespace DynamicIsland
 
         void ApplyMessageSettings()
         {
+            WindowsPopups.Apply(_settings);
             if (_settings.Notify) _feed.Start();
             else { _feed.Stop(); _missed.Clear(); if (_mode == Mode.Message) EndMessage(); }
             if (_expanded && _tabPanel == MessagesTab) RenderFeed();
@@ -63,6 +64,7 @@ namespace DynamicIsland
 
         void OnMessages(List<AppMessage> fresh)
         {
+            if (WindowsPopups.TurnedOffByYou(_settings) && _setShown == "notify") RebuildSettingsPage();
             bool learned = false;
             foreach (var m in fresh.Where(m => m.AppId.Length > 0 && !_settings.NotifyApps.ContainsKey(m.AppId))) { _settings.NotifyApps[m.AppId] = m.App; learned = true; }
             if (learned) { _settings.Save(); if (_setShown == "notify") RebuildSettingsPage(); }
@@ -270,7 +272,15 @@ namespace DynamicIsland
             else if (!_feed.Allowed)
                 Card(null, Row("Windows doesn't let the island read them", "Allow desktop apps to see your notifications", SetPill("Open Windows Settings", () => QuickControls.Launch("ms-settings:privacy-notifications"), true)));
 
+            WindowsPopups.TurnedOffByYou(_settings);
             Card("When one comes in",
+                Toggle("notifyonly", "Only on the island", "Turns on Do not disturb in Windows while the island runs, so its own pop-ups stay away", _settings.NotifyOnlyHere, v =>
+                {
+                    _settings.NotifyOnlyHere = v;
+                    if (WindowsPopups.Apply(_settings) || !v) return;
+                    _settings.NotifyOnlyHere = false;
+                    Later(50, () => { Flash("Windows doesn't allow it"); if (_setShown == "notify") RebuildSettingsPage(); });
+                }),
                 Choice("notifyshows", "Show", null, _settings.NotifyShows, v => _settings.NotifyShows = v, ("Everything", "all"), ("Who it's from", "sender"), ("Only the app", "app")),
                 Choice("notifyseconds", "For", "It stays while you point at it", _settings.NotifySeconds, v => _settings.NotifySeconds = v, ("4 s", 4), ("6 s", 6), ("10 s", 10)),
                 Toggle("notifybubble", "Keep a bubble for missed ones", "Until you open the list, or read them in the app", _settings.NotifyBubble, v => { _settings.NotifyBubble = v; UpdateBubble(); }));
@@ -286,7 +296,7 @@ namespace DynamicIsland
                     if (v) _settings.NotifyMuted.RemoveAll(x => x == a.Key); else if (!_settings.NotifyMuted.Contains(a.Key)) _settings.NotifyMuted.Add(a.Key);
                     UpdateBubble();
                 })).ToArray());
-            Note("Windows shows its own pop-ups as well. To see messages only on the island, turn on Do not disturb in Windows: the island still gets them.");
+            Note("With “Only on the island”, calls and the apps you gave priority in Windows can still pop up by themselves. Windows' notification sounds are quiet too.");
         }
     }
 }

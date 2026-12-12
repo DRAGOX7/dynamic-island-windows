@@ -97,10 +97,10 @@ shortcut of their own.
 | General | Start with Windows, how it opens and closes, staying out of the way, screen sharing, quick search, which display |
 | Look | Notch or floating pill, three sizes, what an empty island shows, movement, colour |
 | Closed island | Every notice on its own switch, the second bubble, the to-do reminders' chime and how long "later" is, a reminder to rest your eyes |
-| Notifications | What a notice shows and for how long, when to keep quiet, and which apps |
+| Notifications | Whether Windows' own pop-ups stay away, what a notice shows and for how long, when to keep quiet, and which apps |
 | Tabs, Widgets, Controls | What to show, dragged into your order |
 | Keys and mouse | Wheel, middle and right click, and your own shortcuts |
-| Calendar | Your private calendar link, and how early to be told about a meeting |
+| Calendar | Your private calendar link and how early to be told about a meeting, your Moodle link and when to be reminded |
 | Prayer times | Your city, how they are calculated, when to be told, and minutes to match your mosque |
 | About | What leaves the PC and what stays |
 
@@ -168,7 +168,10 @@ The shortcut and the switches for files, copied things and the web are in Settin
 ### Windows notifications
 
 - They must be on in Windows Settings > System > Notifications. While they are off there, no app's messages exist.
-- Windows shows its own pop-up too. To see messages only on the island, turn on Do not disturb in Windows.
+- Windows shows its own pop-up too. **Only on the island** in Settings > Notifications keeps it away: it turns on Windows'
+  Do not disturb while the island runs, and off again when the island quits. If you had it on yourself, it stays on. If you
+  turn it off in Windows, the island takes that as your answer. Calls and the apps you gave priority in Windows can still pop
+  up, and Windows' notification sounds are quiet.
 - A one-time code in a message gets a **Copy** button. The code is kept out of the clipboard history.
 - Missed ones leave a small bubble until you open the list or read them in the app.
 - The text is hidden while an app uses your camera or microphone, and they wait while a focus round runs. Both can be
@@ -211,6 +214,22 @@ before each one and when it begins, and the closed island can count down to the 
 - Compared with the published times of AlAdhan for 15 cities on 5 days, 99% agree within a minute and all within three.
   Your mosque may still differ by a few minutes: set the difference for each prayer on the same page.
 - A notice never covers an alarm or a question. If the PC slept through the moment, there is no late notice.
+
+### University deadlines
+
+Paste your Moodle calendar link in Settings > Calendar. What you have to hand in is then a widget, with the course and the
+day, and a notice comes up a day before and again three hours before. Both times can be changed or switched off.
+
+- The link is made on Moodle's website: Calendar, Import or export calendars, Export calendar, All events, **Get calendar
+  URL**. Moodle puts "this week" in the link unless you choose otherwise; the island asks for the next 60 days instead.
+- Something due "Friday 0:00" is shown as Thursday 23:59, because that is what it means.
+- Moodle's link doesn't say what you have handed in. Tick it in the widget, in the notice or in Settings. A slip can be
+  taken back for a few seconds in the widget, and any time in Settings.
+- Quizzes that open are left out, quizzes that close are in. If you got more time than the others, your own date counts.
+- The notice waits until you are at the PC. A missed deadline stays in the widget for a day.
+- Click one to open that day in Moodle's own calendar. Only Moodle's address and the day are in that link, not the secret.
+- Moodle is asked every half hour. Without internet the last list stays. After you change your Moodle password the link stops
+  working: the island says so, and a new one keeps your ticks.
 
 ### Connect a calendar
 
