@@ -60,8 +60,8 @@ namespace DynamicIsland.Services
             bool was = _active.Remove(from) || IsPartial(from);
             if (IsPartial(to)) { Add(to); return; } // Chrome: random name first, then the .crdownload one
             if (!was) return;
+            Finished?.Invoke(to); // first, so the bubble can turn into a tick instead of leaving
             Changed?.Invoke();
-            Finished?.Invoke(to);
         }
 
         /// <summary>The newest download still running, once it has lasted long enough to be worth showing.</summary>

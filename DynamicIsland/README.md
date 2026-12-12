@@ -35,14 +35,15 @@ shortcut of their own.
 - Charger connected: a "Charging" sneak peek with battery level.
 - Alerts: which timer is done (with repeat), alarm, low battery at 20 / 10 / 5 %.
 - Focus session: the same ring, orange while you work and green on a break.
-- Downloads: the file name and size while it runs, then buttons to keep it on the shelf or show it in its folder.
+- Downloads: a turning ring with the file name and size while it runs, then buttons to keep it on the shelf or show it in its folder.
 - A Bluetooth device connecting or disconnecting.
 - The current lyric (off by default, because it makes the island wider).
 - Claude Code asking for permission, with **Allow once** and **Deny** (off until you switch it on, see below).
 - A meeting about to start, with a button that joins the call.
 - A to-do you asked to be reminded of, with **Done** and **In 10 min**.
-- A second bubble beside the island: a timer next to your music, a running agent, or an orange or green sign while an
-  app uses your microphone or camera, with the app's name.
+- A second bubble beside the island: a timer next to your music, a running agent, a download, or an orange or green sign
+  while an app uses your microphone or camera, with the app's name. A download's ring says that it is running, not how far it
+  is, because the unfinished file does not tell its full size. It closes into a tick when the file is there. Click it for the folder.
 - If you like, a clock, the battery or what's next (a meeting or a reminder) while nothing is going on.
 - Coding agent at work: a spinning spark, the project, what it's doing and a timer. When it needs
   your permission or an answer, an orange dot and "Needs you". When a task of 4 s or longer

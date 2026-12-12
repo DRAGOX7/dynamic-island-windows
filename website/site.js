@@ -46,10 +46,17 @@ function size(v) {
   return { idle: [p ? 120 : 150, 34], music: [p ? 170 : 240, 36], timer: [p ? 170 : 220, 36], hud: [Math.min(320, m), 42], down: [Math.min(390, m), 42], notice: [Math.min(400, m), 44], drop: [Math.min(460, m), 130], alert: [Math.min(460, m), 96], ask: [Math.min(540, m), p ? 200 : 186], open: [Math.min(740, m), p ? 412 : 284] }[v];
 }
 function show() {
-  const v = st.drop ? 'drop' : st.ask ? 'ask' : st.open ? 'open' : st.alert ? 'alert' : st.flash || (st.down ? 'down' : T.run || T.left < T.total ? 'timer' : snd.on || tour.music ? 'music' : 'idle'), [w, h] = size(v);
+  const v = st.drop ? 'drop' : st.ask ? 'ask' : st.open ? 'open' : st.alert ? 'alert' : st.flash || (T.run || T.left < T.total ? 'timer' : snd.on || tour.music ? 'music' : st.down ? 'down' : 'idle'), [w, h] = size(v);
   for (const [k, e] of Object.entries(views)) { const on = k === v; e.classList.toggle('on', on); e.inert = !on; if (on) { e.style.width = w + 'px'; e.style.height = h + 'px'; } }
-  isl.dataset.v = v; $('#tap').setAttribute('aria-expanded', st.open); morph(w, h); if (v !== st.view) { st.view = v; barsOn(); }
+  isl.dataset.v = v; bubble(v, w); $('#tap').setAttribute('aria-expanded', st.open); morph(w, h); if (v !== st.view) { st.view = v; barsOn(); }
 }
+/* The second bubble: a download beside whatever the island already shows. It turns, then closes into a tick. */
+const bub = $('#bub');
+function bubble(v, w) {
+  const room = isl.classList.contains('dock') ? innerWidth - w >= 280 : desk.clientWidth - w >= 116, on = room && !['open', 'ask', 'alert', 'drop', 'down'].includes(v) && (st.down || st.got);
+  bub.classList.toggle('on', !!on); bub.inert = !on; if (on) bub.classList.toggle('done', !st.down);
+}
+bub.onclick = () => { openApp('files'); folder('Downloads'); if (docked) desk.scrollIntoView({ block: 'center', behavior: calm.matches ? 'auto' : 'smooth' }); };
 let flashT; function flash(v, ms = 1800) { st.flash = v; show(); clearTimeout(flashT); flashT = setTimeout(() => { st.flash = ''; show(); }, ms); }
 function notice(title, text, i = 'check', col = 'var(--gr)', ms = 2400) { $('#nTitle').textContent = title; $('#nText').textContent = text; icon($('#nIcon'), i); $('#nIcon').style.color = col; flash('notice', ms); say(title + ' ' + text); }
 function open(tab, focus) { if (tab) pick(tab); st.open = true; $('#hint').classList.add('gone'); show(); if (focus) $(`#tabs [data-t=${st.tab}]`).focus({ preventScroll: true }); }
@@ -60,7 +67,7 @@ function pick(t) { st.tab = t; for (const b of $$('#tabs button')) { const on = 
 $('#tabs').addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return; e.preventDefault(); pick(tabs[(tabs.findIndex(x => x[0] === st.tab) + d + tabs.length) % tabs.length][0]); $(`#tabs [data-t=${st.tab}]`).focus(); });
 $('#tap').onclick = e => open(st.view === 'timer' ? 'timer' : st.view === 'music' ? 'home' : st.tab, e.detail === 0); $('#shut').onclick = () => close(true);
 let hover;
-isl.addEventListener('pointerenter', e => { if (e.pointerType !== 'mouse') return; tour.stop(true); clearTimeout(hover); if (!st.open && !st.ask && !st.alert) hover = setTimeout(() => isl.matches(':hover') && !st.ask && !st.alert && !st.drop && $('#tap').onclick({ detail: 1 }), 260); });
+isl.addEventListener('pointerenter', e => { if (e.pointerType !== 'mouse') return; tour.stop(true); clearTimeout(hover); if (!st.open && !st.ask && !st.alert) hover = setTimeout(() => isl.matches(':hover') && !bub.matches(':hover') && !st.ask && !st.alert && !st.drop && $('#tap').onclick({ detail: 1 }), 260); });
 isl.addEventListener('pointerleave', e => { if (e.pointerType !== 'mouse') return; clearTimeout(hover); if (st.open && !document.activeElement?.closest('#isl :is(input,textarea)')) hover = setTimeout(() => close(), 600); });
 document.addEventListener('pointerdown', e => { if (st.open && !isl.contains(e.target) && !e.target.closest('[data-do],#photo')) close(); if (!e.target.closest('#menu,#start,#search')) menu(false); if (!e.target.closest('#fly,#trayVol')) fly(false); });
 
@@ -194,7 +201,7 @@ function decide(a) { if (st.ask) return answer(a); agent = a; paintA(); notice('
 function ask() { agent = 'ask'; st.ask = true; st.open = false; paintA(); const b = [$('#allow'), $('#deny')]; b.forEach(x => x.disabled = true); clearTimeout(armT); armT = setTimeout(() => b.forEach(x => x.disabled = false), 700); show(); say('Claude wants to run npm test. Choose Allow once or Deny in the island.'); }
 function answer(a) { if (!st.ask) return; agent = a; st.ask = false; paintA(); notice('tide-tables', { allow: 'Allowed once', deny: 'Denied', claude: 'Waiting in Claude' }[a], a === 'allow' ? 'check' : a === 'deny' ? 'x' : 'code', a === 'allow' ? 'var(--gr)' : a === 'deny' ? '#ff6b5e' : 'var(--or)'); }
 $('#allow').onclick = () => answer('allow'); $('#deny').onclick = () => answer('deny'); $('#later').onclick = () => answer('claude');
-let dl; function download() { clearInterval(dl); let mb = 0; st.down = true; $('#downText').textContent = '0 MB'; show(); dl = setInterval(() => { mb += .4 + Math.random() * .5; if (mb < 8.4) $('#downText').textContent = mb.toFixed(1) + ' MB'; else { clearInterval(dl); st.down = false; notice('timetable.pdf', 'Downloaded'); arrived(); } }, 190); }
+let dl; function download() { clearInterval(dl); let mb = 0; st.down = true; st.got = false; $('#downText').textContent = '0 MB'; show(); dl = setInterval(() => { mb += .4 + Math.random() * .5; if (mb < 8.4) $('#downText').textContent = mb.toFixed(1) + ' MB'; else { clearInterval(dl); st.down = false; st.got = bub.classList.contains('on'); setTimeout(() => { st.got = false; show(); }, 2200); notice('timetable.pdf', 'Downloaded'); arrived(); } }, 190); }
 const buds = () => notice('Earbuds', 'Connected', 'buds', 'var(--blue)');
 
 /* Wallpaper: a skerry at sunset, drawn by the graphics card. The water ripples with the music, and near things move more than far ones as the pointer goes by. */
@@ -352,7 +359,7 @@ const folders = { Home: ['code', 'pics', 'harbour'], Pictures: ['harbour'], 'tid
 const thumb = d => d.i ? img(d.i) : `<i class="th"></i>`;
 function folder(n) {
   here = n; chosen = null; const f = apps.files.el; $('.fx nav', f).replaceChildren(...Object.keys(folders).map(x => { const b = el('button', { innerHTML: ic({ Home: 'home', Pictures: 'pic', Downloads: 'down' }[x] || 'dir') + `<span>${x}</span>`, onclick: () => folder(x) }); b.setAttribute('aria-pressed', x === n); return b; })); $('.path', f).textContent = n === 'Home' ? 'Home' : 'This PC  ›  ' + n;
-  $('.grid', f).replaceChildren(...(folders[n].length ? folders[n].map(k => { const d = docs[k], b = el('button', { innerHTML: thumb(d) + `<span>${d.n}</span>`, onclick: e => { if (chosen === k && e.detail !== 2 || e.detail === 0 && chosen === k) d.open(); else pickFile(k, b); }, ondblclick: () => d.open() }); return b; }) : [el('p', { textContent: 'Nothing here yet.' }), el('button', { className: 'txt', textContent: 'Download a file', onclick: download })])); pickFile(null);
+  $('.grid', f).replaceChildren(...(folders[n].length ? folders[n].map(k => { const d = docs[k], b = el('button', { innerHTML: thumb(d) + `<span>${d.n}</span>`, onclick: e => { if (chosen === k && e.detail !== 2 || e.detail === 0 && chosen === k) d.open(); else pickFile(k, b); }, ondblclick: () => d.open() }); return b; }) : st.down ? [el('p', { textContent: 'timetable.pdf is on its way.' })] : [el('p', { textContent: 'Nothing here yet.' }), el('button', { className: 'txt', textContent: 'Download a file', onclick: download })])); pickFile(null);
   if (moves() && !f.hidden) G.fromTo($$('.grid>*', f), { y: 8, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: .26, stagger: .03, ease: 'power2.out' });
 }
 function pickFile(k, b) { chosen = k; const f = apps.files.el, d = docs[k]; for (const x of $$('.grid button', f)) x.setAttribute('aria-pressed', x === b); $('.bar .grow', f).textContent = d ? d.d : folders[here].length + (folders[here].length === 1 ? ' item' : ' items'); $('[data-f=open]', f).hidden = !d; $('[data-f=shelf]', f).hidden = k !== 'harbour'; }

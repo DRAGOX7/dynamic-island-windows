@@ -54,6 +54,8 @@ namespace DynamicIsland
 
         void FillNotice(string glyph, string color, string title, string detail, params (string glyph, string tip, Action run)[] actions)
         {
+            NoticeLoad.Visibility = Visibility.Collapsed;
+            NoticeIcon.Visibility = Visibility.Visible;
             NoticeIcon.Text = glyph;
             NoticeIcon.Foreground = (Brush)FindResource(color);
             NoticeTitle.Text = title;
@@ -77,6 +79,7 @@ namespace DynamicIsland
 
         void OnDownloadFinished(string path)
         {
+            if (_bubble == "download") { _downloaded = path; _downloadedUntil = DateTime.Now.AddSeconds(2.4); }
             ShowNotice("", "Green", System.IO.Path.GetFileName(path), "Downloaded", 6,
                 ("", "Keep on the shelf", () => { AddFiles(new[] { path }); }),
                 ("", "Show in folder", () => QuickControls.Launch("explorer.exe", $"/select,\"{path}\"")));
@@ -86,11 +89,14 @@ namespace DynamicIsland
         {
             if (_downloads.Current is not { } d) { UpdateMode(); return; }
             FillNotice("", "Blue", d.Name, (_downloads.Count > 1 ? $"{_downloads.Count} files · " : "") + SystemPulse.Size(d.Bytes));
+            NoticeIcon.Visibility = Visibility.Collapsed;
+            NoticeLoad.Visibility = Visibility.Visible;
         }
 
         void TickLive()
         {
             if (_mode == Mode.Download && _tickCount % 5 == 0) UpdateDownload();
+            if (_bubble == "downloaded" && DateTime.Now >= _downloadedUntil) UpdateBubble();
             if (_askShown != null && !BtnDeny.IsEnabled && DateTime.Now >= _askArmedAt)
             {
                 BtnDeny.IsEnabled = true;

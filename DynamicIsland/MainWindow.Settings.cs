@@ -421,7 +421,7 @@ namespace DynamicIsland
                 Toggle("devices", "Bluetooth connections", "With the battery level when the device tells it", _settings.ShowDevices, v => { _settings.ShowDevices = v; ApplyLiveSettings(); }),
                 Toggle("downloads", "Downloads", null, _settings.ShowDownloads, v => { _settings.ShowDownloads = v; ApplyLiveSettings(); }));
             Card("The second bubble",
-                Toggle("two", "Two things at once", "Such as a timer beside your music", _settings.TwoAtOnce, v => { _settings.TwoAtOnce = v; UpdateBubble(); }),
+                Toggle("two", "Two things at once", "Such as a timer or a download beside your music", _settings.TwoAtOnce, v => { _settings.TwoAtOnce = v; UpdateBubble(); }),
                 Toggle("privacy", "Camera and microphone in use", "Says which app is using them", _settings.ShowPrivacy, v => { _settings.ShowPrivacy = v; CheckPrivacy(); UpdateBubble(); }));
             Card("To-do reminders",
                 Toggle("remsound", "Chime", "A short sound with the notice", _settings.ReminderSound, v => _settings.ReminderSound = v),

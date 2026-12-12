@@ -9,7 +9,7 @@ namespace DynamicIsland
 {
     /// <summary>
     /// The small second bubble beside the closed island. It says when an app is using your camera or microphone,
-    /// and otherwise holds the second thing going on, such as a timer while the island shows your music.
+    /// and otherwise holds the second thing going on, such as a timer or a download while the island shows your music.
     /// </summary>
     public partial class MainWindow
     {
@@ -17,6 +17,8 @@ namespace DynamicIsland
         FrameworkElement _bubbleTab;    // the page a click opens; null while there is no bubble
         string _cameraUser, _micUser;
         bool _privacyKnown, _privacyBusy;
+        string _downloaded;             // the file that just came in, for as long as its tick shows
+        DateTime _downloadedUntil;
         DateTime _workingSince = DateTime.Now;
 
         double BubbleGap => Floating ? 7 : 14;
@@ -24,7 +26,16 @@ namespace DynamicIsland
         void InitBubble()
         {
             StyleBubble();
-            Bubble.MouseLeftButtonUp += (_, e) => { if (_bubbleTab == null) return; e.Handled = true; Expand(_bubbleTab); };
+            BubbleLoad.Calm = NoticeLoad.Calm = () => ReducedMotion;
+            Bubble.MouseLeftButtonUp += (_, e) =>
+            {
+                if (_bubble == null) return;
+                e.Handled = true;
+                // A download has no page of its own: its place is the folder it lands in.
+                if (_bubble == "downloaded") QuickControls.Launch("explorer.exe", $"/select,\"{_downloaded}\"");
+                else if (_bubble == "download") QuickControls.Launch("explorer.exe", $"\"{DownloadWatcher.Folder}\"");
+                else Expand(_bubbleTab);
+            };
         }
 
         /// <summary>A circle beside the pill, or a smaller notch beside the notch.</summary>
@@ -48,12 +59,15 @@ namespace DynamicIsland
             if (_mode is Mode.Expanded or Mode.Alert or Mode.Approve or Mode.Prompter) return null;
             if (_settings.ShowPrivacy && _cameraUser != null) return "camera";
             if (_settings.ShowPrivacy && _micUser != null) return "mic";
-            if (_transient != null) return _bubble is "camera" or "mic" ? null : _bubble; // a peek at the volume should not shuffle things around
+            if (DateTime.Now < _downloadedUntil) return "downloaded";
+            bool loading = _settings.TwoAtOnce && _mode != Mode.Download && _downloads?.Current != null;
+            if (_transient != null) return _bubble is "camera" or "mic" or "downloaded" || _bubble == "download" && !loading ? null : _bubble; // a peek at the volume should not shuffle things around
             if (_unseen.Count > 0) return "todo";
             if (_settings.TwoAtOnce)
             {
                 if (_timer.AnyActive && _mode != Mode.Timer) return "timer";
                 if (_agents?.ActiveCount > 0 && _mode != Mode.Agent) return "agent";
+                if (loading) return "download";
                 if (_media is { HasSession: true, IsPlaying: true } && _mode != Mode.Music) return "music";
             }
             return KeepAwake.On ? "awake" : null;
@@ -65,7 +79,7 @@ namespace DynamicIsland
             if (now == _bubble) { if (now != null) DrawBubble(); return; }
             bool was = _bubble != null;
             _bubble = now;
-            _bubbleTab = now switch { null => null, "timer" => TimerTab, "agent" => AgentsTab, "music" => HomeTab, "todo" => NotesTab, _ => ControlsTab };
+            _bubbleTab = now switch { null => null, "timer" => TimerTab, "agent" => AgentsTab, "music" => HomeTab, "todo" => NotesTab, "download" or "downloaded" => null, _ => ControlsTab };
             if (now != null)
             {
                 Bubble.Visibility = Visibility.Visible;
@@ -88,12 +102,16 @@ namespace DynamicIsland
             }
             BubbleArt.Visibility = _bubble == "music" ? Visibility.Visible : Visibility.Collapsed;
             BubbleTimer.Visibility = _bubble == "timer" ? Visibility.Visible : Visibility.Collapsed;
-            BubbleIcon.Visibility = _bubble is "music" or "timer" ? Visibility.Collapsed : Visibility.Visible;
+            BubbleLoad.Done = _bubble == "downloaded";
+            BubbleLoad.Visibility = _bubble is "download" or "downloaded" ? Visibility.Visible : Visibility.Collapsed;
+            BubbleIcon.Visibility = _bubble is "music" or "timer" or "download" or "downloaded" ? Visibility.Collapsed : Visibility.Visible;
             bool waiting = _agents?.Primary?.State == AgentState.Waiting;
             switch (_bubble)
             {
                 case "music": BubbleArt.Background = CArt.Background; Bubble.ToolTip = _media.Title; break;
                 case "timer": BubbleRing.Data = Arc(10, 10, 8.75, RingFraction); Bubble.ToolTip = null; break;
+                case "download": if (_downloads.Current is { } d) Bubble.ToolTip = $"{d.Name}, {SystemPulse.Size(d.Bytes)} so far"; break;
+                case "downloaded": Bubble.ToolTip = System.IO.Path.GetFileName(_downloaded) + " is here"; break;
                 case "agent": Icon(waiting ? "" : "", "Orange", waiting ? "A coding agent needs you" : "A coding agent is working"); break;
                 case "camera": Icon("", "Green", _cameraUser + " is using your camera"); break;
                 case "mic": Icon("", "Orange", _micUser + " is using your microphone"); break;
