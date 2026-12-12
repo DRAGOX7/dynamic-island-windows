@@ -174,6 +174,19 @@ The shortcut and the switches for files, copied things and the web are in Settin
 - Windows doesn't tell apps like this one when a notification comes in, so the island watches for a change to the file
   Windows keeps them in and then asks Windows for the list. It never opens that file.
 
+### Prayer times
+
+Choose your city in Settings > Prayer times. The next prayer and today's five are then a widget, a short notice comes up
+before each one and when it begins, and the closed island can count down to the next.
+
+- The times are worked out on this PC from the position of the sun, without internet. Only a city name you type is looked
+  up, with Open-Meteo. **Use my location** asks Windows instead.
+- The method follows the country of your city, such as the Ministry of Awqaf for Jordan. You can pick another one of
+  sixteen, and the Hanafi time for Asr.
+- Compared with the published times of AlAdhan for 15 cities on 5 days, 99% agree within a minute and all within three.
+  Your mosque may still differ by a few minutes: set the difference for each prayer on the same page.
+- A notice never covers an alarm or a question. If the PC slept through the moment, there is no late notice.
+
 ### Connect a calendar
 
 Paste the private iCal link of a Google, Outlook or iCloud calendar in Settings > Calendar; the page says where to find

@@ -269,6 +269,7 @@ namespace DynamicIsland
         (double w, double h) NormalSize(Mode m) => (m, Floating) switch
         {
             (Mode.Idle, _) when _settings.IdleShows == "event" && IdleText.Text.Length > 0 => (300, Floating ? 36 : 30),
+            (Mode.Idle, _) when _settings.IdleShows == "prayer" && IdleText.Text.Length > 0 => (210, Floating ? 36 : 30),
             (Mode.Idle, false) => (184, 30),
             (Mode.Idle, true) => (126, 36),
             (Mode.Music, false) => (ShowsPillLyrics ? 440 : 292, 30),

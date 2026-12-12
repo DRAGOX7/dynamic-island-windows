@@ -38,6 +38,7 @@ namespace DynamicIsland
             Page("tiles", "Controls", "", BuildTiles);
             Page("keys", "Keys and mouse", "", BuildKeys);
             Page("calendar", "Calendar", "", BuildCalendarPage);
+            Page("prayer", "Prayer times", "\uE708", BuildPrayer);
             Page("about", "About", "", BuildAbout);
             // The fade at the bottom says "there is more". At the end there isn't.
             SetScroll.ScrollChanged += (_, _) => SetFade.Color = SetScroll.VerticalOffset >= SetScroll.ScrollableHeight - 2 ? Colors.Black : Color.FromArgb(0x18, 0, 0, 0);
@@ -369,7 +370,8 @@ namespace DynamicIsland
             Card(null,
                 Choice("style", "Shape", null, _settings.Floating, v => { _settings.Floating = v; Restyle(); }, ("Notch", false), ("Floating pill", true)),
                 Choice("size", "Size when closed", null, _settings.ClosedSize, v => { _settings.ClosedSize = v; Restyle(); }, ("Slim", 0), ("Normal", 1), ("Large", 2)),
-                Choice("idle", "With nothing going on, show", null, _settings.IdleShows, v => { _settings.IdleShows = v; UpdateIdleText(); }, ("Nothing", "nothing"), ("Clock", "clock"), ("Battery", "battery"), ("What's next", "event")),
+                Choice("idle", "With nothing going on, show", null, _settings.IdleShows, v => { _settings.IdleShows = v; UpdateIdleText(); }, PrayersOn ? new[] { ("Nothing", "nothing"), ("Clock", "clock"), ("Battery", "battery"), ("What's next", "event"), ("Prayer", "prayer") }
+                    : new[] { ("Nothing", "nothing"), ("Clock", "clock"), ("Battery", "battery"), ("What's next", "event") }),
                 Choice("motion", "Movement", "Still also uses the least power", _settings.Motion, v => { _settings.Motion = _motion = v; UpdateCaptureState(); }, ("Lively", 0), ("Smooth", 1), ("Still", 2)));
 
             var dots = new StackPanel { Orientation = Orientation.Horizontal };
@@ -469,6 +471,7 @@ namespace DynamicIsland
             ("pc", "", "This PC", "processor, memory, network"),
             ("mirror", "", "Mirror", "your camera, takes the free space"),
             ("next", "", "Up next", "your calendar"),
+            ("prayer", "\uE708", "Prayer times", "the next one and today's five"),
             ("usage", "", "Claude Code use", "tokens, read on this PC"),
             ("battery", "", "Battery", null),
         };
@@ -706,6 +709,7 @@ namespace DynamicIsland
             Card("What leaves this PC",
                 Row("Lyrics", "Song title, artist, album and length, to LRCLIB", State(_settings.Lyrics)),
                 Row("Weather", _settings.WeatherCity != null ? "Your city's position, to Open-Meteo" : "Your position to about 1 km, to Open-Meteo", State(_settings.Weather)),
+                Row("Prayer times", "Worked out on this PC. A city you type is looked up with Open-Meteo", State(PrayersOn)),
                 Row("Translate", "Only what you translate, to MyMemory", State(null)),
                 Row("Calendar", "Nothing is sent. It downloads your calendar link", State(_calendar.Connected)));
             Card("What stays here",

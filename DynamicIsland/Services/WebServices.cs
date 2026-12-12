@@ -142,7 +142,20 @@ namespace DynamicIsland.Services
     /// and is rounded to about 1 km before it leaves the PC.</summary>
     public sealed class WeatherService
     {
-        public sealed record City(string Name, double Lat, double Lon);
+        public sealed record City(string Name, double Lat, double Lon, string Country = null);
+
+        /// <summary>Roughly where Windows says you are, to about 1 km.</summary>
+        public static async Task<(double lat, double lon, string error)> HereAsync()
+        {
+            try
+            {
+                if (await Geolocator.RequestAccessAsync() != GeolocationAccessStatus.Allowed) return (0, 0, "Turn on location for desktop apps in Windows Settings");
+                var pos = await new Geolocator { DesiredAccuracy = PositionAccuracy.Default }.GetGeopositionAsync(TimeSpan.FromMinutes(30), TimeSpan.FromSeconds(10));
+                var p = pos.Coordinate.Point.Position;
+                return (Math.Round(p.Latitude, 2), Math.Round(p.Longitude, 2), null);
+            }
+            catch { return (0, 0, "Location unavailable"); }
+        }
 
         /// <summary>Looks a typed city up with Open-Meteo. Only the name you typed is sent.</summary>
         public static async Task<(City found, string error)> FindCityAsync(string name)
@@ -153,7 +166,8 @@ namespace DynamicIsland.Services
                 if (!doc.RootElement.TryGetProperty("results", out var all) || all.GetArrayLength() == 0) return (null, "No city with that name");
                 var r = all[0];
                 string country = r.TryGetProperty("country", out var c) ? c.GetString() : null;
-                return (new City(r.GetProperty("name").GetString() + (country == null ? "" : ", " + country), r.GetProperty("latitude").GetDouble(), r.GetProperty("longitude").GetDouble()), null);
+                return (new City(r.GetProperty("name").GetString() + (country == null ? "" : ", " + country), r.GetProperty("latitude").GetDouble(), r.GetProperty("longitude").GetDouble(),
+                    r.TryGetProperty("country_code", out var cc) ? cc.GetString() : null), null);
             }
             catch { return (null, "Couldn't look that up. Are you online?"); }
         }
@@ -163,17 +177,11 @@ namespace DynamicIsland.Services
         {
             double lat, lon;
             if (at is { } p) (lat, lon) = (Math.Round(p.lat, 2), Math.Round(p.lon, 2));
-            else try
+            else
             {
-                var access = await Geolocator.RequestAccessAsync();
-                if (access != GeolocationAccessStatus.Allowed)
-                    return new WeatherInfo { Error = "Turn on location for desktop apps in Windows Settings" };
-                var pos = await new Geolocator { DesiredAccuracy = PositionAccuracy.Default }
-                    .GetGeopositionAsync(TimeSpan.FromMinutes(30), TimeSpan.FromSeconds(10));
-                lat = Math.Round(pos.Coordinate.Point.Position.Latitude, 2);
-                lon = Math.Round(pos.Coordinate.Point.Position.Longitude, 2);
+                (lat, lon, string error) = await HereAsync();
+                if (error != null) return new WeatherInfo { Error = error };
             }
-            catch { return new WeatherInfo { Error = "Location unavailable" }; }
 
             try
             {

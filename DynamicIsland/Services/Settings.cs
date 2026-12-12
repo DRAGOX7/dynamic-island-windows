@@ -143,6 +143,21 @@ namespace DynamicIsland.Services
         public double WeatherLat { get; set; }
         public double WeatherLon { get; set; }
 
+        /// <summary>Where the prayer times are for. Null: prayer times are off.</summary>
+        public string PrayerCity { get; set; }
+        public double PrayerLat { get; set; }
+        public double PrayerLon { get; set; }
+        public string PrayerCountry { get; set; }
+        /// <summary>One of PrayerTimes.Methods. Null: the one your country uses.</summary>
+        public string PrayerMethod { get; set; }
+        public bool PrayerHanafi { get; set; }
+        /// <summary>Minutes before a prayer to say so. 0: never.</summary>
+        public int PrayerBefore { get; set; } = 10;
+        public bool PrayerAtTime { get; set; } = true;
+        public bool PrayerSound { get; set; }
+        /// <summary>Minutes added to Fajr, Dhuhr, Asr, Maghrib and Isha, to match your mosque.</summary>
+        public int[] PrayerAdjust { get; set; } = new int[5];
+
         public int PrompterSpeed { get; set; } = 34;
 
         public bool Notify { get; set; } = true;
@@ -207,6 +222,11 @@ namespace DynamicIsland.Services
             if (NotifyShows is not ("all" or "sender" or "app")) NotifyShows = "all";
             NotifySeconds = Math.Clamp(NotifySeconds, 2, 30);
             SnoozeMinutes = Math.Clamp(SnoozeMinutes, 1, 240);
+            if (PrayerAdjust?.Length != 5) PrayerAdjust = new int[5];
+            for (int i = 0; i < 5; i++) PrayerAdjust[i] = Math.Clamp(PrayerAdjust[i], -60, 60);
+            PrayerBefore = Math.Clamp(PrayerBefore, 0, 60);
+            if (!(Math.Abs(PrayerLat) <= 90 && Math.Abs(PrayerLon) <= 180)) PrayerCity = null;
+            if (!Array.Exists(PrayerTimes.Methods, m => m.Id == PrayerMethod)) PrayerMethod = null;
             Shortcuts.RemoveAll(i => string.IsNullOrWhiteSpace(i?.Target));
             Widgets ??= new(); TabOrder ??= new(); Tiles ??= new(); Hotkeys ??= new();
             Hotkeys.RemoveAll(h => h == null || string.IsNullOrEmpty(h.Action) || h.Key == 0);

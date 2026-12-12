@@ -44,6 +44,7 @@ namespace DynamicIsland
             WidgetRow.MouseRightButtonUp += (_, e) => { e.Handled = true; OpenSettings("widgets"); };
             WidgetsEmpty.MouseLeftButtonUp += (_, e) => { e.Handled = true; OpenSettings("widgets"); };
             LayoutWidgets();
+            PrayerCard.MouseLeftButtonUp += (_, e) => { e.Handled = true; OpenSettings("prayer"); };
             WeatherCard.MouseLeftButtonUp += (_, e) => { e.Handled = true; _weatherAt = DateTime.MinValue; RefreshWeather(); };
             UpdateCalendar();
         }
@@ -55,6 +56,7 @@ namespace DynamicIsland
             RefreshWeather();
             RefreshUsage();
             RenderNext();
+            RenderPrayers();
         }
 
         async void RefreshWeather()
@@ -188,6 +190,7 @@ namespace DynamicIsland
             {
                 ["weather"] = (WeatherCard, 226), ["pc"] = (PcCard, 140), ["mirror"] = (MirrorCard, 150),
                 ["next"] = (NextCard, 200), ["usage"] = (UsageCard, 158), ["battery"] = (BatteryCard, 108),
+                ["prayer"] = (PrayerCard, 232),
             };
             var show = _mirrorLarge ? new() { "mirror" } : _settings.Widgets.Where(known.ContainsKey).Distinct().ToList();
             _widgetsNeed = show.Sum(w => known[w].width) + gap * (show.Count - 1);

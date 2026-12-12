@@ -154,6 +154,7 @@ namespace DynamicIsland
             UpdateIdleText();
             TickMeetings();
             TickReminders();
+            TickPrayers();
             TickBreak();
             TickUsage();
             if (_expanded && _tabPanel == HomeTab) UpdateSourceButton();
@@ -202,6 +203,7 @@ namespace DynamicIsland
                 "clock" => DateTime.Now.ToString("t"),
                 "battery" => _battery.HasBattery ? $"{Math.Round(_battery.Level * 100)}%" : "",
                 "event" => NextEventLine(TimeSpan.FromHours(12), out _) ?? "",
+                "prayer" => PrayerLine(),
                 _ => "",
             };
             if (text == IdleText.Text) return;
