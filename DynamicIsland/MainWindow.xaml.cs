@@ -29,10 +29,10 @@ namespace DynamicIsland
         const double WinW = 880, WinH = 320, CompactH = 126;
         TrayIcon _tray;
 
-        enum Mode { Idle, Music, NowPlaying, Timer, Agent, AgentDone, Hud, Charging, Download, Notice, Alert, Approve, Prompter, Expanded }
+        enum Mode { Idle, Music, NowPlaying, Timer, Agent, AgentDone, Hud, Charging, Download, Notice, Message, Alert, Approve, Prompter, Expanded }
 
         /// <summary>States that ask you something. They stay put: hovering or clicking beside a button does not open the island.</summary>
-        bool Asking => _mode is Mode.Alert or Mode.Approve or Mode.Prompter || (_mode == Mode.Notice && _noticeHasActions);
+        bool Asking => _mode is Mode.Message or Mode.Alert or Mode.Approve or Mode.Prompter || (_mode == Mode.Notice && _noticeHasActions);
 
         /// <summary>Window height for a state: the island, its shadow and some room to bounce.</summary>
         double HeightFor(Mode m) => m is Mode.Expanded or Mode.Approve or Mode.Prompter ? Math.Max(WinH, SizeFor(m).h + 92) : CompactH;
@@ -90,7 +90,7 @@ namespace DynamicIsland
             };
             Root.MouseLeftButtonUp += (_, e) =>
             {
-                if (!_expanded && _mode is not (Mode.Alert or Mode.Approve or Mode.Prompter)) { Expand(Bubble.IsMouseOver ? _bubbleTab : null); e.Handled = true; }
+                if (!_expanded && _mode is not (Mode.Message or Mode.Alert or Mode.Approve or Mode.Prompter)) { Expand(Bubble.IsMouseOver ? _bubbleTab : null); e.Handled = true; }
             };
 
             SourceInitialized += OnSourceInitialized;
@@ -166,6 +166,7 @@ namespace DynamicIsland
             InitFileActions();
             InitLive();
             InitBubble();
+            InitMessages();
             InitMeetings();
             InitPrompter();
             InitGhost();
@@ -175,6 +176,7 @@ namespace DynamicIsland
             {
                 case "agents": SelectTab(AgentsTab); break;
                 case "translate": SelectTab(TranslateTab); break;
+                case "notifications": SelectTab(MessagesTab); break;
                 case "settings": SelectTab(SettingsTab); break;
             }
             if (Environment.GetEnvironmentVariable("DI_TEST_TRANSLATE") is { Length: > 0 } sample) TrInput.Text = sample;
@@ -202,7 +204,7 @@ namespace DynamicIsland
                     return new IntPtr(Native.MA_NOACTIVATE);
                 case Native.WM_HOTKEY:
                     App.Trace("WM_HOTKEY");
-                    if (wParam.ToInt32() is > TabHotkeys and <= TabHotkeys + 9 and var id) SelectTabByNumber(id - TabHotkeys);
+                    if (wParam.ToInt32() is > TabHotkeys and <= TabHotkeys + 10 and var id) SelectTabByNumber(id - TabHotkeys);
                     else RunHotkey(wParam.ToInt32());
                     handled = true;
                     break;
@@ -244,7 +246,7 @@ namespace DynamicIsland
         {
             if (m == Mode.Expanded) return ExpandedSize;
             var (w, h) = NormalSize(m);
-            if (m is Mode.Alert or Mode.Approve or Mode.Prompter) return (w, h);
+            if (m is Mode.Message or Mode.Alert or Mode.Approve or Mode.Prompter) return (w, h);
             return _settings.ClosedSize switch { 0 => (w * 0.9, h - 4), 2 => (w * 1.12, h + 6), _ => (w, h) };
         }
 
@@ -254,6 +256,7 @@ namespace DynamicIsland
         (double w, double h) ExpandedSize =>
             _tabPanel == SettingsTab ? (700, 400)
             : _tabPanel == WidgetsTab ? (WidgetsWidth, _mirrorLarge ? 400 : 228)
+            : _tabPanel == MessagesTab ? (PageWidth, FeedHeight)
             : _tabPanel == ControlsTab ? (PageWidth, 228 + 52 * Math.Max(0, TileRows - 2))
             : (PageWidth, 228);
 
@@ -266,6 +269,7 @@ namespace DynamicIsland
             (Mode.Music, true) => (ShowsPillLyrics ? 420 : 236, 36),
             (Mode.Notice or Mode.Download, false) => (400, 34),
             (Mode.Notice or Mode.Download, true) => (380, 38),
+            (Mode.Message, _) => (MessageWidth, _messageTall ? 76 : 60),
             (Mode.Approve, _) => (460, 178),
             (Mode.NowPlaying, false) => (410, 32),
             (Mode.NowPlaying, true) => (380, 38),
@@ -283,10 +287,11 @@ namespace DynamicIsland
 
         double RadiusFor(Mode m, double h)
         {
-            if (Floating) return m == Mode.Expanded ? 42 : m is Mode.Approve or Mode.Prompter ? 34 : h / 2;
+            if (Floating) return m == Mode.Expanded ? 42 : m == Mode.Message ? 30 : m is Mode.Approve or Mode.Prompter ? 34 : h / 2;
             return m switch
             {
                 Mode.Expanded => 30,
+                Mode.Message => 26,
                 Mode.Alert or Mode.Approve or Mode.Prompter => 28,
                 _ => h / 2 - 1,
             };
@@ -300,6 +305,7 @@ namespace DynamicIsland
             Mode.Hud => HudPanel,
             Mode.Charging => ChargingPanel,
             Mode.Alert => AlertPanel,
+            Mode.Message => MessagePanel,
             Mode.Approve => ApprovePanel,
             Mode.Prompter => PrompterPanel,
             Mode.Notice or Mode.Download => NoticePanel,
@@ -351,7 +357,7 @@ namespace DynamicIsland
             _mode = m;
             var (w, h) = SizeFor(m);
             double r = RadiusFor(m, h);
-            double ear = Floating ? 0 : m is Mode.Expanded or Mode.Alert or Mode.Approve or Mode.Prompter ? 14 : 7;
+            double ear = Floating ? 0 : m is Mode.Expanded or Mode.Alert or Mode.Approve or Mode.Prompter ? 14 : m == Mode.Message ? 10 : 7;
             SpringTo(w, h, r, ear);
 
             var panel = PanelFor(m);
@@ -470,6 +476,7 @@ namespace DynamicIsland
             TickLive();
             TickPulse();
             TickExtras();
+            TickMessages();
             TickGhost();
             if (_expanded) TickExpanded();
 
@@ -664,6 +671,7 @@ namespace DynamicIsland
             Wire(TabControls, ControlsTab);
             Wire(TabAgents, AgentsTab);
             Wire(TabTranslate, TranslateTab);
+            Wire(TabMessages, MessagesTab);
             Wire(TabSettings, SettingsTab);
             _tabPanel = HomeTab;
             ApplyTabOrder();
@@ -698,15 +706,15 @@ namespace DynamicIsland
         bool _tabHotkeysOn;
 
         /// <summary>
-        /// Ctrl+Alt+1 to 9, only while the island was opened with Ctrl+Alt+I. Held all the time they would take
+        /// Ctrl+Alt+1 to 9, and 0 for the tenth, only while the island was opened with Ctrl+Alt+I. Held all the time they would take
         /// shortcuts away from other apps (Word uses Ctrl+Alt+1 for headings).
         /// </summary>
         void SetTabHotkeys(bool on)
         {
             if (on == _tabHotkeysOn || _hwnd == IntPtr.Zero) return;
             _tabHotkeysOn = on;
-            for (int i = 1; i <= 9; i++)
-                if (on) Native.RegisterHotKey(_hwnd, TabHotkeys + i, Native.MOD_CONTROL | Native.MOD_ALT | Native.MOD_NOREPEAT, (uint)(0x30 + i));
+            for (int i = 1; i <= 10; i++)
+                if (on) Native.RegisterHotKey(_hwnd, TabHotkeys + i, Native.MOD_CONTROL | Native.MOD_ALT | Native.MOD_NOREPEAT, (uint)(0x30 + i % 10));
                 else Native.UnregisterHotKey(_hwnd, TabHotkeys + i);
         }
 
@@ -719,7 +727,7 @@ namespace DynamicIsland
         void SelectTab(FrameworkElement tab)
         {
             var btn = tab == TrayTab ? TabTray : tab == TimerTab ? TabTimer : tab == MixerTab ? TabMixer
-                    : tab == WidgetsTab ? TabWidgets : tab == AgentsTab ? TabAgents : tab == TranslateTab ? TabTranslate
+                    : tab == WidgetsTab ? TabWidgets : tab == AgentsTab ? TabAgents : tab == TranslateTab ? TabTranslate : tab == MessagesTab ? TabMessages
                     : tab == NotesTab ? TabNotes : tab == ControlsTab ? TabControls
                     : tab == SettingsTab ? TabSettings : TabHome;
             if (btn.IsChecked == true) ShowTab(tab);
@@ -754,6 +762,7 @@ namespace DynamicIsland
             if (tab == TrayTab) PruneShelf();
             if (tab == NotesTab) ShowTodos();
             if (tab == WidgetsTab) RefreshWidgets();
+            if (tab == MessagesTab) ShowMessages();
             if (tab != WidgetsTab) StopMirror();
             if (tab == SettingsTab) ShowSettingsPage(_setPage); else LeaveSettings();
             if (tab == AgentsTab) { RenderAgents(); UpdateConnectUi(null); }

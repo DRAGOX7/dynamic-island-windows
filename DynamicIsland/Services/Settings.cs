@@ -138,6 +138,17 @@ namespace DynamicIsland.Services
         public double WeatherLon { get; set; }
 
         public int PrompterSpeed { get; set; } = 34;
+
+        public bool Notify { get; set; } = true;
+        /// <summary>"all", "sender" or "app".</summary>
+        public string NotifyShows { get; set; } = "all";
+        public int NotifySeconds { get; set; } = 6;
+        public bool NotifyBubble { get; set; } = true;
+        public bool NotifyCallPrivate { get; set; } = true;
+        public bool NotifyFocusQuiet { get; set; } = true;
+        /// <summary>Apps that have sent something, by the name Windows gives them, and the ones you don't want to hear from.</summary>
+        public Dictionary<string, string> NotifyApps { get; set; } = new();
+        public List<string> NotifyMuted { get; set; } = new();
         public int PrompterSize { get; set; } = 24;
 
         /// <summary>Where settings live. DI_DATA_DIR lets tests use their own folder.</summary>
@@ -178,6 +189,9 @@ namespace DynamicIsland.Services
                 t.EndsAt = t.EndsAt?.ToUniversalTime();
             }
             if (Timers.Count > TimerService.MostTimers) Timers.RemoveRange(TimerService.MostTimers, Timers.Count - TimerService.MostTimers);
+            NotifyApps ??= new(); NotifyMuted ??= new();
+            if (NotifyShows is not ("all" or "sender" or "app")) NotifyShows = "all";
+            NotifySeconds = Math.Clamp(NotifySeconds, 2, 30);
             SnoozeMinutes = Math.Clamp(SnoozeMinutes, 1, 240);
             Shortcuts.RemoveAll(i => string.IsNullOrWhiteSpace(i?.Target));
             Widgets ??= new(); TabOrder ??= new(); Tiles ??= new(); Hotkeys ??= new();

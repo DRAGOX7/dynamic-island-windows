@@ -237,7 +237,7 @@ namespace DynamicIsland
 
         FrameworkElement PanelOfTab(RadioButton b) =>
             b == TabTray ? TrayTab : b == TabNotes ? NotesTab : b == TabTimer ? TimerTab : b == TabMixer ? MixerTab : b == TabWidgets ? WidgetsTab
-            : b == TabControls ? ControlsTab : b == TabAgents ? AgentsTab : b == TabTranslate ? TranslateTab : HomeTab;
+            : b == TabControls ? ControlsTab : b == TabAgents ? AgentsTab : b == TabTranslate ? TranslateTab : b == TabMessages ? MessagesTab : HomeTab;
 
         /// <summary>Opened from the keyboard onto a page with a text box: you probably want to type.</summary>
         void TypeRightAway()

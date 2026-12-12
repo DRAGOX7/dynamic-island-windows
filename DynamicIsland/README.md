@@ -11,7 +11,7 @@ NotchPeninsula, WindowslandOverlay).
 | --- | --- |
 | Open | Hover the island, click it, press **Ctrl+Alt+I**, or left-click the tray icon |
 | Close | Move the pointer away (or Ctrl+Alt+I again) |
-| Pick a tab | After **Ctrl+Alt+I**, press **Ctrl+Alt+1** to **9**. These keys are only taken while the island is open, so other apps keep them |
+| Pick a tab | After **Ctrl+Alt+I**, press **Ctrl+Alt+1** to **9**, or **0** for the tenth. These keys are only taken while the island is open, so other apps keep them |
 | Share or convert a shelved file | Right-click it, or the … button on it |
 | Shelve a file | Drag it onto the island; drag it back out to use it, double-click to open |
 | Change the volume | Mouse wheel over the island (or brightness, or songs: your choice) |
@@ -37,6 +37,7 @@ shortcut of their own.
 - Focus session: the same ring, orange while you work and green on a break.
 - Downloads: a turning ring with the file name and size while it runs, then buttons to keep it on the shelf or show it in its folder.
 - A Bluetooth device connecting or disconnecting.
+- Windows notifications: the app's icon, who it is from and what it says. Click to open the app (see below).
 - The current lyric (off by default, because it makes the island wider).
 - Claude Code asking for permission, with **Allow once** and **Deny** (off until you switch it on, see below).
 - A meeting about to start, with a button that joins the call.
@@ -80,14 +81,17 @@ shortcut of their own.
    target is your second keyboard language. If you type in the target language, it translates into
    English instead. Uses MyMemory (free, about 5,000 characters a day, 480 per request); only the
    text you type is sent.
+10. **Notifications**: what is in Windows' own list, newest first. Click one to open its app. Point at one to copy its
+   code, stop hearing from that app, or remove it.
 
-**Settings** (the gear) has nine pages:
+**Settings** (the gear) has ten pages:
 
 | Page | What you can change |
 | --- | --- |
 | General | Start with Windows, how it opens and closes, staying out of the way, screen sharing, which display |
 | Look | Notch or floating pill, three sizes, what an empty island shows, movement, colour |
 | Closed island | Every notice on its own switch, the second bubble, the to-do reminders' chime and how long "later" is, a reminder to rest your eyes |
+| Notifications | What a notice shows and for how long, when to keep quiet, and which apps |
 | Tabs, Widgets, Controls | What to show, dragged into your order |
 | Keys and mouse | Wheel, middle and right click, and your own shortcuts |
 | Calendar | Your private calendar link, and how early to be told about a meeting |
@@ -130,6 +134,20 @@ words as they are. Or click the bell on a to-do to pick a day and time, once, da
   leave it unanswered for 45 seconds at the PC, an orange bell stays beside the island until you open the list.
 - Reminders are saved at once. Ones that came up while the island was closed or the PC asleep are told when you are back,
   several of them in one notice. They need the island running, and they don't reach your phone.
+
+### Windows notifications
+
+- They must be on in Windows Settings > System > Notifications. While they are off there, no app's messages exist.
+- Windows shows its own pop-up too. To see messages only on the island, turn on Do not disturb in Windows.
+- A one-time code in a message gets a **Copy** button. The code is kept out of the clipboard history.
+- Missed ones leave a small bubble until you open the list or read them in the app.
+- The text is hidden while an app uses your camera or microphone, and they wait while a focus round runs. Both can be
+  switched off. You can also show only who it is from, or only the app.
+- Clicking opens the app, not the exact chat, and you can't reply from the island: Windows lets other apps read
+  notifications, not answer them.
+- Nothing a notification says is saved. Only the names of the apps are, for their switches in Settings.
+- Windows doesn't tell apps like this one when a notification comes in, so the island watches for a change to the file
+  Windows keeps them in and then asks Windows for the list. It never opens that file.
 
 ### Connect a calendar
 
@@ -210,7 +228,7 @@ About 55 MB private memory right after starting and about 85 MB in use, down fro
 | --- | --- |
 | Software rendering instead of Direct3D | −140 MB. Creating a GPU device loads ~140 MB of graphics-driver memory; the island is small enough that the CPU draws it just as smoothly. Set `"GpuRendering": true` in `%APPDATA%\DynamicIsland\settings.json` to turn the GPU back on. |
 | No WinForms / System.Drawing | Native tray icon and power APIs instead of loading two UI frameworks |
-| Window shrinks to 760×126 when compact | Each bar frame repaints ~2.5× fewer pixels |
+| Window shrinks to 880×126 when compact | Each bar frame repaints ~2.5× fewer pixels |
 | Bars and audio capture stop while hidden for full-screen apps | No work nobody can see |
 | ReadyToRun, no concurrent GC, no tiered PGO | Less JIT memory, fewer background threads |
 

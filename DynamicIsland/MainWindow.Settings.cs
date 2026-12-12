@@ -32,6 +32,7 @@ namespace DynamicIsland
             Page("general", "General", "", BuildGeneral);
             Page("look", "Look", "", BuildLook);
             Page("closed", "Closed island", "", BuildClosed);
+            Page("notify", "Notifications", "\uEA8F", BuildNotify);
             Page("tabs", "Tabs", "", BuildTabs);
             Page("widgets", "Widgets", "", BuildWidgets);
             Page("tiles", "Controls", "", BuildTiles);
@@ -445,7 +446,7 @@ namespace DynamicIsland
                 return null;
             }, problem));
             SetBody.Children.Add(problem);
-            Note("Open the island with its shortcut, then press Ctrl+Alt+1 to 9 for a tab.");
+            Note("Open the island with its shortcut, then press Ctrl+Alt+1 to 9 for a tab, and Ctrl+Alt+0 for the tenth.");
         }
 
         static readonly (string id, string glyph, string name, string detail)[] AllWidgets =
@@ -695,6 +696,7 @@ namespace DynamicIsland
                 Row("Calendar", "Nothing is sent. It downloads your calendar link", State(_calendar.Connected)));
             Card("What stays here",
                 Row("Notes, to-dos, shelf and clipboard", "The clipboard is forgotten when the island quits", null),
+                Row("Windows notifications", "Read from Windows' own list and never saved", State(_settings.Notify)),
                 Row("Text you copy from the screen", "Windows reads it on this PC", null),
                 Row("Claude Code use", "Counted from its logs on this PC", null));
 

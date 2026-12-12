@@ -70,6 +70,7 @@ namespace DynamicIsland
                 if (loading) return "download";
                 if (_media is { HasSession: true, IsPlaying: true } && _mode != Mode.Music) return "music";
             }
+            if (_settings.NotifyBubble && _missed.Count > 0) return "messages";
             return KeepAwake.On ? "awake" : null;
         }
 
@@ -79,7 +80,7 @@ namespace DynamicIsland
             if (now == _bubble) { if (now != null) DrawBubble(); return; }
             bool was = _bubble != null;
             _bubble = now;
-            _bubbleTab = now switch { null => null, "timer" => TimerTab, "agent" => AgentsTab, "music" => HomeTab, "todo" => NotesTab, "download" or "downloaded" => null, _ => ControlsTab };
+            _bubbleTab = now switch { null => null, "timer" => TimerTab, "agent" => AgentsTab, "music" => HomeTab, "todo" => NotesTab, "messages" => MessagesTab, "download" or "downloaded" => null, _ => ControlsTab };
             if (now != null)
             {
                 Bubble.Visibility = Visibility.Visible;
@@ -116,6 +117,7 @@ namespace DynamicIsland
                 case "camera": Icon("", "Green", _cameraUser + " is using your camera"); break;
                 case "mic": Icon("", "Orange", _micUser + " is using your microphone"); break;
                 case "todo": Icon("\uEA8F", "Orange", _unseen.Count == 1 ? "Still to do: " + System.Linq.Enumerable.First(_unseen).Text : $"{_unseen.Count} reminders are waiting"); break;
+                case "messages": Icon("\uE8BD", "Accent", _missed.Count == 1 ? "1 notification you haven't seen" : $"{_missed.Count} notifications you haven't seen"); break;
                 case "awake": Icon("", "Orange", "Your PC is being kept awake"); break;
             }
         }
@@ -137,7 +139,7 @@ namespace DynamicIsland
 
         async void CheckPrivacy()
         {
-            if (!_settings.ShowPrivacy) { _cameraUser = _micUser = null; _privacyKnown = false; return; }
+            if (!_settings.ShowPrivacy && !(_settings.Notify && _settings.NotifyCallPrivate)) { _cameraUser = _micUser = null; _privacyKnown = false; return; }
             if (_privacyBusy) return;
             _privacyBusy = true;
             try
@@ -153,7 +155,7 @@ namespace DynamicIsland
             bool newCamera = camera != null && _cameraUser == null, newMic = mic != null && _micUser == null;
             _cameraUser = camera; _micUser = mic;
             // Something already running when the island starts only gets the bubble, not an announcement.
-            if (_privacyKnown && (newCamera || newMic))
+            if (_settings.ShowPrivacy && _privacyKnown && (newCamera || newMic))
                 ShowNotice(newCamera ? "" : "", newCamera ? "Green" : "Orange", newCamera ? camera : mic,
                     newCamera && mic != null ? "Camera and microphone on" : newCamera ? "Camera on" : "Microphone on", 2.8);
             _privacyKnown = true;

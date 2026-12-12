@@ -135,6 +135,34 @@
                 <StackPanel x:Name="NoticeActions" Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0"/>
             </Grid>
 
+            <!-- ============ A Windows notification ============ -->
+            <Grid x:Name="MessagePanel" Visibility="Collapsed" VerticalAlignment="Top" HorizontalAlignment="Center" Background="Transparent" Cursor="Hand">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <Grid Width="34" Height="34" Margin="14,0,11,0" VerticalAlignment="Center">
+                    <TextBlock x:Name="MessageGlyph" FontFamily="{StaticResource Icons}" FontSize="20" HorizontalAlignment="Center" VerticalAlignment="Center" Text="&#xEA8F;"/>
+                    <Image x:Name="MessageIcon" RenderOptions.BitmapScalingMode="HighQuality"/>
+                </Grid>
+                <StackPanel x:Name="MessageText" Grid.Column="1" VerticalAlignment="Center" Margin="0,0,0,1">
+                    <DockPanel x:Name="MessageTop">
+                        <TextBlock x:Name="MessageApp" DockPanel.Dock="Right" FontSize="11" Foreground="{StaticResource Secondary}" VerticalAlignment="Center" Margin="10,1,0,0"/>
+                        <TextBlock x:Name="MessageTitle" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" HorizontalAlignment="Left"/>
+                    </DockPanel>
+                    <TextBlock x:Name="MessageBody" FontSize="12" Foreground="#D1D1D6" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" LineHeight="16" LineStackingStrategy="BlockLineHeight"
+                               MaxHeight="32" Margin="0,1,0,0"/>
+                </StackPanel>
+                <StackPanel x:Name="MessageSide" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,12,0">
+                    <Button x:Name="BtnMessageCode" Style="{StaticResource PillButton}" Height="28" FontSize="12" Background="White" Foreground="Black" Margin="0,0,6,0" Typography.NumeralAlignment="Tabular" Visibility="Collapsed"/>
+                    <Border x:Name="MessageMore" Background="#2C2C2E" CornerRadius="10" Height="20" MinWidth="20" Padding="6,0" Margin="0,0,4,0" VerticalAlignment="Center" ToolTip="More new notifications">
+                        <TextBlock x:Name="MessageMoreText" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <Button x:Name="BtnMessageClose" Style="{StaticResource IconButton}" Width="26" Height="26" FontSize="11" Foreground="{StaticResource Secondary}" Content="&#xE711;" ToolTip="Hide" AutomationProperties.Name="Hide"/>
+                </StackPanel>
+            </Grid>
+
             <!-- ============ Claude Code asks for permission ============ -->
             <Grid x:Name="ApprovePanel" Visibility="Collapsed" VerticalAlignment="Top" HorizontalAlignment="Center">
                 <Grid Margin="20,12,20,14">
@@ -249,6 +277,7 @@
                         <RadioButton x:Name="TabControls" Style="{StaticResource TabButton}" Content="&#xE9E9;" ToolTip="Controls and shortcuts"/>
                         <RadioButton x:Name="TabAgents" Style="{StaticResource TabButton}" Content="&#xE943;" ToolTip="Coding agents"/>
                         <RadioButton x:Name="TabTranslate" Style="{StaticResource TabButton}" Content="&#xE8C1;" ToolTip="Translate"/>
+                        <RadioButton x:Name="TabMessages" Style="{StaticResource TabButton}" Content="&#xEA8F;" ToolTip="Notifications"/>
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                         <TextBlock x:Name="HdrFlash" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,12,0" Opacity="0" Typography.NumeralAlignment="Tabular"/>
@@ -771,6 +800,28 @@
                             </StackPanel>
                             <ScrollViewer VerticalScrollBarVisibility="Hidden">
                                 <StackPanel x:Name="AgentsList"/>
+                            </ScrollViewer>
+                        </Grid>
+                    </Grid>
+
+                    <!-- ===== Notifications: what is in Windows' own list ===== -->
+                    <Grid x:Name="MessagesTab" Visibility="Collapsed">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="26"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <DockPanel>
+                            <Button x:Name="BtnFeedClear" DockPanel.Dock="Right" Style="{StaticResource PillButton}" Height="24" FontSize="11.5" Content="Clear all" ToolTip="Removes these from Windows' list too"/>
+                            <TextBlock Style="{StaticResource Caption}" VerticalAlignment="Center" Text="NOTIFICATIONS"/>
+                        </DockPanel>
+                        <Grid Grid.Row="1" Margin="0,6,0,0">
+                            <StackPanel x:Name="FeedEmpty" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="440" Background="Transparent">
+                                <TextBlock FontFamily="{StaticResource Icons}" FontSize="22" Foreground="{StaticResource Secondary}" HorizontalAlignment="Center" Text="&#xEA8F;"/>
+                                <TextBlock x:Name="FeedEmptyTitle" FontFamily="{StaticResource Display}" FontSize="14" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,6,0,3"/>
+                                <TextBlock x:Name="FeedEmptyText" FontSize="11.5" Foreground="{StaticResource Secondary}" TextAlignment="Center" TextWrapping="Wrap"/>
+                            </StackPanel>
+                            <ScrollViewer VerticalScrollBarVisibility="Hidden" Focusable="False">
+                                <StackPanel x:Name="FeedList"/>
                             </ScrollViewer>
                         </Grid>
                     </Grid>

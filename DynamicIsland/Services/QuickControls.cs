@@ -17,7 +17,7 @@ namespace DynamicIsland.Services
     public sealed class QuickControls
     {
         /// <summary>Tests set DI_TEST_CONTROLS=1: nothing on the PC changes, actions are only written down.</summary>
-        static readonly bool Dry = Environment.GetEnvironmentVariable("DI_TEST_CONTROLS") == "1";
+        internal static readonly bool Dry = Environment.GetEnvironmentVariable("DI_TEST_CONTROLS") == "1";
         public static readonly List<string> Log = new();
 
         readonly Dispatcher _ui;

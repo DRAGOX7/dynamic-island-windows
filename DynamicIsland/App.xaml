@@ -196,7 +196,7 @@
             <Setter Property="Foreground" Value="#C7C7CC"/>
             <Setter Property="FontFamily" Value="{StaticResource UI}"/>
             <Setter Property="FontSize" Value="12.5"/>
-            <Setter Property="Height" Value="32"/>
+            <Setter Property="Height" Value="30"/>
             <Setter Property="Margin" Value="0,0,0,3"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Focusable" Value="False"/>
