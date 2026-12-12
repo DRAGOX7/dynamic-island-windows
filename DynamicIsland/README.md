@@ -11,6 +11,7 @@ NotchPeninsula, WindowslandOverlay).
 | --- | --- |
 | Open | Hover the island, click it, press **Ctrl+Alt+I**, or left-click the tray icon |
 | Close | Move the pointer away (or Ctrl+Alt+I again) |
+| Search | **Ctrl+Alt+F**, or the tray menu (see [Quick search](#quick-search)) |
 | Pick a tab | After **Ctrl+Alt+I**, press **Ctrl+Alt+1** to **9**, or **0** for the tenth. These keys are only taken while the island is open, so other apps keep them |
 | Share or convert a shelved file | Right-click it, or the … button on it |
 | Shelve a file | Drag it onto the island; drag it back out to use it, double-click to open |
@@ -88,7 +89,7 @@ shortcut of their own.
 
 | Page | What you can change |
 | --- | --- |
-| General | Start with Windows, how it opens and closes, staying out of the way, screen sharing, which display |
+| General | Start with Windows, how it opens and closes, staying out of the way, screen sharing, quick search, which display |
 | Look | Notch or floating pill, three sizes, what an empty island shows, movement, colour |
 | Closed island | Every notice on its own switch, the second bubble, the to-do reminders' chime and how long "later" is, a reminder to rest your eyes |
 | Notifications | What a notice shows and for how long, when to keep quiet, and which apps |
@@ -134,6 +135,29 @@ words as they are. Or click the bell on a to-do to pick a day and time, once, da
   leave it unanswered for 45 seconds at the PC, an orange bell stays beside the island until you open the list.
 - Reminders are saved at once. Ones that came up while the island was closed or the PC asleep are told when you are back,
   several of them in one notice. They need the island running, and they don't reach your phone.
+
+### Quick search
+
+Press **Ctrl+Alt+F** anywhere, type a few letters, and press Enter. It finds:
+
+- **Apps**, as in Start. Initials work too: `vsc` finds Visual Studio Code.
+- **Windows settings** pages, also by other words for them: `wallpaper` finds Background.
+- **Files and folders** by name, in Desktop, Downloads, Documents, Pictures, Music, Videos and OneDrive. Ones you changed
+  lately come first. It doesn't look inside files, in hidden folders, or in `node_modules`, `bin`, `obj` and the like.
+- **What you copied** since the island started. Enter copies it again.
+- **What the island can do**: its pages, timers, dark mode, the colour picker and so on.
+- **Sums**: `12*4.5`, `15% of 80`, `(3+4)^2`. Enter copies the answer.
+- **The web**: an address opens, and the last line searches Google.
+
+Up, Down and Tab move, Esc closes. Accents and Arabic letter forms don't matter: `cafe` finds Café, `احمد` finds أحمد.
+Before you type, it offers what you open most from here.
+
+Nothing you type leaves the PC unless you pick the web line. The list of file names is read when you open search, kept in
+memory only, and dropped three minutes after you close it. The island reads the folders itself because Windows' own index
+only answers while the Windows Search service runs. It does remember how often you opened an app, a settings page or an
+island action from search, never a file or what you typed.
+
+The shortcut and the switches for files, copied things and the web are in Settings > General.
 
 ### Windows notifications
 

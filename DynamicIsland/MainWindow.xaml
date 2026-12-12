@@ -296,6 +296,25 @@
                     </StackPanel>
                 </Grid>
 
+                <!-- Quick search has no tabs above it: one box, and what it finds. -->
+                <Grid x:Name="SearchTab" Grid.RowSpan="2" Visibility="Collapsed" Margin="18,13,18,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="42"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <Border x:Name="SearchBox" Background="Transparent" BorderThickness="0" Cursor="IBeam" Padding="9,0,12,0">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Left" FontFamily="{StaticResource Icons}" FontSize="17" Foreground="{StaticResource Secondary}" VerticalAlignment="Center" Width="35" Text="&#xE721;"/>
+                            <Grid VerticalAlignment="Center">
+                                <TextBlock x:Name="SearchHint" IsHitTestVisible="False" FontSize="17" Foreground="{StaticResource Tertiary}" VerticalAlignment="Center" Margin="2,0,0,0" Text="Search apps, files, settings and what you copied"/>
+                                <TextBox x:Name="SearchInput" Style="{StaticResource Field}" FontSize="17" MaxLength="200" VerticalAlignment="Center"/>
+                            </Grid>
+                        </DockPanel>
+                    </Border>
+                    <StackPanel x:Name="SearchList" Grid.Row="1" Margin="0,6,0,0"/>
+                    <TextBlock x:Name="SearchNothing" Grid.Row="1" Visibility="Collapsed" FontSize="12.5" Foreground="{StaticResource Secondary}" Margin="46,0,0,0" VerticalAlignment="Top" Text="Nothing found"/>
+                </Grid>
+
                 <Grid x:Name="TabHost" Grid.Row="1" Margin="22,6,22,18">
 
                     <!-- ===== Home: music + calendar ===== -->

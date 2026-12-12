@@ -27,6 +27,7 @@ namespace DynamicIsland
             void Add(string group, string id, string name, string glyph, Action run) => _actions.Add(new(id, name, glyph, group, run));
 
             Add("Island", "open", "Open or close the island", "", ToggleFromShortcut);
+            Add("Island", "search", "Quick search", "", OpenSearch);
             Add("Island", "settings", "Open settings", "", () => OpenSettings());
             foreach (var tab in TabButtons)
                 Add("Open a tab", "tab:" + tab.Name, (string)tab.ToolTip, (string)tab.Content, () => OpenTab(tab));
@@ -56,6 +57,7 @@ namespace DynamicIsland
             Add("Timers", "stopwatch", "Start or pause the stopwatch", "", () => ToggleClock(SegStopwatch, TimerService.Kind.Stopwatch));
 
             InitMouse();
+            OfferSearchKey();
             RegisterHotkeys(true);
         }
 
@@ -160,7 +162,7 @@ namespace DynamicIsland
             Root.PreviewMouseWheel += (_, e) =>
             {
                 // Over the open island only the strip with the tabs counts: the pages below scroll by themselves.
-                bool header = _mode == Mode.Expanded && e.GetPosition(Root).Y < IslandTop + 40;
+                bool header = _mode == Mode.Expanded && _tabPanel != SearchTab && e.GetPosition(Root).Y < IslandTop + 40;
                 if ((_expanded && !header) || Asking || _settings.WheelDoes == "none") return;
                 e.Handled = true;
                 _hoverOpen.Stop(); // you came to scroll, not to open it

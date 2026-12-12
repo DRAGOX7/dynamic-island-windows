@@ -50,22 +50,28 @@ namespace DynamicIsland.Interop
         static readonly Dictionary<string, ImageSource> Icons = new();
 
         /// <summary>The app's icon as it looks in Start, or null. Safe to call from any thread.</summary>
-        public static ImageSource Icon(string appId)
+        public static ImageSource Icon(string appId) => string.IsNullOrEmpty(appId) ? null : IconOf(@"shell:AppsFolder\" + appId, appId);
+
+        /// <summary>An icon that has been read before, without waiting for the disk.</summary>
+        public static bool Known(string key, out ImageSource icon) { lock (Icons) return Icons.TryGetValue(key, out icon); }
+
+        /// <summary>The icon of an app, file or folder. Things with the same key share one, such as all PDFs.</summary>
+        public static ImageSource IconOf(string item, string key)
         {
-            if (string.IsNullOrEmpty(appId)) return null;
+            if (Known(key, out var known)) return known;
+            ImageSource icon = null;
+            try { icon = Load(item); } catch (Exception ex) { App.Trace("Icon: " + ex.Message); }
             lock (Icons)
             {
-                if (Icons.TryGetValue(appId, out var known)) return known;
-                ImageSource icon = null;
-                try { icon = Load(appId); } catch (Exception ex) { App.Trace("Icon: " + ex.Message); }
-                return Icons[appId] = icon;
+                if (Icons.Count > 400) Icons.Clear(); // about 6 MB
+                return Icons[key] = icon;
             }
         }
 
-        static ImageSource Load(string appId)
+        static ImageSource Load(string name)
         {
             var iid = typeof(IShellItemImageFactory).GUID;
-            if (SHCreateItemFromParsingName(@"shell:AppsFolder\" + appId, IntPtr.Zero, ref iid, out var item) != 0 || item == null) return null;
+            if (SHCreateItemFromParsingName(name, IntPtr.Zero, ref iid, out var item) != 0 || item == null) return null;
             IntPtr bmp = IntPtr.Zero, dc = IntPtr.Zero;
             try
             {

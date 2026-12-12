@@ -47,7 +47,7 @@ namespace DynamicIsland
             {
                 if (!_typing) return;
                 ExitTypingMode();
-                if (!Root.IsMouseOver && !_dialogOpen) Collapse();
+                if ((!Root.IsMouseOver || _tabPanel == SearchTab) && !_dialogOpen) Collapse();
             };
 
             BtnTrPaste.Click += (_, _) =>

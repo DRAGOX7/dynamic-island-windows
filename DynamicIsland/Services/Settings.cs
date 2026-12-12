@@ -153,6 +153,14 @@ namespace DynamicIsland.Services
         public List<string> NotifyMuted { get; set; } = new();
         public int PrompterSize { get; set; } = 24;
 
+        public bool SearchFiles { get; set; } = true;
+        public bool SearchCopied { get; set; } = true;
+        public bool SearchWeb { get; set; } = true;
+        /// <summary>How often you opened an app, settings page or action from quick search. Never files or what you typed.</summary>
+        public Dictionary<string, int> SearchUsed { get; set; } = new();
+        /// <summary>Quick search has had its shortcut once, so taking it away is your choice.</summary>
+        public bool SearchKeyGiven { get; set; }
+
         /// <summary>Where settings live. DI_DATA_DIR lets tests use their own folder.</summary>
         static string Dir => Environment.GetEnvironmentVariable("DI_DATA_DIR") is { Length: > 0 } d ? d
             : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "DynamicIsland");
@@ -191,7 +199,7 @@ namespace DynamicIsland.Services
                 t.EndsAt = t.EndsAt?.ToUniversalTime();
             }
             if (Timers.Count > TimerService.MostTimers) Timers.RemoveRange(TimerService.MostTimers, Timers.Count - TimerService.MostTimers);
-            NotifyApps ??= new(); NotifyMuted ??= new();
+            NotifyApps ??= new(); NotifyMuted ??= new(); SearchUsed ??= new();
             if (NotifyShows is not ("all" or "sender" or "app")) NotifyShows = "all";
             NotifySeconds = Math.Clamp(NotifySeconds, 2, 30);
             SnoozeMinutes = Math.Clamp(SnoozeMinutes, 1, 240);

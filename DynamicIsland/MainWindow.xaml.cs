@@ -136,6 +136,7 @@ namespace DynamicIsland
 
             _tray = new TrayIcon(_hwnd, "Dynamic Island");
             _tray.AddItem(1, "Open island");
+            _tray.AddItem(4, "Search");
             _tray.AddItem(2, "Settings");
             _tray.AddSeparator();
             _tray.AddItem(3, "Quit Dynamic Island");
@@ -143,6 +144,7 @@ namespace DynamicIsland
             _tray.Command += id =>
             {
                 if (id == 1) ToggleFromShortcut();
+                else if (id == 4) OpenSearch();
                 else if (id == 2) OpenSettings();
                 else if (id == 3) Dispatcher.BeginInvoke(() => ((App)Application.Current).Quit());
             };
@@ -167,6 +169,7 @@ namespace DynamicIsland
             InitLive();
             InitBubble();
             InitMessages();
+            InitSearch();
             InitMeetings();
             InitPrompter();
             InitGhost();
@@ -257,6 +260,7 @@ namespace DynamicIsland
         /// <summary>Some pages need more room than others.</summary>
         (double w, double h) ExpandedSize =>
             _tabPanel == SettingsTab ? (700, 400)
+            : _tabPanel == SearchTab ? (SearchWidth, SearchHeight + (SearchNothing.Visibility == Visibility.Visible ? 26 : 0))
             : _tabPanel == WidgetsTab ? (WidgetsWidth, _mirrorLarge ? 400 : 228)
             : _tabPanel == MessagesTab ? (PageWidth, FeedHeight)
             : _tabPanel == ControlsTab ? (PageWidth, 228 + 52 * Math.Max(0, TileRows - 2))
@@ -414,6 +418,7 @@ namespace DynamicIsland
             _hoverOpen.Stop();
             // Settings is a place you go to, not one to come back to: reopen on the page you were using.
             if (tab == null && !_expanded && _tabPanel == SettingsTab) tab = _tabBeforeSettings ?? HomeTab;
+            if (tab == null && !_expanded && _tabPanel == SearchTab) tab = _tabBeforeSearch ?? HomeTab;
             if (tab != null) SelectTab(tab);
             if (_expanded) return;
             _expanded = true;
@@ -482,6 +487,7 @@ namespace DynamicIsland
             TickPulse();
             TickExtras();
             TickMessages();
+            TickSearch();
             TickGhost();
             if (_expanded) TickExpanded();
 
@@ -731,6 +737,7 @@ namespace DynamicIsland
 
         void SelectTab(FrameworkElement tab)
         {
+            if (tab == SearchTab) { ShowTab(tab); return; } // not one of the tabs
             var btn = tab == TrayTab ? TabTray : tab == TimerTab ? TabTimer : tab == MixerTab ? TabMixer
                     : tab == WidgetsTab ? TabWidgets : tab == AgentsTab ? TabAgents : tab == TranslateTab ? TabTranslate : tab == MessagesTab ? TabMessages
                     : tab == NotesTab ? TabNotes : tab == ControlsTab ? TabControls
@@ -744,7 +751,9 @@ namespace DynamicIsland
             App.Trace($"ShowTab {tab.Name}");
             if (tab == _tabPanel && tab.Visibility == Visibility.Visible) { OnTabShown(tab); return; }
             var prev = _tabPanel;
-            if (tab == SettingsTab) _tabBeforeSettings = prev;
+            if (tab == SettingsTab) _tabBeforeSettings = prev == SearchTab ? _tabBeforeSearch : prev;
+            if (tab == SearchTab) _tabBeforeSearch = prev == SettingsTab ? _tabBeforeSettings : prev;
+            HeaderBar.Visibility = tab == SearchTab ? Visibility.Collapsed : Visibility.Visible;
             _tabPanel = tab;
             if (prev != null && prev != tab)
             {
@@ -789,6 +798,7 @@ namespace DynamicIsland
         {
             StopMirror();
             LeaveSettings();
+            if (_tabPanel == SearchTab) LeaveSearch();
             FlushNotes();
             if (_convert == null) CloseFileActions();
             if (ShortcutEditor.Visibility == Visibility.Visible) ShowShortcutEditor(false);

@@ -324,6 +324,12 @@ namespace DynamicIsland
                 Toggle("fullscreen", "Hide in full-screen apps", null, _settings.HideInFullscreen, v => _settings.HideInFullscreen = v),
                 CaptureRow());
 
+            Card("Quick search",
+                KeyRow(FindAction("search")),
+                Toggle("searchfiles", "Find files", "By name, in your own folders. The list is never saved.", _settings.SearchFiles, v => { _settings.SearchFiles = v; if (!v) _fileNames.Forget(); }),
+                Toggle("searchcopied", "Find what you copied", null, _settings.SearchCopied, v => _settings.SearchCopied = v),
+                Toggle("searchweb", "Offer to search the web", "Opens Google when you pick that line", _settings.SearchWeb, v => _settings.SearchWeb = v));
+
             var screens = Native.Screens();
             if (screens.Count > 1)
             {
