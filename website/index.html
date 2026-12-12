@@ -71,7 +71,7 @@
 
 <main>
 <section class="wrap" id="features">
-  <h2>Nine tools in one small shape</h2>
+  <h2>Ten tools in one small shape</h2>
   <p class="sub">Every tile here is live. Press things.</p>
   <div class="bento">
     <article class="tile t-music"><canvas id="tune" class="skin" aria-hidden="true"></canvas><div class="head"><h3>Music, with the words</h3><p>The cover, the controls and lyrics in time. Works with Spotify, YouTube, Apple Music, VLC and anything else that uses Windows’ media controls.</p><div class="works" aria-hidden="true"><img src="img/icons/spotify.svg" alt=""><img src="img/icons/youtube.svg" alt=""><img src="img/icons/apple-music.svg" alt=""><img src="img/icons/vlc.svg" alt=""></div></div>
@@ -88,12 +88,12 @@
     <article class="tile t-todo"><div class="head"><h3>To-dos that speak up</h3><p>Type the time with the words. The app reads Arabic too, and reminds you even after a restart.</p></div><div class="todo"></div><div class="foot"><button class="pill" id="tea">Try “Tea in 5 seconds”</button></div></article>
     <article class="tile t-read"><div class="head"><h3>Read to the camera</h3><p>Your note rolls by right under the webcam, so your eyes stay on the people you talk to. It can stay out of screen sharing.</p></div><div class="roll" id="roll"><p>Good morning, and thank you for coming.</p><p>I have three things to show you, and one thing we got completely wrong.</p><p>Let me start with the one we got wrong, because it taught us the most.</p></div><div class="foot"><button class="pill" id="rollGo">Roll it</button><button id="rollSlow" aria-label="Slower">Slower</button><button id="rollFast" aria-label="Faster">Faster</button></div></article>
     <article class="tile t-pick"><div class="head"><h3>Take it off the screen</h3><p>Pick any colour, or draw a box around text you can’t select and copy it. It reads every language Windows has text recognition for.</p></div><canvas id="spot" width="480" height="260" tabindex="0" role="img" aria-label="A picture to pick colours from. Move with the arrow keys"></canvas><div class="foot"><i id="spotDot"></i><b id="spotHex">#C94F86</b></div></article>
-    <article class="tile t-yours"><div class="head"><h3>Make it yours</h3><p>Nine pages of settings. Order the tabs, the widgets and the switches, and set your own keys.</p></div><div class="mini"><div id="mini"><b class="clock">12:00</b><span></span></div></div><div class="dots" id="dots" role="group" aria-label="Colour"></div><div class="two" id="sizesOf" role="group" aria-label="Size"></div></article>
+    <article class="tile t-yours"><div class="head"><h3>Make it yours</h3><p>Eleven pages of settings. Order the tabs, the widgets and the switches, and set your own keys.</p></div><div class="mini"><div id="mini"><b class="clock">12:00</b><span></span></div></div><div class="dots" id="dots" role="group" aria-label="Colour"></div><div class="two" id="sizesOf" role="group" aria-label="Size"></div></article>
   </div>
 </section>
 
 <section class="wrap away">
-  <div><h2>It gets out of the way</h2><p class="sub">Anything at the top of the screen ends up on top of your browser tabs. Skerry has two answers. Point at the island in this window.</p>
+  <div><h2>It gets out of the way</h2><p class="sub">Anything at the top of the screen ends up on top of your browser tabs. Skerry can shrink to a thin line, turn see-through, or keep your windows below it. Try the last two here: point at the island in this window.</p>
     <div class="seg" role="radiogroup" aria-label="How the island behaves over windows"><label><input type="radio" name="m" value="ghost" checked><span>See-through</span></label><label><input type="radio" name="m" value="below"><span>Windows stay below</span></label></div><p id="modeText" class="note"></p></div>
   <div class="win2 ghost" id="win"><div class="notch"></div><div class="frame"><div class="wtabs" role="group" aria-label="Sample browser tabs"></div><div class="page"><h3></h3><p></p><i></i><i></i><i></i></div></div></div>
 </section>
@@ -106,16 +106,16 @@
 </section>
 
 <section class="wrap priv" id="privacy">
-  <div><h2>What leaves your PC</h2><p class="sub">No account, no tracking and no server of our own. These features ask an outside service, and each one is your choice.</p></div>
-  <ul class="out"><li><b>Lyrics</b><span>Song title and artist, to LRCLIB</span></li><li><b>Weather</b><span>Your location rounded to about 1 km, or a city you type, to Open-Meteo</span></li><li><b>Translate</b><span>Only the text you ask it to translate, to MyMemory</span></li><li><b>Calendar</b><span>Nothing is sent. It downloads the private link you paste</span></li></ul>
-  <ul class="stays"><li><b>Clipboard</b>Kept in memory, gone when you quit. Copies that password managers mark as private are skipped.</li><li><b>Notes and to-dos</b>One file on your PC.</li><li><b>Camera</b>On only while the mirror is open. Nothing is saved.</li><li><b>Text from the screen</b>Windows reads it on your PC.</li><li><b>Agents</b>They talk to the island inside your PC. Web pages can’t.</li></ul>
+  <div><h2>What leaves your PC</h2><p class="sub">No account, no tracking and no server of our own. These features send or fetch something. Lyrics and weather are on from the start and can be switched off. The rest wait until you use them.</p></div>
+  <ul class="out"><li><b>Lyrics</b><span>Song title, artist, album and length, to LRCLIB</span></li><li><b>Weather</b><span>Your location rounded to about 1 km, or a city you type, to Open-Meteo</span></li><li><b>Translate</b><span>Only the text you ask it to translate, to MyMemory</span></li><li><b>Calendar</b><span>Nothing is sent. It downloads the private link you paste</span></li><li><b>Web search</b><span>What you typed, to Google, only when you pick that line</span></li><li><b>Prayer times</b><span>Worked out on your PC. Only a city you type is looked up, with Open-Meteo</span></li><li><b>Phone sharing</b><span>Your files, encrypted, straight over your Wi-Fi to the phone that scanned the code</span></li></ul>
+  <ul class="stays"><li><b>Clipboard</b>Kept in memory, gone when you quit. Copies that password managers mark as private are skipped.</li><li><b>Notes and to-dos</b>One file on your PC.</li><li><b>Camera</b>On only while the mirror is open. Nothing is saved.</li><li><b>Windows notifications</b>Read from Windows’ own list and never saved.</li><li><b>Text from the screen</b>Windows reads it on your PC.</li><li><b>Agents</b>They talk to the island inside your PC. Web pages can’t.</li></ul>
 </section>
 
 <section class="wrap faq" id="questions"><h2>Questions</h2><div>
-  <details open><summary>What does my PC need?</summary><p>Windows 11 is what it was tested on. Windows 10 version 2004 should work too. It also needs the free .NET 10 Desktop Runtime from Microsoft.</p></details>
+  <details open><summary>What does my PC need?</summary><p>Windows 11 is what it was tested on. A 64-bit Windows 10, version 2004 or later, should work too, except for sending files to your phone. Nothing else has to be installed first, and installing doesn’t need an administrator.</p></details>
   <details><summary>Does it cover games and films?</summary><p>No. It hides while an app is full screen. Press Ctrl+Alt+I to peek at it anyway.</p></details>
   <details><summary>Can it approve things for my coding agent by accident?</summary><p>That’s what the design guards against. The buttons wake up after 0.7 seconds, hidden characters are spelled out, and a request too long to show in full can’t be allowed from the island. You can always answer in Claude instead.</p></details>
-  <details><summary>What can’t it do yet?</summary><p>It shows on one screen at a time, and you choose which. Your calendar is read only, so you can’t add events from the island. To-dos and reminders live on this PC and don’t reach your phone. It can’t show other apps’ notifications. Brightness works on laptop screens only. Windows’ own volume pop-up still appears next to it. Airplane mode and energy saver open their settings page, because Windows doesn’t let apps switch them.</p></details>
+  <details><summary>What can’t it do yet?</summary><p>It shows on one screen at a time, and you choose which. Your calendar is read only, so you can’t add events from the island. To-dos and reminders live on this PC and don’t reach your phone. It shows other apps’ notifications, but you can’t answer them from there. Brightness works on laptop screens only. Windows’ own volume pop-up still appears next to it. Airplane mode, energy saver and night light open their settings page, because Windows doesn’t let apps switch them.</p></details>
 </div></section>
 
 <section class="get" id="get"><canvas class="skin" aria-hidden="true"></canvas><div class="lid" aria-hidden="true"><i class="cover sm"></i><b class="clock">12:00</b><span class="bars"></span></div><h2>Put it on your own screen</h2><div id="dl"></div><p class="btns"><a class="btn" href="#top">Back to the desktop</a></p></section>
