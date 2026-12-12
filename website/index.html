@@ -21,7 +21,7 @@
   <h1>Your desktop has an island now</h1>
   <p>Music, files, timers and coding agents, at the top edge of Windows. This desktop works, so go ahead and use it.</p>
 
-  <div class="bezel"><canvas class="skin glow" aria-hidden="true"></canvas><div class="desk" id="desk">
+  <div class="laptop"><svg class="lapkeys" viewBox="0 0 10000 7025" aria-hidden="true"></svg><div class="bezel"><canvas class="skin glow" aria-hidden="true"></canvas><div class="desk" id="desk">
     <canvas id="wall" aria-hidden="true"></canvas>
     <p id="hint">Point at the island</p>
     <button class="deskfile" id="photo" aria-label="harbour.png. Put it on the shelf"><i></i><span>harbour.png</span></button>
@@ -64,7 +64,7 @@
     <div class="fly" id="fly" hidden><div class="qs"><div><button data-q="wifi" aria-label="Wi-Fi" aria-pressed="true"><svg class="i"><use href="#i-wifi"/></svg></button>Wi-Fi</div><div><button data-q="bt" aria-label="Bluetooth" aria-pressed="false"><svg class="i"><use href="#i-bt"/></svg></button>Bluetooth</div><div><button data-q="night" aria-label="Night light" aria-pressed="false"><svg class="i"><use href="#i-moon"/></svg></button>Night light</div></div>
       <label class="sl"><svg class="i"><use href="#i-sun"/></svg><input type="range" id="flyLight" aria-label="Brightness" min="20" max="100" value="100" style="--p:100%"></label><label class="sl"><svg class="i"><use href="#i-sound"/></svg><input type="range" id="flyVol" aria-label="Volume" min="0" max="100"></label></div>
     <div id="boot" hidden><img src="img/icons/windows.svg" alt=""><div class="spin"><i></i><i style="animation-delay:.1s"></i><i style="animation-delay:.2s"></i><i style="animation-delay:.3s"></i><i style="animation-delay:.4s"></i></div></div>
-  </div></div>
+  </div></div></div>
 
   <div class="cast" role="group" aria-label="Make something happen on the desktop"><span>Make something happen</span><button data-do="play" data-label="Play music">Play music</button><button data-do="loud">Turn it up</button><button data-do="download">Download a file</button><button data-do="buds">Connect earbuds</button><button data-do="t10">10-second timer</button><button data-do="ask">Claude asks</button></div>
 </section>
@@ -124,5 +124,6 @@
 <p id="say" class="sr" aria-live="polite"></p>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/gsap.min.js"></script>
 <script src="site.js"></script>
+<script src="laptop.js"></script>
 </body>
 </html>

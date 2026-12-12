@@ -74,3 +74,16 @@
 @media(max-width:640px){.taskbar::before{display:none}.taskbar{padding:0 6px 0 4px}#pins{grid-template-columns:repeat(4,minmax(0,1fr))}#pins button{font-size:12px}.desk{height:620px}.taskbar #search,.taskbar .tb-code,.taskbar .tb-photos{display:none}.tray>span{font-size:12px}.taskbar #trayVol{padding:0 6px;gap:6px}.deskfile{top:92px;left:calc(8px + var(--n,0)*92px);width:88px}#trayVol .i:not(#traySound){display:none}.w>header button{width:44px;height:40px}.w>header{height:40px}.menu .hit3{min-height:48px}.recs{grid-template-columns:1fr}.in button:not(.play,.opts button){min-height:40px}.glow{display:none}}
 @media(max-width:372px){.taskbar .tb-set{display:none}}@media(max-width:335px){.taskbar .tb-files{display:none}}
 @media(prefers-reduced-motion:reduce){.log .wait::before,.eq i{animation:none}}
+
+/* The laptop: a picture with the desktop in its screen. --p is the picture's width, as large as fits together with the buttons below and never too small to use. On narrow pages it is a tablet. */
+.laptop{margin:clamp(20px,3vh,36px) auto 0;max-width:900px}.lapkeys{display:none}
+@media(min-width:641px){.desk{height:clamp(500px,100svh - 372px,780px)}}
+@media(min-width:1000px){
+.laptop{--p:min(1500px,100vw - 30px,max(1060px,(100svh - 140px)/.68));position:relative;isolation:isolate;max-width:none;width:var(--p);height:calc(var(--p)*.69);margin-top:clamp(4px,1vh,14px)}
+.laptop::before,.laptop::after,.lapkeys{content:"";position:absolute;inset:0 0 auto;width:100%;aspect-ratio:10000/7025;pointer-events:none}
+.laptop::before{background:url(img/laptop.webp) 0 0/100% 100%}
+.laptop::after{background:linear-gradient(90deg,var(--c3),var(--c2) 30%,var(--c1) 50%,var(--c2) 70%,var(--c3));-webkit-mask:url(img/laptop-light.webp) 0 0/100% 100%;mask:url(img/laptop-light.webp) 0 0/100% 100%;mix-blend-mode:plus-lighter;opacity:.6}
+.lapkeys{display:block;z-index:1;mix-blend-mode:plus-lighter;filter:drop-shadow(0 0 5px var(--c1))}.lapkeys polygon{fill:color-mix(in srgb,var(--c1) 60%,#fff);opacity:0;transition:opacity .4s}.lapkeys .down{opacity:.75;transition-duration:.03s}
+.bezel{isolation:auto;position:absolute;z-index:auto;left:11.538%;top:calc(var(--p)*0.04358);width:76.924%;padding:0;background:none;box-shadow:none;border-radius:0}
+.desk{height:auto;aspect-ratio:1.6;border-radius:5px;z-index:2}.glow{inset:0;width:100%;height:100%}
+}
