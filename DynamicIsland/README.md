@@ -38,6 +38,7 @@ shortcut of their own.
 - Focus session: the same ring, orange while you work and green on a break.
 - Downloads: a turning ring with the file name and size while it runs, then buttons to keep it on the shelf or show it in its folder.
 - A Bluetooth device connecting or disconnecting.
+- The keyboard's language when you switch it, Caps Lock, and the internet going away (for 5 seconds or more) or coming back.
 - Windows notifications: the app's icon, who it is from and what it says. Click to open the app (see below).
 - The current lyric (off by default, because it makes the island wider).
 - Claude Code asking for permission, with **Allow once** and **Deny** (off until you switch it on, see below).

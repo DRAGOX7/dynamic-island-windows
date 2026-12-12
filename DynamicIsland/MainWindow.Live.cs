@@ -34,6 +34,9 @@ namespace DynamicIsland
             };
             void ShowDevice(string name, bool connected) => ShowNotice(connected ? "" : "", connected ? "Blue" : "Secondary", name, connected ? "Connected" : "Disconnected", 3);
             ApplyLiveSettings();
+            _small.LanguageChanged += (own, english) => Mention("\uE765", "Accent", own, own == english ? "Keyboard" : english);
+            _small.CapsChanged += on => Mention("\uE84A", on ? "Accent" : "Secondary", "Caps Lock", on ? "On" : "Off");
+            _small.OnlineChanged += on => Mention(on ? "\uE701" : "\uEB5E", on ? "Green" : "Orange", on ? "Back online" : "No internet", "", on ? 2.5 : 4);
 
             _agents.PermissionAsked += OnPermissionAsked;
             _agents.PermissionGone += p => { _asks.Remove(p); ShowNextAsk(); };
@@ -41,6 +44,32 @@ namespace DynamicIsland
             BtnDeny.Click += (_, _) => _askShown?.Deny();
             BtnAskLater.Click += (_, _) => _askShown?.Release();
             BtnApprovals.Click += (_, _) => UpdateConnectUi(ClaudeHooks.SetApprovals(!ClaudeHooks.ApprovalsInstalled()));
+        }
+
+        readonly SmallThings _small = new();
+        bool _noticeSmall;
+
+        /// <summary>As wide as its few words need, and never narrower than the island at rest.</summary>
+        double SmallNoticeWidth
+        {
+            get
+            {
+                var any = new Size(double.PositiveInfinity, double.PositiveInfinity);
+                double w = 40;
+                foreach (var t in new[] { NoticeTitle, NoticeDetail }) { t.Measure(any); w += t.DesiredSize.Width; }
+                return Math.Clamp(Math.Ceiling(w) + 6, 190, 340);
+            }
+        }
+
+        /// <summary>A short word about something small. It never takes the place of something that waits for your answer.</summary>
+        void Mention(string glyph, string color, string title, string detail, double seconds = 1.4)
+        {
+            if (_expanded) { Flash(detail is "On" or "Off" ? $"{title} {detail.ToLowerInvariant()}" : title); return; }
+            if (Asking || _hiddenForFullscreen || (_transient is Mode.Notice or Mode.Message or Mode.AgentDone && DateTime.Now < _transientUntil && !_noticeSmall)) return;
+            ShowNotice(glyph, color, title, detail, seconds);
+            if (_mode != Mode.Notice) return;
+            _noticeSmall = true;
+            ApplyMode(Mode.Notice, force: true);
         }
 
         void ApplyLiveSettings()
@@ -61,6 +90,7 @@ namespace DynamicIsland
             NoticeTitle.Text = title;
             NoticeDetail.Text = detail;
             NoticeActions.Children.Clear();
+            _noticeSmall = false;
             _noticeHasActions = actions.Length > 0;
             foreach (var (g, tip, run) in actions)
             {
@@ -73,8 +103,10 @@ namespace DynamicIsland
         void ShowNotice(string glyph, string color, string title, string detail, double seconds, params (string, string, Action)[] actions)
         {
             if (_expanded || _prompting || _transient == Mode.Alert || _askShown != null) return;
+            bool wasSmall = _noticeSmall;
             FillNotice(glyph, color, title, detail, actions);
             ShowTransient(Mode.Notice, seconds);
+            if (wasSmall && _mode == Mode.Notice) ApplyMode(Mode.Notice, force: true); // it needs its full width back
         }
 
         void OnDownloadFinished(string path)
@@ -95,6 +127,7 @@ namespace DynamicIsland
 
         void TickLive()
         {
+            _small.Tick(_settings.ShowLanguage, _settings.ShowCapsLock, _settings.ShowInternet);
             if (_mode == Mode.Download && _tickCount % 5 == 0) UpdateDownload();
             if (_bubble == "downloaded" && DateTime.Now >= _downloadedUntil) UpdateBubble();
             if (_askShown != null && !BtnDeny.IsEnabled && DateTime.Now >= _askArmedAt)

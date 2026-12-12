@@ -273,6 +273,7 @@ namespace DynamicIsland
             (Mode.Idle, true) => (126, 36),
             (Mode.Music, false) => (ShowsPillLyrics ? 440 : 292, 30),
             (Mode.Music, true) => (ShowsPillLyrics ? 420 : 236, 36),
+            (Mode.Notice, _) when _noticeSmall => (SmallNoticeWidth, Floating ? 38 : 32),
             (Mode.Notice or Mode.Download, false) => (400, 34),
             (Mode.Notice or Mode.Download, true) => (380, 38),
             (Mode.Message, _) => (MessageWidth, _messageTall ? 76 : 60),

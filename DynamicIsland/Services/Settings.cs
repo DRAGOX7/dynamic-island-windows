@@ -80,6 +80,10 @@ namespace DynamicIsland.Services
         public bool LyricsInPill { get; set; }
         public bool ShowDownloads { get; set; } = true;
         public bool ShowDevices { get; set; } = true;
+        /// <summary>Short notices when the keyboard's language, Caps Lock or the internet connection changes.</summary>
+        public bool ShowLanguage { get; set; } = true;
+        public bool ShowCapsLock { get; set; } = true;
+        public bool ShowInternet { get; set; } = true;
         public int FocusMinutes { get; set; } = 25;
         public int BreakMinutes { get; set; } = 5;
         /// <summary>Focus sessions finished on FocusDay.</summary>

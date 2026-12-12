@@ -431,6 +431,9 @@ namespace DynamicIsland
                 Toggle("hud", "Volume and brightness", null, _settings.Hud, v => _settings.Hud = v),
                 Toggle("charger", "Charger connected", null, _settings.ShowCharger, v => _settings.ShowCharger = v),
                 Toggle("devices", "Bluetooth connections", "With the battery level when the device tells it", _settings.ShowDevices, v => { _settings.ShowDevices = v; ApplyLiveSettings(); }),
+                Toggle("language", "Keyboard language", "When you switch, such as between English and Arabic", _settings.ShowLanguage, v => _settings.ShowLanguage = v),
+                Toggle("capslock", "Caps Lock", null, _settings.ShowCapsLock, v => _settings.ShowCapsLock = v),
+                Toggle("internet", "Internet lost and back", null, _settings.ShowInternet, v => _settings.ShowInternet = v),
                 Toggle("downloads", "Downloads", null, _settings.ShowDownloads, v => { _settings.ShowDownloads = v; ApplyLiveSettings(); }));
             Card("The second bubble",
                 Toggle("two", "Two things at once", "Such as a timer or a download beside your music", _settings.TwoAtOnce, v => { _settings.TwoAtOnce = v; UpdateBubble(); }),
