@@ -1,0 +1,10 @@
+# Build output
+bin/
+obj/
+publish/
+*.user
+.vs/
+
+# Local tool caches and settings
+.impeccable/
+.claude/settings.local.json

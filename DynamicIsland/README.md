@@ -1,0 +1,224 @@
+# Dynamic Island for Windows
+
+A native (C# / WPF, .NET 10) Dynamic Island that lives at the top of your screen.
+Built from a study of WinFloat, the "Notch for Windows" site (a Windows take on
+boring.notch), and the open-source islands on GitHub (boring.notch, Fuwni/dynamic-island-windows,
+NotchPeninsula, WindowslandOverlay).
+
+## Use it
+
+| Action | How |
+| --- | --- |
+| Open | Hover the island, click it, press **Ctrl+Alt+I**, or left-click the tray icon |
+| Close | Move the pointer away (or Ctrl+Alt+I again) |
+| Pick a tab | After **Ctrl+Alt+I**, press **Ctrl+Alt+1** to **9**. These keys are only taken while the island is open, so other apps keep them |
+| Share or convert a shelved file | Right-click it, or the … button on it |
+| Shelve a file | Drag it onto the island; drag it back out to use it, double-click to open |
+| Change the volume | Mouse wheel over the island (or brightness, or songs: your choice) |
+| Play or pause | Middle-click the island |
+| Settings | Right-click the island, the gear in it, or the tray menu |
+| Quit | Tray menu, or Settings > About |
+
+The shortcut, the wheel and both clicks can be changed in **Settings > Keys and mouse**, and about 30 actions can get a
+shortcut of their own.
+
+## What's on the island
+
+**Compact (always visible)**
+- Idle notch (MacBook style with concave "ears") or a floating iPhone-style pill (Settings).
+- Music: cover art on the left and live audio bars on the right, tinted with the cover's colour.
+  The bars are a real spectrum from WASAPI loopback capture, which only runs while they're on screen.
+- Track change: the island widens for 3 s with title and artist.
+- Timer and stopwatch: orange progress ring and countdown.
+- Volume and brightness HUD: the island widens with a live bar when you change either one.
+- Charger connected: a "Charging" sneak peek with battery level.
+- Alerts: timer done (with repeat), alarm, low battery at 20 / 10 / 5 %.
+- Focus session: the same ring, orange while you work and green on a break.
+- Downloads: the file name and size while it runs, then buttons to keep it on the shelf or show it in its folder.
+- A Bluetooth device connecting or disconnecting.
+- The current lyric (off by default, because it makes the island wider).
+- Claude Code asking for permission, with **Allow once** and **Deny** (off until you switch it on, see below).
+- A meeting about to start, with a button that joins the call.
+- A to-do you asked to be reminded of, with **Done** and **In 10 min**.
+- A second bubble beside the island: a timer next to your music, a running agent, or an orange or green sign while an
+  app uses your microphone or camera, with the app's name.
+- If you like, a clock, the battery or what's next (a meeting or a reminder) while nothing is going on.
+- Coding agent at work: a spinning spark, the project, what it's doing and a timer. When it needs
+  your permission or an answer, an orange dot and "Needs you". When a task of 4 s or longer
+  finishes, a green check and the total time.
+
+**Expanded tabs**
+1. **Now playing**: large art with a coloured glow, title, artist, **live synced lyrics** (LRCLIB),
+   a seekable progress bar, previous / play / next, plus a calendar strip and clock.
+   Works with any app that publishes to Windows media controls: Spotify, browsers/YouTube, Apple Music, VLC and more.
+2. **Shelf + clipboard**: the file drop zone with drag-out. A file can be opened, sent with Windows Share, or
+   converted: pictures to PNG, JPG or a small JPG; sound to MP3, M4A or WAV; video to MP4 or MP3. The result is
+   saved next to the original, which is never changed. Clipboard history has search and filters for text, links,
+   images and files. Click an entry to copy it again.
+3. **Notes**: a notepad that saves by itself, and a to-do list with reminders (see below). **Teleprompter** rolls the note by under the camera; it
+   can be left out of screen sharing.
+4. **Timer / Focus / Stopwatch / Alarm**: presets and ± adjust. Focus runs Pomodoro rounds with a long break
+   after the fourth, and counts what you finished today.
+5. **Sound**: master volume, laptop brightness and a per-app volume mixer with mute. Click the device name to send the
+   sound to other speakers or headphones.
+6. **Widgets**: weather with the next five days (Open-Meteo, for where you are to about 1 km, or a city you type),
+   processor, memory and network use, and a camera mirror that can fill the whole island. You can add your next
+   meetings, your Claude Code tokens for the week (counted from its logs on this PC) and the battery.
+7. **Controls**: up to twelve tiles out of twenty, in your order. Wi-Fi, Bluetooth, microphone, dark mode, live
+   captions, screenshot, keep awake, sound, switch output, mirror, teleprompter, translate what you copied, focus and more.
+   **Copy text** reads text out of anything on screen, Arabic included. **Pick a colour** copies a colour as hex.
+   Airplane mode, energy saver and night light open their settings page, because Windows does not let other apps switch
+   them. Below them, your own shortcuts to apps, files, folders and links.
+8. **Coding agents**: every running Claude Code session with its project, the current step
+   ("Editing MainWindow.cs", "Running tests"), elapsed time, and the prompt you gave it. Sessions
+   that need you sit at the top in orange.
+9. **Translate**: type or paste text and read it in another language. The source language is
+   detected automatically, and Arabic, Hebrew, Persian and Urdu display right to left. The default
+   target is your second keyboard language. If you type in the target language, it translates into
+   English instead. Uses MyMemory (free, about 5,000 characters a day, 480 per request); only the
+   text you type is sent.
+
+**Settings** (the gear) has nine pages:
+
+| Page | What you can change |
+| --- | --- |
+| General | Start with Windows, how it opens and closes, staying out of the way, screen sharing, which display |
+| Look | Notch or floating pill, three sizes, what an empty island shows, movement, colour |
+| Closed island | Every notice on its own switch, the second bubble, the to-do reminders' chime and how long "later" is, a reminder to rest your eyes |
+| Tabs, Widgets, Controls | What to show, dragged into your order |
+| Keys and mouse | Wheel, middle and right click, and your own shortcuts |
+| Calendar | Your private calendar link, and how early to be told about a meeting |
+| About | What leaves the PC and what stays |
+
+### To-do reminders
+
+Type the time with the to-do and the island shows what it understood before you add it; the cross beside it keeps the
+words as they are. Or click the bell on a to-do to pick a day and time, once, daily, on weekdays or weekly.
+
+| You type | You get |
+| --- | --- |
+| Call Sam tomorrow at 5 | Call Sam, tomorrow 17:00 |
+| Check the oven in 20 min | Check the oven, in 20 minutes |
+| Water the plants every Friday | Water the plants, Fridays 9:00 |
+| Exam on May 24th at 10am | Exam, 24 May 10:00 |
+| اتصل بأحمد بكرا الساعة 5 | اتصل بأحمد, tomorrow 17:00 |
+
+- A day without a time means 9:00. An hour without am or pm is the next time today's clock says it, never
+  before 7 in the morning. On another day, 1 to 6 are in the afternoon and 7 to 11 in the morning.
+- Weekdays are Sunday to Thursday or Monday to Friday, going by this PC's time zone.
+- The notice waits for you while you are away from the PC, typing in the island or reading from the teleprompter. If you
+  leave it unanswered for 45 seconds at the PC, an orange bell stays beside the island until you open the list.
+- Reminders are saved at once. Ones that came up while the island was closed or the PC asleep are told when you are back,
+  several of them in one notice. They need the island running, and they don't reach your phone.
+
+### Connect a calendar
+
+Paste the private iCal link of a Google, Outlook or iCloud calendar in Settings > Calendar; the page says where to find
+it. The island only reads it, every ten minutes. The link is stored encrypted for your Windows account.
+
+## Connecting coding agents
+
+**Claude Code:** open the island's Coding agents tab and press **Connect Claude Code**, or run
+`DynamicIsland.exe --connect-claude`. This adds `http` hooks to `~/.claude/settings.json` for
+SessionStart, UserPromptSubmit, PreToolUse, PostToolUse, Notification, Stop and SessionEnd. It
+keeps everything else in the file (comments are dropped) and saves a backup first to
+`settings.json.dynamicisland.bak`. The hooks have a 2 s timeout, and the island replies in a few
+milliseconds. If the island isn't running, Claude Code treats the failed hook as a non-blocking
+error and carries on. **Disconnect** (or `--disconnect-claude`) removes only the island's entries.
+New sessions pick the hooks up; sessions that were already running don't.
+
+### Allow or deny from the island
+
+In the Coding agents tab, **Allow / Deny here** adds one more hook (`PermissionRequest`). When Claude Code asks for
+permission, the island shows the whole command or file change with **Deny**, **Allow once** and **Answer in Claude**.
+
+- It only ever allows that one request. It never adds a lasting rule.
+- The buttons wake up after 0.7 s, so a click you were already making does not count.
+- Invisible characters, such as ones that reverse text, are spelled out. A request too long to show in full
+  cannot be allowed from the island.
+- In the Claude desktop app its own question stays open too, and whichever you answer first counts. In a terminal,
+  Claude Code may wait for the island first. Press **Answer in Claude**, or it lets go by itself after 50 seconds.
+- If the island is closed, or a full-screen app is showing, Claude Code asks by itself as usual.
+
+**Any other tool** (Codex, Cursor, Gemini CLI, your own scripts) can POST JSON to
+`http://127.0.0.1:47823/agent/<name>`:
+
+```json
+{ "session": "id", "project": "C:\\code\\my-app", "state": "working", "activity": "Running tests" }
+```
+
+`state` is `working`, `waiting`, `done` or `end`. The server listens on loopback only and ignores requests from web pages.
+
+## Browser tabs under the island
+
+Apps draw their own tabs, so no other program can move them around the island. There are two ways
+to keep the island out of the way, both in Settings:
+
+- **See-through over windows** (on by default): when a window is under the compact island, clicks go
+  straight through to it, and the island fades to 12% while the pointer is over it. To open the
+  island, push the pointer against the top edge of the screen for a moment, or press Ctrl+Alt+I.
+  Over the bare desktop, hover works as usual. Files can still be dragged onto it, and alerts stay
+  solid and clickable.
+- **Keep windows below the island** (off by default): reserves a strip at the top of the screen,
+  the way the taskbar does at the bottom, so maximized windows start below the island. Every
+  maximized window loses about 33 px of height (48 px with the floating style). The space is given
+  back when you turn it off or quit.
+
+## Motion
+
+The shape morphs with interruptible damped springs, using Apple's response / damping-ratio parameters:
+a slight bounce when growing (0.46 s, ζ 0.74) and no overshoot when shrinking (0.42 s, ζ 0.92).
+Hovering in and out mid-animation retargets from the current value and velocity, so there's no jump.
+Content blurs, scales and fades in from the top centre. Windows' "Show animations" off switches to
+quick, non-bouncy cross-fades.
+
+## Build / run
+
+```powershell
+dotnet publish -c Release -o ..\publish
+..\publish\DynamicIsland.exe
+```
+
+Publishing precompiles the app (ReadyToRun), so it starts faster and uses less memory than a plain
+`dotnet build`. It needs the .NET 10 Desktop Runtime.
+
+## Memory
+
+About 55 MB private memory right after starting and about 85 MB in use, down from 216 MB in the first version:
+
+| Change | Effect |
+| --- | --- |
+| Software rendering instead of Direct3D | −140 MB. Creating a GPU device loads ~140 MB of graphics-driver memory; the island is small enough that the CPU draws it just as smoothly. Set `"GpuRendering": true` in `%APPDATA%\DynamicIsland\settings.json` to turn the GPU back on. |
+| No WinForms / System.Drawing | Native tray icon and power APIs instead of loading two UI frameworks |
+| Window shrinks to 760×126 when compact | Each bar frame repaints ~2.5× fewer pixels |
+| Bars and audio capture stop while hidden for full-screen apps | No work nobody can see |
+| ReadyToRun, no concurrent GC, no tiered PGO | Less JIT memory, fewer background threads |
+
+Troubleshooting: errors go to `%APPDATA%\DynamicIsland\error.log`. Set `DI_TRACE=1` before
+launching to log events to `trace.log`.
+
+## Notes
+
+- Exclusive-fullscreen games can't be overlaid, so the island hides in full-screen apps by default.
+  Ctrl+Alt+I still peeks it.
+- Brightness control only works on panels that expose WMI brightness (most laptops; not external monitors).
+- Weather and the mirror use Windows location and camera, which must be allowed for desktop apps in
+  Settings > Privacy & security.
+- Clipboard history stays in memory and is gone when you quit. Copies that password managers mark as
+  private are skipped.
+- The countdown and the stopwatch run independently. A set alarm is remembered when you quit
+  or restart, but it can only ring while the island is running. If its time passed while the island
+  was closed, you see a "Missed alarm" note at the next start.
+- The island shows on one display at a time. With more than one, choose it in Settings > General.
+- Repeating events are worked out for daily, weekly, monthly and yearly rules, including days off and moved days.
+- "Keep awake" lasts until you switch it off or quit.
+- Copy text uses the languages that have text recognition installed in Windows.
+- A coding agent at work redraws its small icon ten times a second, which costs about 1 % of one processor core.
+- Notes, to-dos and shortcuts are in `%APPDATA%\DynamicIsland\settings.json`, on your PC only. If that file is ever
+  damaged, a copy is kept as `settings.json.broken`.
+- Downloads are noticed by file name in your Downloads folder (Chrome, Edge, Firefox, Opera). No file is opened.
+- Conversion uses the codecs in Windows. HEIC, AVIF and some MKV files need an extra codec from the Microsoft Store.
+- The native Windows volume flyout still appears alongside the island's HUD.
+- The island never takes keyboard focus, except while you type in one of its text boxes. Click the box
+  (or open the island with Ctrl+Alt+I while Translate or Notes is the current tab); Esc or clicking
+  elsewhere gives focus back.

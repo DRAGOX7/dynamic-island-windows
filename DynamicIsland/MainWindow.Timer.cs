@@ -1,0 +1,349 @@
+using System;
+using System.IO;
+using System.Media;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Threading;
+using DynamicIsland.Services;
+
+namespace DynamicIsland
+{
+    public partial class MainWindow
+    {
+        readonly TimerService _timer = new();
+        SoundPlayer _alarmSound;
+        DispatcherTimer _alertAutoClose;
+        Action _alertSecondary;
+
+        static readonly int[] PresetMinutes = { 1, 3, 5, 10, 15, 25, 45, 60 };
+        static readonly (int focus, int rest)[] FocusPresets = { (15, 3), (25, 5), (45, 10), (50, 10) };
+
+        void InitTimer()
+        {
+            foreach (int m in PresetMinutes)
+            {
+                var chip = new Button
+                {
+                    Style = (Style)FindResource("PillButton"), Height = 24, FontSize = 11.5, Padding = new Thickness(10, 0, 10, 0),
+                    Margin = new Thickness(0, 0, 6, 0), Content = m < 60 ? $"{m}m" : "1h",
+                };
+                int minutes = m;
+                chip.Click += (_, _) =>
+                {
+                    _timer.StartCountdown(TimeSpan.FromMinutes(minutes));
+                    UpdateTimerUi();
+                    UpdateMode();
+                };
+                Chips.Children.Add(chip);
+            }
+            foreach (var (focus, rest) in FocusPresets)
+            {
+                var chip = new Button
+                {
+                    Style = (Style)FindResource("PillButton"), Height = 24, FontSize = 11.5, Padding = new Thickness(10, 0, 10, 0),
+                    Margin = new Thickness(0, 0, 6, 0), Content = $"{focus} / {rest}", ToolTip = $"{focus} minutes of focus, {rest} minute break",
+                };
+                chip.Click += (_, _) => { SetFocusLength(focus, rest); UpdateTimerUi(); };
+                FocusChips.Children.Add(chip);
+            }
+            _timer.FocusMinutes = _settings.FocusMinutes;
+            _timer.BreakMinutes = _settings.BreakMinutes;
+
+            SegTimer.Checked += (_, _) => SwitchTimerMode(TimerService.Kind.Timer);
+            SegFocus.Checked += (_, _) => SwitchTimerMode(TimerService.Kind.Focus);
+            SegStopwatch.Checked += (_, _) => SwitchTimerMode(TimerService.Kind.Stopwatch);
+            SegAlarm.Checked += (_, _) => SwitchTimerMode(TimerService.Kind.Alarm);
+
+            BtnStart.Click += (_, _) =>
+            {
+                if (_timer.Mode == TimerService.Kind.Alarm)
+                {
+                    if (_timer.AlarmAt != null) _timer.CancelAlarm(); else _timer.SetAlarm();
+                    SaveAlarm();
+                }
+                else if (_timer.Running) _timer.Pause();
+                else _timer.Start();
+                UpdateTimerUi();
+                UpdateMode();
+            };
+            BtnReset.Click += (_, _) =>
+            {
+                if (_timer.Mode == TimerService.Kind.Alarm) { _timer.CancelAlarm(); SaveAlarm(); }
+                else if (_timer.Mode == TimerService.Kind.Focus) _timer.ResetFocus();
+                else _timer.Reset();
+                UpdateTimerUi();
+                UpdateMode();
+            };
+            BtnMinus.Click += (_, _) => Adjust(-1);
+            BtnPlus.Click += (_, _) => Adjust(+1);
+
+            RestoreAlarm();
+
+            AlertPrimary.Click += (_, _) => { if (_reminding != null) Answer(LeaveTodo); else DismissAlert(); };
+            AlertSecondary.Click += (_, _) => { var a = _alertSecondary; DismissAlert(); a?.Invoke(); };
+
+            UpdateTimerUi();
+        }
+
+        void SaveAlarm()
+        {
+            // Unspecified kind = plain clock time: 7:00 stays 7:00 even if the time zone changes.
+            _settings.AlarmAt = _timer.AlarmAt is DateTime at ? DateTime.SpecifyKind(at, DateTimeKind.Unspecified) : null;
+            _settings.AlarmTime = _timer.AlarmTime;
+            _settings.Save();
+        }
+
+        void RestoreAlarm()
+        {
+            var at = _settings.AlarmAt;
+            if (at is DateTime due && DateTime.Now - due > TimeSpan.FromMinutes(10))
+            {
+                // It came and went while the island was closed. Say so quietly instead of ringing hours late.
+                _timer.RestoreAlarm(null, _settings.AlarmTime);
+                SaveAlarm();
+                string when = due.Date == DateTime.Today ? due.ToString("t") : due.ToString("ddd ") + due.ToString("t");
+                Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(() =>
+                    ShowAlert("MISSED ALARM", when, "", "Orange", "OrangeDim")));
+                return;
+            }
+            _timer.RestoreAlarm(at, _settings.AlarmTime); // just missed: the next tick rings it
+        }
+
+        void SwitchTimerMode(TimerService.Kind kind)
+        {
+            if (_timer.Mode == kind) { UpdateTimerUi(); return; }
+            _timer.Mode = kind;
+            UpdateTimerUi();
+            UpdateMode();
+        }
+
+        void Adjust(int dir)
+        {
+            if (_timer.Mode == TimerService.Kind.Alarm)
+            {
+                if (_timer.AlarmAt != null) return;
+                var t = _timer.AlarmTime + TimeSpan.FromMinutes(5 * dir);
+                if (t < TimeSpan.Zero) t += TimeSpan.FromDays(1);
+                _timer.AlarmTime = TimeSpan.FromTicks(t.Ticks % TimeSpan.TicksPerDay);
+            }
+            else if (_timer.Mode == TimerService.Kind.Focus && !_timer.Active && !_timer.OnBreak)
+                SetFocusLength(Math.Clamp(_timer.FocusMinutes + 5 * dir, 5, 120), _timer.BreakMinutes);
+            else if (_timer.Mode == TimerService.Kind.Timer && !_timer.Active)
+            {
+                var d = _timer.Duration + TimeSpan.FromMinutes(dir);
+                _timer.Duration = d < TimeSpan.FromMinutes(1) ? TimeSpan.FromMinutes(1) : d > TimeSpan.FromHours(3) ? TimeSpan.FromHours(3) : d;
+            }
+            UpdateTimerUi();
+        }
+
+        void TickTimer()
+        {
+            if (_timer.CheckFinished())
+            {
+                var dur = _timer.Duration;
+                ShowAlert("TIMER", "Time's up", "", "Orange", "OrangeDim", sound: true,
+                    secondary: () => { _timer.StartCountdown(dur); UpdateTimerUi(); UpdateMode(); },
+                    secondaryGlyph: "");
+            }
+            if (_timer.CheckFocusFinished()) OnFocusPhaseEnded();
+            if (_timer.CheckAlarm())
+            {
+                SaveAlarm(); // it has rung, so a restart must not ring it again
+                ShowAlert("ALARM", DateTime.Now.ToString("t"), "", "Orange", "OrangeDim", sound: true);
+            }
+
+            if (_mode == Mode.Timer || (_expanded && _tabPanel == TimerTab)) UpdateTimerUi();
+        }
+
+        void SetFocusLength(int focus, int rest)
+        {
+            if (_timer.FocusActive) return;
+            _timer.FocusMinutes = _settings.FocusMinutes = focus;
+            _timer.BreakMinutes = _settings.BreakMinutes = rest;
+            _settings.Save();
+        }
+
+        int FocusToday => _settings.FocusDay.Date == DateTime.Today ? _settings.FocusCount : 0;
+
+        void OnFocusPhaseEnded()
+        {
+            bool restNext = _timer.OnBreak;
+            if (restNext)
+            {
+                _settings.FocusCount = FocusToday + 1;
+                _settings.FocusDay = DateTime.Today;
+                _settings.Save();
+            }
+            int mins = (int)_timer.PhaseLength.TotalMinutes;
+            ShowAlert(restNext ? "FOCUS DONE" : "BREAK OVER",
+                restNext ? (_timer.LongBreak ? $"Take a long break, {mins} min" : $"Take {mins} minutes") : "Ready to focus?",
+                restNext ? "" : "", restNext ? "Green" : "Orange", restNext ? "GreenDim" : "OrangeDim", sound: true,
+                secondary: () => { _timer.StartPhase(); UpdateTimerUi(); UpdateMode(); }, secondaryGlyph: "");
+            AlertSecondary.ToolTip = restNext ? "Start the break" : "Start focusing";
+            UpdateTimerUi();
+        }
+
+        void UpdateTimerUi()
+        {
+            var kind = _timer.Mode;
+            bool alarm = kind == TimerService.Kind.Alarm;
+            bool stopwatch = kind == TimerService.Kind.Stopwatch;
+            bool focus = kind == TimerService.Kind.Focus;
+
+            TimeBig.Text = alarm ? DateTime.Today.Add(_timer.AlarmTime).ToString("t")
+                         : stopwatch ? FmtStopwatch(_timer.StopwatchElapsed)
+                         : focus ? FmtClock(_timer.FocusRemaining)
+                         : FmtClock(_timer.Active ? _timer.Remaining : _timer.Duration);
+            var compact = _timer.Compact;
+            TCText.Text = compact == TimerService.Kind.Stopwatch ? FmtStopwatch(_timer.StopwatchElapsed)
+                        : FmtClock(compact == TimerService.Kind.Focus ? _timer.FocusRemaining : _timer.Remaining);
+            bool resting = compact == TimerService.Kind.Focus && _timer.OnBreak; // a break is green, work is orange
+            TCText.Foreground = TimerRing.Stroke = (Brush)FindResource(resting ? "Green" : "Orange");
+            TimerTrack.Stroke = (Brush)FindResource(resting ? "GreenDim" : "OrangeDim");
+
+            Chips.Visibility = kind == TimerService.Kind.Timer ? Visibility.Visible : Visibility.Hidden;
+            BtnMinus.Visibility = BtnPlus.Visibility = stopwatch ? Visibility.Hidden : Visibility.Visible;
+            FocusChips.Visibility = focus && !_timer.Active && !_timer.OnBreak ? Visibility.Visible : Visibility.Collapsed;
+            FocusInfo.Visibility = focus ? Visibility.Visible : Visibility.Collapsed;
+            if (focus)
+            {
+                int n = FocusToday;
+                string phase = _timer.LongBreak ? "Long break" : _timer.OnBreak ? "Break" : $"Round {_timer.Round % TimerService.RoundsBeforeLongBreak + 1} of {TimerService.RoundsBeforeLongBreak}";
+                FocusInfo.Text = phase + (n > 0 ? $"  ·  {n} done today" : "");
+                FocusInfo.Foreground = (Brush)FindResource(_timer.OnBreak ? "Green" : "Secondary");
+            }
+            BtnMinus.IsEnabled = BtnPlus.IsEnabled = focus ? !_timer.Active && !_timer.OnBreak : alarm ? _timer.AlarmAt == null : !_timer.Active;
+
+            if (alarm)
+            {
+                bool set = _timer.AlarmAt != null;
+                SetStartButton(set ? "Cancel" : "Set", !set);
+                BtnReset.IsEnabled = set;
+                TimeBig.Foreground = set ? (Brush)FindResource("Orange") : Brushes.White;
+            }
+            else
+            {
+                SetStartButton(_timer.Running ? "Pause" : _timer.Active ? "Resume" : "Start", !_timer.Running);
+                BtnReset.IsEnabled = _timer.Active || (focus && (_timer.OnBreak || _timer.Round > 0));
+                TimeBig.Foreground = focus && _timer.OnBreak ? (Brush)FindResource("Green") : Brushes.White;
+            }
+
+            // Progress ring in the compact island: remaining time for a countdown, the second hand for the stopwatch.
+            TimerRing.Data = Arc(10, 10, 8.75, RingFraction);
+        }
+
+        double RingFraction => _timer.Compact == TimerService.Kind.Stopwatch ? _timer.StopwatchElapsed.TotalSeconds % 60 / 60
+                             : 1 - (_timer.Compact == TimerService.Kind.Focus ? _timer.FocusProgress : _timer.Progress);
+
+        void SetStartButton(string text, bool primaryGo)
+        {
+            BtnStart.Content = text;
+            BtnStart.Background = (Brush)FindResource(primaryGo ? "OrangeDim" : "Fill1");
+            BtnStart.Foreground = primaryGo ? (Brush)FindResource("Orange") : Brushes.White;
+        }
+
+        /// <summary>Counting up shows whole seconds passed; counting down (FmtClock) rounds up, so it ends on 0:00.</summary>
+        static string FmtStopwatch(TimeSpan t) => FmtClock(TimeSpan.FromSeconds(Math.Floor(t.TotalSeconds)));
+
+        static string FmtClock(TimeSpan t)
+        {
+            if (t < TimeSpan.Zero) t = TimeSpan.Zero;
+            int secs = (int)Math.Ceiling(t.TotalSeconds - 0.001);
+            var c = TimeSpan.FromSeconds(secs);
+            return c.TotalHours >= 1 ? $"{(int)c.TotalHours}:{c.Minutes:00}:{c.Seconds:00}" : $"{c.Minutes}:{c.Seconds:00}";
+        }
+
+        static Geometry Arc(double cx, double cy, double r, double frac)
+        {
+            frac = Math.Clamp(frac, 0, 0.9999);
+            if (frac <= 0.001) return Geometry.Empty;
+            double a = frac * 2 * Math.PI;
+            var start = new Point(cx, cy - r);
+            var end = new Point(cx + r * Math.Sin(a), cy - r * Math.Cos(a));
+            var g = new StreamGeometry();
+            using (var c = g.Open())
+            {
+                c.BeginFigure(start, false, false);
+                c.ArcTo(end, new Size(r, r), 0, frac > 0.5, SweepDirection.Clockwise, true, true);
+            }
+            g.Freeze();
+            return g;
+        }
+
+        // ------------------------------------------------------------------ alerts
+
+        void ShowAlert(string caption, string title, string glyph, string colorKey, string dimKey,
+                       bool sound = false, Action secondary = null, string secondaryGlyph = null, double autoClose = 0, TodoItem todo = null)
+        {
+            // Anything else that takes the alert's place leaves a reminder unanswered, so it comes back afterwards.
+            _reminding = todo;
+            _alertArmedAt = DateTime.Now.AddMilliseconds(500);
+            AlertTodo.Visibility = todo != null ? Visibility.Visible : Visibility.Collapsed;
+            AlertPrimary.ToolTip = todo != null ? "Leave it on the list" : "Dismiss";
+            AlertTitle.FontSize = todo != null ? 14.5 : 17;
+            AlertTitle.TextWrapping = todo != null ? TextWrapping.Wrap : TextWrapping.NoWrap;
+            AlertTitle.MaxHeight = todo != null ? 42 : double.PositiveInfinity;
+            AlertTitle.FlowDirection = IsRtl(title) ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
+            AlertTitle.ToolTip = todo != null ? title : null;
+            AlertSub.Text = caption;
+            AlertTitle.Text = title;
+            AlertIcon.Text = glyph;
+            AlertIcon.Foreground = (Brush)FindResource(colorKey);
+            AlertIconBg.Background = (Brush)FindResource(dimKey);
+            _alertSecondary = secondary;
+            AlertSecondary.Visibility = secondary != null ? Visibility.Visible : Visibility.Collapsed;
+            if (secondaryGlyph != null) AlertSecondary.Content = secondaryGlyph;
+            AlertSecondary.ToolTip = "Repeat";
+            AlertSecondary.Background = (Brush)FindResource(dimKey);
+            AlertSecondary.Foreground = (Brush)FindResource(colorKey);
+
+            if (sound) PlayAlarmSound();
+            _alertAutoClose?.Stop();
+            if (autoClose > 0)
+            {
+                _alertAutoClose = new DispatcherTimer { Interval = TimeSpan.FromSeconds(autoClose) };
+                _alertAutoClose.Tick += (_, _) => DismissAlert();
+                _alertAutoClose.Start();
+            }
+            _transient = Mode.Alert;
+            _transientUntil = DateTime.MaxValue;
+            // An alarm you can hear but not see or stop is worse than covering a full-screen app.
+            if (_hiddenForFullscreen) RevealOverFullscreen();
+            if (_mode == Mode.Alert) ApplyMode(Mode.Alert, force: true); // a reminder is wider than the others
+            UpdateMode();
+        }
+
+        void DismissAlert()
+        {
+            _alertAutoClose?.Stop();
+            StopAlarmSound();
+            _reminding = null;
+            ClearAlert();
+        }
+
+        void PlayAlarmSound()
+        {
+            try
+            {
+                var media = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Media");
+                foreach (var f in new[] { "Alarm01.wav", "Alarm02.wav", "Ring01.wav" })
+                {
+                    var p = Path.Combine(media, f);
+                    if (!File.Exists(p)) continue;
+                    _alarmSound = new SoundPlayer(p);
+                    _alarmSound.PlayLooping();
+                    return;
+                }
+                SystemSounds.Exclamation.Play();
+            }
+            catch { }
+        }
+
+        void StopAlarmSound()
+        {
+            try { _alarmSound?.Stop(); _alarmSound?.Dispose(); } catch { }
+            _alarmSound = null;
+        }
+    }
+}

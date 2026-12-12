@@ -1,0 +1,840 @@
+<Window x:Class="DynamicIsland.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:DynamicIsland.Controls"
+        Title="Dynamic Island" Width="760" Height="320"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        ResizeMode="NoResize" Topmost="True" ShowInTaskbar="False" ShowActivated="False"
+        FontFamily="{StaticResource UI}" Foreground="White" FontSize="12"
+        UseLayoutRounding="True" SnapsToDevicePixels="True"
+        TextOptions.TextFormattingMode="Ideal" TextOptions.TextRenderingMode="Grayscale">
+
+    <Grid x:Name="Root" AllowDrop="True">
+        <!-- The island itself: geometry is rebuilt every animation frame from the springs. -->
+        <Path x:Name="IslandShape" Fill="Black">
+            <Path.Effect>
+                <DropShadowEffect x:Name="IslandShadow" BlurRadius="22" ShadowDepth="3" Direction="270" Opacity="0.4" Color="Black"/>
+            </Path.Effect>
+        </Path>
+
+        <Grid x:Name="ContentHost">
+
+            <!-- ============ Compact: idle ============ -->
+            <Grid x:Name="IdlePanel" Visibility="Collapsed" VerticalAlignment="Top" HorizontalAlignment="Center">
+                <TextBlock x:Name="IdleText" FontSize="12.5" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="14,0"
+                           TextTrimming="CharacterEllipsis" Typography.NumeralAlignment="Tabular"/>
+            </Grid>
+
+            <!-- ============ Compact: music ============ -->
+            <Grid x:Name="MusicPanel" Visibility="Collapsed" VerticalAlignment="Top" HorizontalAlignment="Center">
+                <Border x:Name="CArt" Width="20" Height="20" CornerRadius="5" HorizontalAlignment="Left" VerticalAlignment="Center"
+                        Margin="12,0,0,0" Background="#2C2C2E"/>
+                <TextBlock x:Name="CLyric" Visibility="Collapsed" Margin="42,0,48,0" VerticalAlignment="Center" TextAlignment="Center" FontSize="12"
+                           FontWeight="SemiBold" TextTrimming="CharacterEllipsis">
+                    <TextBlock.RenderTransform><TranslateTransform x:Name="CLyricShift"/></TextBlock.RenderTransform>
+                </TextBlock>
+                <StackPanel x:Name="CBars" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center"
+                            Height="16" Margin="0,0,14,0"/>
+            </Grid>
+
+            <!-- ============ Compact: track changed ============ -->
+            <Grid x:Name="NowPlayingPanel" Visibility="Collapsed" VerticalAlignment="Top" HorizontalAlignment="Center">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <Border x:Name="NPArt" Width="22" Height="22" CornerRadius="6" Margin="12,0,10,0" VerticalAlignment="Center" Background="#2C2C2E"/>
+                <TextBlock Grid.Column="1" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" FontSize="12.5">
+                    <Run x:Name="NPTitle" FontWeight="SemiBold"/>
+                    <Run x:Name="NPArtist" Foreground="{StaticResource Secondary}"/>
+                </TextBlock>
+                <StackPanel x:Name="NPBars" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Height="16" Margin="10,0,14,0"/>
+            </Grid>
+
+            <!-- ============ Compact: timer ============ -->
+            <Grid x:Name="TimerPanel" Visibility="Collapsed" VerticalAlignment="Top" HorizontalAlignment="Center">
+                <Grid HorizontalAlignment="Left" VerticalAlignment="Center" Margin="12,0,0,0" Width="20" Height="20">
+                    <Ellipse x:Name="TimerTrack" Stroke="{StaticResource OrangeDim}" StrokeThickness="2.5"/>
+                    <Path x:Name="TimerRing" Stroke="{StaticResource Orange}" StrokeThickness="2.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                </Grid>
+                <TextBlock x:Name="TCText" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,14,0"
+                           Foreground="{StaticResource Orange}" FontSize="14" FontWeight="SemiBold" FontFamily="{StaticResource Display}"
+                           Typography.NumeralAlignment="Tabular" Text="0:00"/>
+            </Grid>
+
+            <!-- ============ Compact: coding agent working / needs you / done ============ -->
+            <Grid x:Name="AgentPanel" Visibility="Collapsed" VerticalAlignment="Top" HorizontalAlignment="Center">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <Grid Width="20" Height="20" Margin="12,0,9,0" VerticalAlignment="Center">
+                    <TextBlock x:Name="AgentSpark" FontFamily="Segoe UI Symbol" FontSize="16" Foreground="{StaticResource Orange}" Text="✳"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
+                        <TextBlock.RenderTransform><RotateTransform x:Name="AgentSpin"/></TextBlock.RenderTransform>
+                    </TextBlock>
+                    <Ellipse x:Name="AgentDot" Width="10" Height="10" Fill="{StaticResource Orange}" Visibility="Collapsed"/>
+                    <Border x:Name="AgentCheck" Width="18" Height="18" CornerRadius="9" Background="{StaticResource Green}" Visibility="Collapsed">
+                        <TextBlock FontFamily="{StaticResource Icons}" FontSize="10" FontWeight="Bold" Foreground="Black" Text="&#xE73E;"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                </Grid>
+                <TextBlock Grid.Column="1" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" FontSize="12.5">
+                    <Run x:Name="AgentProj" FontWeight="SemiBold"/><Run x:Name="AgentAct" Foreground="{StaticResource Secondary}"/>
+                </TextBlock>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="10,0,14,0" VerticalAlignment="Center">
+                    <Border x:Name="AgentCountBadge" Background="{StaticResource Fill1}" CornerRadius="8" Padding="6,0" Height="16" Margin="0,0,8,0" Visibility="Collapsed">
+                        <TextBlock x:Name="AgentCount" FontSize="10.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    </Border>
+                    <TextBlock x:Name="AgentTime" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Orange}"
+                               Typography.NumeralAlignment="Tabular" VerticalAlignment="Center"/>
+                </StackPanel>
+            </Grid>
+
+            <!-- ============ Sneak peek: volume / brightness HUD ============ -->
+            <Grid x:Name="HudPanel" Visibility="Collapsed" VerticalAlignment="Top" HorizontalAlignment="Center">
+                <TextBlock x:Name="HudIcon" FontFamily="{StaticResource Icons}" FontSize="15" HorizontalAlignment="Left"
+                           VerticalAlignment="Center" Margin="14,0,0,0" Text="&#xE767;"/>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,14,0">
+                    <c:PillSlider x:Name="HudBar" Width="118" Height="10" TrackHeight="6" Interactive="False" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="HudPct" Width="30" TextAlignment="Right" FontSize="11.5" FontWeight="SemiBold"
+                               Foreground="{StaticResource Secondary}" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular"/>
+                </StackPanel>
+            </Grid>
+
+            <!-- ============ Sneak peek: charger connected ============ -->
+            <Grid x:Name="ChargingPanel" Visibility="Collapsed" VerticalAlignment="Top" HorizontalAlignment="Center">
+                <TextBlock HorizontalAlignment="Left" VerticalAlignment="Center" Margin="14,0,0,0" FontSize="12.5" FontWeight="SemiBold" Text="Charging"/>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,14,0">
+                    <TextBlock x:Name="ChgPct" Foreground="{StaticResource Green}" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center"
+                               Margin="0,0,7,0" Typography.NumeralAlignment="Tabular"/>
+                    <c:BatteryIcon x:Name="ChgBattery" Width="27" Height="13" Charging="True" VerticalAlignment="Center"/>
+                </StackPanel>
+            </Grid>
+
+            <!-- ============ Notice: download, Bluetooth device ============ -->
+            <Grid x:Name="NoticePanel" Visibility="Collapsed" VerticalAlignment="Top" HorizontalAlignment="Center">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="NoticeIcon" FontFamily="{StaticResource Icons}" FontSize="14" Margin="14,0,10,0" VerticalAlignment="Center"/>
+                <TextBlock x:Name="NoticeTitle" Grid.Column="1" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                <TextBlock x:Name="NoticeDetail" Grid.Column="2" FontSize="12" Foreground="{StaticResource Secondary}" VerticalAlignment="Center" Margin="10,0,14,0"
+                           Typography.NumeralAlignment="Tabular"/>
+                <StackPanel x:Name="NoticeActions" Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0"/>
+            </Grid>
+
+            <!-- ============ Claude Code asks for permission ============ -->
+            <Grid x:Name="ApprovePanel" Visibility="Collapsed" VerticalAlignment="Top" HorizontalAlignment="Center">
+                <Grid Margin="20,12,20,14">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <DockPanel>
+                        <TextBlock x:Name="AskCount" DockPanel.Dock="Right" FontSize="11.5" Foreground="{StaticResource Secondary}" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                        <TextBlock Text="&#xEA18;" FontFamily="{StaticResource Icons}" FontSize="14" Foreground="{StaticResource Orange}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        <TextBlock FontSize="13" TextTrimming="CharacterEllipsis" VerticalAlignment="Center">
+                            <Run x:Name="AskTitle" FontWeight="SemiBold"/><Run x:Name="AskProject" Foreground="{StaticResource Secondary}"/>
+                        </TextBlock>
+                    </DockPanel>
+                    <Border Grid.Row="1" Background="#1C1C1E" CornerRadius="10" Margin="0,8,0,10" Padding="10,6">
+                        <ScrollViewer x:Name="AskScroll" VerticalScrollBarVisibility="Auto" Focusable="False">
+                            <TextBlock x:Name="AskDetail" FontFamily="Cascadia Mono, Consolas" FontSize="11.5" TextWrapping="Wrap"/>
+                        </ScrollViewer>
+                    </Border>
+                    <DockPanel Grid.Row="2" LastChildFill="False">
+                        <Button x:Name="BtnAskLater" Style="{StaticResource PillButton}" Height="28" Background="Transparent" Foreground="{StaticResource Secondary}" Padding="0"
+                                Content="Answer in Claude" ToolTip="Close this and decide in Claude's own window"/>
+                        <Button x:Name="BtnAllow" DockPanel.Dock="Right" Style="{StaticResource PillButton}" Height="28" MinWidth="84" Background="{StaticResource Green}" Foreground="Black" Content="Allow once"/>
+                        <Button x:Name="BtnDeny" DockPanel.Dock="Right" Style="{StaticResource PillButton}" Height="28" MinWidth="72" Background="#3A3A3C" Content="Deny" Margin="0,0,8,0"/>
+                        <TextBlock x:Name="AskTooLong" DockPanel.Dock="Right" Visibility="Collapsed" FontSize="11.5" Foreground="{StaticResource Orange}" VerticalAlignment="Center"
+                                   Margin="0,0,10,0" Text="Too long to check here"/>
+                    </DockPanel>
+                </Grid>
+            </Grid>
+
+            <!-- ============ Alert: timer done, alarm, low battery ============ -->
+            <Grid x:Name="AlertPanel" Visibility="Collapsed" VerticalAlignment="Top" HorizontalAlignment="Center">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <Border x:Name="AlertIconBg" Width="44" Height="44" CornerRadius="22" Margin="18,0,12,0" VerticalAlignment="Center" Background="{StaticResource OrangeDim}">
+                    <TextBlock x:Name="AlertIcon" FontFamily="{StaticResource Icons}" FontSize="19" Foreground="{StaticResource Orange}"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" Text="&#xE916;"/>
+                </Border>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock x:Name="AlertSub" Style="{StaticResource Caption}" Text="Timer"/>
+                    <TextBlock x:Name="AlertTitle" FontSize="17" FontWeight="SemiBold" FontFamily="{StaticResource Display}" Text="Done" TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,18,0">
+                    <StackPanel x:Name="AlertTodo" Orientation="Horizontal" Visibility="Collapsed" Margin="12,0,0,0">
+                        <Button x:Name="AlertLater" Style="{StaticResource PillButton}" Height="40" MinWidth="66" Background="#3A3A3C" Margin="0,0,8,0"/>
+                        <Button x:Name="AlertDone" Style="{StaticResource IconButton}" Width="40" Height="40" FontSize="15" Background="{StaticResource Green}" Foreground="Black" Margin="0,0,8,0" Content="&#xE73E;"/>
+                    </StackPanel>
+                    <Button x:Name="AlertSecondary" Style="{StaticResource IconButton}" Width="40" Height="40" FontSize="15"
+                            Background="{StaticResource OrangeDim}" Foreground="{StaticResource Orange}" Margin="0,0,8,0" Content="&#xE72C;" ToolTip="Repeat"/>
+                    <Button x:Name="AlertPrimary" Style="{StaticResource IconButton}" Width="40" Height="40" FontSize="14"
+                            Background="#3A3A3C" Content="&#xE711;" ToolTip="Dismiss"/>
+                </StackPanel>
+            </Grid>
+
+            <!-- ============ Teleprompter: your note rolls past right under the camera ============ -->
+            <Grid x:Name="PrompterPanel" Visibility="Collapsed" VerticalAlignment="Top" HorizontalAlignment="Center">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="40"/>
+                </Grid.RowDefinitions>
+                <Grid x:Name="PrompterView" Margin="26,8,26,0" Background="Transparent" Cursor="Hand">
+                    <Grid.OpacityMask>
+                        <LinearGradientBrush EndPoint="0,1">
+                            <GradientStop Color="#40000000" Offset="0"/>
+                            <GradientStop Color="Black" Offset="0.22"/>
+                            <GradientStop Color="Black" Offset="0.6"/>
+                            <GradientStop Color="#20000000" Offset="1"/>
+                        </LinearGradientBrush>
+                    </Grid.OpacityMask>
+                    <!-- Clipped inside the fade: the fade stretches over everything it contains, hidden lines too. -->
+                    <Canvas ClipToBounds="True">
+                        <TextBlock x:Name="PrompterText" TextWrapping="Wrap" FontWeight="SemiBold" FontFamily="{StaticResource Display}" TextAlignment="Center">
+                            <TextBlock.RenderTransform><TranslateTransform x:Name="PrompterShift"/></TextBlock.RenderTransform>
+                        </TextBlock>
+                    </Canvas>
+                </Grid>
+                <DockPanel Grid.Row="1" Margin="18,0,18,6" LastChildFill="False">
+                    <Button x:Name="BtnPrPlay" Style="{StaticResource IconButton}" Width="28" Height="28" FontSize="13" Content="&#xE769;" ToolTip="Pause or roll"/>
+                    <Button x:Name="BtnPrStart" Style="{StaticResource IconButton}" Width="28" Height="28" FontSize="12" Content="&#xE892;" ToolTip="Back to the start" Margin="0,0,10,0"/>
+                    <Button x:Name="BtnPrSlower" Style="{StaticResource IconButton}" Width="26" Height="26" FontSize="10" Content="&#xE738;" ToolTip="Slower"/>
+                    <TextBlock Text="Speed" FontSize="11.5" Foreground="{StaticResource Secondary}" VerticalAlignment="Center" Margin="3,0"/>
+                    <Button x:Name="BtnPrFaster" Style="{StaticResource IconButton}" Width="26" Height="26" FontSize="10" Content="&#xE710;" ToolTip="Faster" Margin="0,0,10,0"/>
+                    <Button x:Name="BtnPrSmaller" Style="{StaticResource IconButton}" Width="26" Height="26" FontSize="10" Content="&#xE738;" ToolTip="Smaller letters"/>
+                    <TextBlock Text="Size" FontSize="11.5" Foreground="{StaticResource Secondary}" VerticalAlignment="Center" Margin="3,0"/>
+                    <Button x:Name="BtnPrLarger" Style="{StaticResource IconButton}" Width="26" Height="26" FontSize="10" Content="&#xE710;" ToolTip="Larger letters"/>
+                    <Button x:Name="BtnPrClose" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Width="28" Height="28" FontSize="11" Content="&#xE711;" ToolTip="Close"/>
+                    <Button x:Name="BtnPrHide" DockPanel.Dock="Right" Style="{StaticResource PillButton}" Height="24" FontSize="11.5" Margin="0,0,6,0"
+                            ToolTip="Leaves the island out of screen sharing, recordings and screenshots. You still see it."/>
+                </DockPanel>
+            </Grid>
+
+            <!-- ============ Expanded ============ -->
+            <Grid x:Name="ExpandedPanel" Visibility="Collapsed" VerticalAlignment="Top" HorizontalAlignment="Center">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="40"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <!-- Header: tabs left, battery + settings right -->
+                <Grid Margin="22,8,18,0">
+                    <StackPanel x:Name="TabBar" Orientation="Horizontal" VerticalAlignment="Center">
+                        <RadioButton x:Name="TabHome" Style="{StaticResource TabButton}" Content="&#xE80F;" ToolTip="Now playing" IsChecked="True"/>
+                        <RadioButton x:Name="TabTray" Style="{StaticResource TabButton}" Content="&#xE7B8;" ToolTip="Files and clipboard"/>
+                        <RadioButton x:Name="TabNotes" Style="{StaticResource TabButton}" Content="&#xE70B;" ToolTip="Notes and to-dos"/>
+                        <RadioButton x:Name="TabTimer" Style="{StaticResource TabButton}" Content="&#xE916;" ToolTip="Timer and focus"/>
+                        <RadioButton x:Name="TabMixer" Style="{StaticResource TabButton}" Content="&#xE767;" ToolTip="Sound"/>
+                        <RadioButton x:Name="TabWidgets" Style="{StaticResource TabButton}" Content="&#xECA5;" ToolTip="Widgets"/>
+                        <RadioButton x:Name="TabControls" Style="{StaticResource TabButton}" Content="&#xE9E9;" ToolTip="Controls and shortcuts"/>
+                        <RadioButton x:Name="TabAgents" Style="{StaticResource TabButton}" Content="&#xE943;" ToolTip="Coding agents"/>
+                        <RadioButton x:Name="TabTranslate" Style="{StaticResource TabButton}" Content="&#xE8C1;" ToolTip="Translate"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                        <TextBlock x:Name="HdrFlash" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,12,0" Opacity="0" Typography.NumeralAlignment="Tabular"/>
+                        <StackPanel x:Name="HdrBattery" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0">
+                            <TextBlock x:Name="HdrBattPct" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,6,0"
+                                       Foreground="{StaticResource Secondary}" Typography.NumeralAlignment="Tabular"/>
+                            <c:BatteryIcon x:Name="HdrBatt" Width="24" Height="12" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <RadioButton x:Name="TabSettings" Style="{StaticResource TabButton}" Width="28" Margin="0" Content="&#xE713;" ToolTip="Settings"/>
+                    </StackPanel>
+                </Grid>
+
+                <Grid x:Name="TabHost" Grid.Row="1" Margin="22,6,22,18">
+
+                    <!-- ===== Home: music + calendar ===== -->
+                    <Grid x:Name="HomeTab">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="18"/>
+                            <ColumnDefinition Width="150"/>
+                        </Grid.ColumnDefinitions>
+
+                        <Grid x:Name="MusicView">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="104"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Ellipse x:Name="ArtGlow" Width="150" Height="150" Margin="-30,-34,-20,-34" Opacity="0.55" IsHitTestVisible="False">
+                                <Ellipse.Fill>
+                                    <RadialGradientBrush>
+                                        <GradientStop x:Name="GlowStop" Color="#80FFFFFF" Offset="0"/>
+                                        <GradientStop Color="#00000000" Offset="1"/>
+                                    </RadialGradientBrush>
+                                </Ellipse.Fill>
+                            </Ellipse>
+                            <Border Width="104" Height="104" CornerRadius="16" VerticalAlignment="Center" Background="#2C2C2E">
+                                <Grid>
+                                    <TextBlock x:Name="EArtPlaceholder" FontFamily="{StaticResource Icons}" FontSize="34" Foreground="{StaticResource Tertiary}"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center" Text="&#xE8D6;"/>
+                                    <Border x:Name="EArt" CornerRadius="16"/>
+                                </Grid>
+                            </Border>
+
+                            <Grid Grid.Column="1" Margin="16,2,0,0">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="20"/>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+                                <Grid>
+                                    <TextBlock x:Name="ETitle" FontFamily="{StaticResource Display}" FontSize="16" FontWeight="SemiBold"
+                                               TextTrimming="CharacterEllipsis" Margin="0,0,34,0" Text="Not playing"/>
+                                    <StackPanel x:Name="EBars" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Height="16"/>
+                                </Grid>
+                                <DockPanel Grid.Row="1" Margin="0,1,0,0">
+                                    <Button x:Name="BtnSource" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Width="22" Height="18" FontSize="11" Content="&#xE8AB;" Foreground="{StaticResource Secondary}" Visibility="Collapsed"/>
+                                    <TextBlock x:Name="EArtist" FontSize="12.5" Foreground="{StaticResource Secondary}" TextTrimming="CharacterEllipsis"/>
+                                </DockPanel>
+                                <TextBlock x:Name="ELyric" Grid.Row="2" FontSize="12" Foreground="#E6FFFFFF" TextTrimming="CharacterEllipsis" Margin="0,3,0,0">
+                                    <TextBlock.RenderTransform><TranslateTransform x:Name="ELyricShift"/></TextBlock.RenderTransform>
+                                </TextBlock>
+                                <Grid Grid.Row="4" Margin="0,0,0,2">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="38"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="38"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock x:Name="EElapsed" FontSize="10.5" Foreground="{StaticResource Secondary}" VerticalAlignment="Center"
+                                               Typography.NumeralAlignment="Tabular" Text="0:00"/>
+                                    <c:PillSlider x:Name="EProgress" Grid.Column="1" Height="14" TrackHeight="5" VerticalAlignment="Center"/>
+                                    <TextBlock x:Name="ERemain" Grid.Column="2" FontSize="10.5" Foreground="{StaticResource Secondary}" VerticalAlignment="Center"
+                                               TextAlignment="Right" Typography.NumeralAlignment="Tabular" Text="-0:00"/>
+                                </Grid>
+                                <StackPanel Grid.Row="5" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,2,0,0">
+                                    <Button x:Name="BtnPrev" Style="{StaticResource IconButton}" Width="36" Height="36" FontSize="17" Content="&#xE892;"/>
+                                    <Button x:Name="BtnPlay" Style="{StaticResource IconButton}" Width="42" Height="42" FontSize="22" Margin="14,0" Content="&#xE768;"/>
+                                    <Button x:Name="BtnNext" Style="{StaticResource IconButton}" Width="36" Height="36" FontSize="17" Content="&#xE893;"/>
+                                </StackPanel>
+                            </Grid>
+                        </Grid>
+
+                        <StackPanel x:Name="NoMusicView" VerticalAlignment="Center" HorizontalAlignment="Center" Visibility="Collapsed">
+                            <Border Width="52" Height="52" CornerRadius="14" Background="#1C1C1E" HorizontalAlignment="Center">
+                                <TextBlock FontFamily="{StaticResource Icons}" FontSize="22" Foreground="{StaticResource Secondary}"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center" Text="&#xE8D6;"/>
+                            </Border>
+                            <TextBlock HorizontalAlignment="Center" FontFamily="{StaticResource Display}" FontSize="14" FontWeight="SemiBold" Margin="0,10,0,2" Text="Nothing playing"/>
+                            <TextBlock HorizontalAlignment="Center" FontSize="11.5" Foreground="{StaticResource Secondary}" Text="Play something in Spotify, YouTube or any player"/>
+                        </StackPanel>
+
+                        <!-- Calendar + clock -->
+                        <Grid Grid.Column="2">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+                            <TextBlock x:Name="CalMonth" FontFamily="{StaticResource Display}" FontSize="15" FontWeight="SemiBold" Margin="2,0,0,6"/>
+                            <UniformGrid x:Name="CalDays" Grid.Row="1" Rows="2" Columns="5"/>
+                            <StackPanel Grid.Row="2" VerticalAlignment="Bottom" Margin="2,0,0,0">
+                                <TextBlock x:Name="CalTime" FontFamily="{StaticResource Display}" FontSize="30" FontWeight="Light"
+                                           Typography.NumeralAlignment="Tabular" Margin="-1,0,0,-4"/>
+                                <TextBlock x:Name="CalDate" FontSize="11.5" Foreground="{StaticResource Secondary}"/>
+                                <TextBlock x:Name="CalNext" FontSize="11.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,3,0,0" Visibility="Collapsed" Cursor="Hand"/>
+                            </StackPanel>
+                        </Grid>
+                    </Grid>
+
+                    <!-- ===== Tray: file shelf + clipboard ===== -->
+                    <Grid x:Name="TrayTab" Visibility="Collapsed">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="1.15*"/>
+                            <ColumnDefinition Width="16"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="24"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+
+                        <DockPanel>
+                            <Button x:Name="BtnClearFiles" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Width="22" Height="22" FontSize="11"
+                                    Foreground="{StaticResource Secondary}" Content="&#xE74D;" ToolTip="Clear shelf"/>
+                            <TextBlock Style="{StaticResource Caption}" VerticalAlignment="Center">
+                                <Run Text="SHELF"/><Run x:Name="FilesCount" Foreground="{StaticResource Tertiary}"/>
+                            </TextBlock>
+                        </DockPanel>
+                        <Grid Grid.Row="1">
+                            <Rectangle x:Name="DropZone" RadiusX="14" RadiusY="14" Stroke="#3A3A3C" StrokeThickness="1.5" StrokeDashArray="4 3" Fill="#0AFFFFFF"/>
+                            <StackPanel x:Name="FilesEmpty" VerticalAlignment="Center" HorizontalAlignment="Center" IsHitTestVisible="False">
+                                <TextBlock FontFamily="{StaticResource Icons}" FontSize="22" Foreground="{StaticResource Secondary}" HorizontalAlignment="Center" Text="&#xE896;"/>
+                                <TextBlock FontSize="11.5" Foreground="{StaticResource Secondary}" Margin="0,6,0,0" HorizontalAlignment="Center" Text="Drop files here"/>
+                            </StackPanel>
+                            <ScrollViewer VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled" Margin="6">
+                                <WrapPanel x:Name="FilesList"/>
+                            </ScrollViewer>
+                            <Border x:Name="FileActions" Visibility="Collapsed" Background="{StaticResource Card}" CornerRadius="14" Padding="10,8">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="*"/>
+                                    </Grid.RowDefinitions>
+                                    <DockPanel>
+                                        <Button x:Name="BtnFileBack" Style="{StaticResource IconButton}" Width="24" Height="24" FontSize="11" Content="&#xE72B;" ToolTip="Back to the shelf"/>
+                                        <TextBlock x:Name="FileActionsName" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" Margin="6,0,0,0" TextTrimming="CharacterEllipsis"/>
+                                    </DockPanel>
+                                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Hidden" Margin="0,8,0,0">
+                                        <StackPanel>
+                                            <WrapPanel x:Name="FileVerbs"/>
+                                            <StackPanel x:Name="ConvertRow" Margin="2,4,0,0">
+                                                <TextBlock x:Name="ConvertLabel" Style="{StaticResource Caption}" Margin="0,0,0,5" Text="CONVERT TO" TextTrimming="CharacterEllipsis"/>
+                                                <WrapPanel x:Name="ConvertTargets"/>
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </ScrollViewer>
+                                </Grid>
+                            </Border>
+                        </Grid>
+
+                        <DockPanel Grid.Column="2">
+                            <Button x:Name="BtnClearClip" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Width="22" Height="22" FontSize="11"
+                                    Foreground="{StaticResource Secondary}" Content="&#xE74D;" ToolTip="Clear clipboard history"/>
+                            <StackPanel x:Name="ClipFilters" DockPanel.Dock="Right" Orientation="Horizontal" Margin="4,0,2,0"/>
+                            <Border x:Name="ClipSearchBox" Style="{StaticResource FieldBorder}" CornerRadius="10" Height="22" Padding="8,0,6,0" VerticalAlignment="Center">
+                                <Grid>
+                                    <TextBox x:Name="ClipSearch" Style="{StaticResource Field}" FontSize="11.5" VerticalAlignment="Center" MaxLength="80"/>
+                                    <TextBlock x:Name="ClipSearchHint" IsHitTestVisible="False" FontSize="11.5" Foreground="{StaticResource Secondary}" VerticalAlignment="Center" Margin="2,0,0,0"
+                                               Text="Search clipboard"/>
+                                </Grid>
+                            </Border>
+                        </DockPanel>
+                        <Grid Grid.Row="1" Grid.Column="2" Margin="0,5,0,0">
+                            <TextBlock x:Name="ClipEmpty" FontSize="11.5" Foreground="{StaticResource Secondary}" HorizontalAlignment="Center"
+                                       VerticalAlignment="Center" TextAlignment="Center" Text="Copy something.&#x0a;It will stay here."/>
+                            <ScrollViewer VerticalScrollBarVisibility="Hidden">
+                                <StackPanel x:Name="ClipList"/>
+                            </ScrollViewer>
+                        </Grid>
+                    </Grid>
+
+                    <!-- ===== Timer / stopwatch / alarm ===== -->
+                    <Grid x:Name="TimerTab" Visibility="Collapsed">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <Border Background="#1C1C1E" CornerRadius="14" Padding="2" HorizontalAlignment="Left">
+                            <StackPanel Orientation="Horizontal">
+                                <RadioButton x:Name="SegTimer" Style="{StaticResource Segment}" GroupName="TimerMode" Content="Timer" IsChecked="True"/>
+                                <RadioButton x:Name="SegFocus" Style="{StaticResource Segment}" GroupName="TimerMode" Content="Focus"/>
+                                <RadioButton x:Name="SegStopwatch" Style="{StaticResource Segment}" GroupName="TimerMode" Content="Stopwatch"/>
+                                <RadioButton x:Name="SegAlarm" Style="{StaticResource Segment}" GroupName="TimerMode" Content="Alarm"/>
+                            </StackPanel>
+                        </Border>
+                        <StackPanel Grid.Row="1" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button x:Name="BtnMinus" Style="{StaticResource IconButton}" Width="30" Height="30" FontSize="12" Background="{StaticResource Fill2}" Content="&#xE738;"/>
+                            <TextBlock x:Name="TimeBig" FontFamily="{StaticResource Display}" FontSize="52" FontWeight="Light" Margin="14,-6,14,0"
+                                       VerticalAlignment="Center" Typography.NumeralAlignment="Tabular" Text="5:00"/>
+                            <Button x:Name="BtnPlus" Style="{StaticResource IconButton}" Width="30" Height="30" FontSize="12" Background="{StaticResource Fill2}" Content="&#xE710;"/>
+                        </StackPanel>
+                        <WrapPanel x:Name="Chips" Grid.Row="2"/>
+                        <StackPanel Grid.Row="2" Orientation="Horizontal">
+                            <StackPanel x:Name="FocusChips" Orientation="Horizontal" Visibility="Collapsed" Margin="0,0,8,0"/>
+                            <TextBlock x:Name="FocusInfo" Visibility="Collapsed" FontSize="12" Foreground="{StaticResource Secondary}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Grid.RowSpan="3" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button x:Name="BtnReset" Style="{StaticResource PillButton}" Width="66" Height="66" FontSize="13" Padding="0"
+                                    Background="#3A3A3C" Content="Reset" Margin="0,0,12,0"/>
+                            <Button x:Name="BtnStart" Style="{StaticResource PillButton}" Width="66" Height="66" FontSize="13" Padding="0"
+                                    Background="{StaticResource OrangeDim}" Foreground="{StaticResource Orange}" Content="Start"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- ===== Sound: master, brightness, per-app mixer ===== -->
+                    <Grid x:Name="MixerTab" Visibility="Collapsed">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <Grid Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="30"/>
+                                <ColumnDefinition Width="150"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="40"/>
+                            </Grid.ColumnDefinitions>
+                            <Button x:Name="MasterIcon" Style="{StaticResource IconButton}" Width="26" Height="26" FontSize="14" Content="&#xE767;" ToolTip="Mute"/>
+                            <Border x:Name="OutputPick" Grid.Column="1" Background="Transparent" CornerRadius="8" Padding="6,3,4,3" Margin="0,0,8,0" Cursor="Hand" ToolTip="Choose where the sound goes">
+                                <DockPanel>
+                                    <TextBlock x:Name="OutputArrow" DockPanel.Dock="Right" FontFamily="{StaticResource Icons}" FontSize="9" Foreground="{StaticResource Secondary}" VerticalAlignment="Center" Margin="5,1,0,0" Text="&#xE70D;"/>
+                                    <TextBlock x:Name="DeviceName" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                </DockPanel>
+                            </Border>
+                            <c:PillSlider x:Name="MasterSlider" Grid.Column="2" Height="18" TrackHeight="8" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="MasterPct" Grid.Column="3" TextAlignment="Right" VerticalAlignment="Center" Foreground="{StaticResource Secondary}" Typography.NumeralAlignment="Tabular"/>
+                        </Grid>
+                        <Grid x:Name="BrightRow" Grid.Row="1" Margin="0,0,0,8" Visibility="Collapsed">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="30"/>
+                                <ColumnDefinition Width="150"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="40"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock FontFamily="{StaticResource Icons}" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center" Text="&#xE706;"/>
+                            <TextBlock Grid.Column="1" FontWeight="SemiBold" VerticalAlignment="Center" Margin="6,0,10,0" Text="Brightness"/>
+                            <c:PillSlider x:Name="BrightSlider" Grid.Column="2" Height="18" TrackHeight="8" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="BrightPct" Grid.Column="3" TextAlignment="Right" VerticalAlignment="Center" Foreground="{StaticResource Secondary}" Typography.NumeralAlignment="Tabular"/>
+                        </Grid>
+                        <Border Grid.Row="2" Background="#141416" CornerRadius="14" Padding="10,6">
+                            <ScrollViewer VerticalScrollBarVisibility="Hidden">
+                                <StackPanel x:Name="AppsList"/>
+                            </ScrollViewer>
+                        </Border>
+                    </Grid>
+
+                    <!-- ===== Widgets: the row is filled in your order by LayoutWidgets ===== -->
+                    <Grid x:Name="WidgetsTab" Visibility="Collapsed">
+                        <TextBlock x:Name="WidgetsEmpty" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="12" Foreground="{StaticResource Secondary}" Cursor="Hand" Text="No widgets yet. Click to choose some."/>
+                        <ScrollViewer x:Name="WidgetScroll" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" Focusable="False">
+                        <StackPanel x:Name="WidgetRow" Orientation="Horizontal">
+                        <Border x:Name="WeatherCard" Background="{StaticResource Card}" CornerRadius="18" Padding="14,12" Cursor="Hand" ToolTip="Refresh">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Style="{StaticResource Caption}" Text="WEATHER"/>
+                                <StackPanel VerticalAlignment="Center" Margin="0,8,0,0">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock x:Name="WxSymbol" FontFamily="Segoe UI Symbol" FontSize="22" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                        <TextBlock x:Name="WxTemp" FontFamily="{StaticResource Display}" FontSize="28" FontWeight="SemiBold"/>
+                                    </StackPanel>
+                                    <TextBlock x:Name="WxDesc" FontSize="11.5" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                    <TextBlock x:Name="WxRange" FontSize="11.5" Foreground="{StaticResource Secondary}"/>
+                                </StackPanel>
+                                <StackPanel x:Name="WxDays" Grid.Column="1" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                            </Grid>
+                        </Border>
+                        <Border x:Name="PcCard" Background="{StaticResource Card}" CornerRadius="18" Padding="14,12" ClipToBounds="True">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+                                <TextBlock Style="{StaticResource Caption}" Text="THIS PC"/>
+                                <StackPanel Grid.Row="1" VerticalAlignment="Center">
+                                    <DockPanel><TextBlock x:Name="CpuText" DockPanel.Dock="Right" FontSize="11.5" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular"/><TextBlock FontSize="11.5" Foreground="{StaticResource Secondary}" Text="Processor"/></DockPanel>
+                                    <c:PillSlider x:Name="CpuBar" Height="8" TrackHeight="4" Interactive="False"/>
+                                </StackPanel>
+                                <StackPanel Grid.Row="2" VerticalAlignment="Center">
+                                    <DockPanel><TextBlock x:Name="MemText" DockPanel.Dock="Right" FontSize="11.5" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular"/><TextBlock FontSize="11.5" Foreground="{StaticResource Secondary}" Text="Memory"/></DockPanel>
+                                    <c:PillSlider x:Name="MemBar" Height="8" TrackHeight="4" Interactive="False"/>
+                                </StackPanel>
+                                <StackPanel Grid.Row="3" VerticalAlignment="Bottom">
+                                    <TextBlock x:Name="NetDown" FontSize="11" Typography.NumeralAlignment="Tabular"/>
+                                    <TextBlock x:Name="NetUp" FontSize="11" Foreground="{StaticResource Secondary}" Typography.NumeralAlignment="Tabular"/>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                        <Border x:Name="BatteryCard" Background="{StaticResource Card}" CornerRadius="18" Padding="13,12">
+                            <Grid>
+                                <TextBlock Style="{StaticResource Caption}" Text="BATTERY"/>
+                                <StackPanel VerticalAlignment="Center" Margin="0,10,0,0">
+                                    <c:BatteryIcon x:Name="BattIconBig" Width="34" Height="17" HorizontalAlignment="Left"/>
+                                    <TextBlock x:Name="BattBig" FontFamily="{StaticResource Display}" FontSize="24" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" Margin="0,3,0,0"/>
+                                    <TextBlock x:Name="BattStatus" FontSize="11" Foreground="{StaticResource Secondary}" TextWrapping="Wrap" Margin="0,1,0,0"/>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                        <Border x:Name="MirrorCard" Background="{StaticResource Card}" CornerRadius="18" Cursor="Hand" ClipToBounds="True">
+                            <Grid>
+                                <!-- A brush, not an Image: it stays centred when flipped and follows the rounded corners. -->
+                                <Border CornerRadius="18">
+                                    <Border.Background>
+                                        <ImageBrush x:Name="MirrorBrush" Stretch="UniformToFill">
+                                            <ImageBrush.RelativeTransform><ScaleTransform ScaleX="-1" CenterX="0.5"/></ImageBrush.RelativeTransform>
+                                        </ImageBrush>
+                                    </Border.Background>
+                                </Border>
+                                <StackPanel x:Name="MirrorHint" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="10">
+                                    <TextBlock FontFamily="{StaticResource Icons}" FontSize="22" HorizontalAlignment="Center" Text="&#xE722;"/>
+                                    <TextBlock x:Name="MirrorText" FontSize="11.5" Foreground="{StaticResource Secondary}" Margin="0,6,0,0"
+                                               TextAlignment="Center" TextWrapping="Wrap" Text="Mirror&#x0a;Click to check your look"/>
+                                </StackPanel>
+                                <Button x:Name="BtnMirrorSize" Style="{StaticResource IconButton}" Width="28" Height="28" FontSize="12" Background="#8C000000" Content="&#xE740;"
+                                        HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8" ToolTip="Larger"/>
+                            </Grid>
+                        </Border>
+                        <Border x:Name="NextCard" Background="{StaticResource Card}" CornerRadius="18" Padding="14,12">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+                                <TextBlock Style="{StaticResource Caption}" Text="UP NEXT"/>
+                                <StackPanel x:Name="NextList" Grid.Row="1" Margin="0,7,0,0"/>
+                            </Grid>
+                        </Border>
+                        <Border x:Name="UsageCard" Background="{StaticResource Card}" CornerRadius="18" Padding="14,12">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+                                <TextBlock Style="{StaticResource Caption}" Text="CLAUDE CODE"/>
+                                <TextBlock x:Name="UseToday" Grid.Row="1" FontFamily="{StaticResource Display}" FontSize="26" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" Margin="0,4,0,-2"/>
+                                <TextBlock x:Name="UseNote" Grid.Row="2" FontSize="11" Foreground="{StaticResource Secondary}" TextWrapping="Wrap"/>
+                                <UniformGrid x:Name="UseBars" Grid.Row="3" Rows="1" Margin="-2,6,-2,0"/>
+                            </Grid>
+                        </Border>
+                        </StackPanel>
+                        </ScrollViewer>
+                    </Grid>
+
+                    <!-- ===== Notes and to-dos ===== -->
+                    <Grid x:Name="NotesTab" Visibility="Collapsed">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="12"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Border x:Name="NotesBox" Style="{StaticResource FieldBorder}" CornerRadius="16" Padding="12,10,8,8">
+                            <Grid>
+                                <TextBox x:Name="NotesText" Style="{StaticResource Field}" FontSize="13" TextWrapping="Wrap" AcceptsReturn="True" MaxLength="20000"/>
+                                <TextBlock x:Name="NotesHint" IsHitTestVisible="False" FontSize="13" Foreground="{StaticResource Secondary}" Margin="2,0,0,0" Text="Write a note. It saves by itself."/>
+                                <Button x:Name="BtnPrompter" Style="{StaticResource PillButton}" Height="24" FontSize="11.5" Background="#3A3A3C" HorizontalAlignment="Right" VerticalAlignment="Bottom" Visibility="Collapsed"
+                                        Content="Teleprompter" ToolTip="Rolls this note past, right under your camera"/>
+                            </Grid>
+                        </Border>
+                        <Grid x:Name="TodoMain" Grid.Column="2">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+                            <Border x:Name="TodoBox" Style="{StaticResource FieldBorder}" CornerRadius="12" Height="30" Padding="10,0,4,0">
+                                <DockPanel>
+                                    <Button x:Name="BtnTodoAdd" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Width="22" Height="22" FontSize="11" Content="&#xE710;" ToolTip="Add (Enter)"/>
+                                    <Grid>
+                                        <TextBox x:Name="TodoInput" Style="{StaticResource Field}" VerticalAlignment="Center" MaxLength="200"/>
+                                        <TextBlock x:Name="TodoHint" IsHitTestVisible="False" Foreground="{StaticResource Secondary}" FontSize="12.5" VerticalAlignment="Center" Margin="2,0,0,0" Text="Add a to-do, like “Call Sam at 5”"/>
+                                    </Grid>
+                                </DockPanel>
+                            </Border>
+                            <!-- What the island understood of a time in the to-do -->
+                            <DockPanel x:Name="TodoWhen" Grid.Row="1" Visibility="Collapsed" Margin="11,6,4,0" Height="22">
+                                <Button x:Name="BtnWhenOff" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Width="22" Height="22" FontSize="8" Content="&#xE711;" Foreground="{StaticResource Secondary}"
+                                        ToolTip="No reminder, keep the words"/>
+                                <TextBlock x:Name="TodoWhenIcon" Text="&#xEA8F;" FontFamily="{StaticResource Icons}" FontSize="12" VerticalAlignment="Center" Margin="0,1,7,0"/>
+                                <TextBlock x:Name="TodoWhenText" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                            </DockPanel>
+                            <Grid Grid.Row="2" Margin="0,8,0,0">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+                                <TextBlock x:Name="TodoEmpty" FontSize="11.5" Foreground="{StaticResource Secondary}" HorizontalAlignment="Center" VerticalAlignment="Center" Text="Nothing to do"/>
+                                <ScrollViewer VerticalScrollBarVisibility="Hidden"><StackPanel x:Name="TodoList"/></ScrollViewer>
+                                <DockPanel x:Name="TodoFooter" Grid.Row="1" Margin="2,4,0,0">
+                                    <Button x:Name="BtnTodoClear" DockPanel.Dock="Right" Style="{StaticResource PillButton}" Height="20" FontSize="11" Padding="8,0" Foreground="{StaticResource Secondary}" Content="Clear done"/>
+                                    <TextBlock x:Name="TodoCount" FontSize="11" Foreground="{StaticResource Secondary}" VerticalAlignment="Center"/>
+                                </DockPanel>
+                            </Grid>
+                        </Grid>
+                        <!-- When to remind you of one to-do -->
+                        <Grid x:Name="TodoEdit" Grid.Column="2" Visibility="Collapsed">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="24"/>
+                                <RowDefinition Height="32"/>
+                                <RowDefinition Height="36"/>
+                                <RowDefinition Height="36"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+                            <DockPanel>
+                                <Button x:Name="BtnRemBack" DockPanel.Dock="Left" Style="{StaticResource IconButton}" Width="24" Height="24" FontSize="11" Content="&#xE72B;" ToolTip="Back to the list" Margin="-4,0,4,0"/>
+                                <TextBlock x:Name="RemTitle" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                            </DockPanel>
+                            <StackPanel x:Name="RemQuick" Grid.Row="1" Orientation="Horizontal" VerticalAlignment="Bottom"/>
+                            <Grid Grid.Row="2" VerticalAlignment="Bottom">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="90"/>
+                                    <ColumnDefinition Width="75"/>
+                                </Grid.ColumnDefinitions>
+                                <Border x:Name="RemDay" Background="{StaticResource Fill2}" CornerRadius="10" Height="28"/>
+                                <Border x:Name="RemHour" Grid.Column="1" Background="{StaticResource Fill2}" CornerRadius="10" Height="28" Margin="6,0,0,0"/>
+                                <Border x:Name="RemMinute" Grid.Column="2" Background="{StaticResource Fill2}" CornerRadius="10" Height="28" Margin="6,0,0,0"/>
+                            </Grid>
+                            <Border Grid.Row="3" Background="{StaticResource Fill2}" CornerRadius="14" Padding="2" Height="28" VerticalAlignment="Bottom">
+                                <UniformGrid x:Name="RemRepeat" Rows="1"/>
+                            </Border>
+                            <DockPanel Grid.Row="4" VerticalAlignment="Bottom" LastChildFill="False">
+                                <Button x:Name="BtnRemSet" DockPanel.Dock="Right" Style="{StaticResource PillButton}" Background="White" Foreground="Black" Content="Set reminder"/>
+                                <Button x:Name="BtnRemOff" Style="{StaticResource PillButton}" Background="Transparent" Foreground="{StaticResource Secondary}" Padding="4,0" Margin="0,0,10,0" Content="Remove"/>
+                                <TextBlock x:Name="RemProblem" FontSize="11.5" Foreground="{StaticResource Orange}" VerticalAlignment="Center"/>
+                            </DockPanel>
+                        </Grid>
+                    </Grid>
+
+                    <!-- ===== Controls and shortcuts ===== -->
+                    <Grid x:Name="ControlsTab" Visibility="Collapsed">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <UniformGrid x:Name="ControlTiles" Columns="4" Margin="-3,0" VerticalAlignment="Top"/>
+                        <Grid Grid.Row="1" Margin="0,8,0,0">
+                            <DockPanel x:Name="ShortcutRow">
+                                <Button x:Name="BtnShortcutAdd" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Width="34" Height="34" Background="{StaticResource Fill2}" FontSize="13" Content="&#xE710;"
+                                        ToolTip="Add an app, file, folder or link" VerticalAlignment="Center"/>
+                                <Grid>
+                                    <TextBlock x:Name="ShortcutEmpty" FontSize="11.5" Foreground="{StaticResource Secondary}" VerticalAlignment="Center" Margin="4,0,0,0" Text="Add the apps, folders and links you open most"/>
+                                    <ScrollViewer x:Name="ShortcutScroll" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" Focusable="False">
+                                        <StackPanel x:Name="ShortcutList" Orientation="Horizontal"/>
+                                    </ScrollViewer>
+                                </Grid>
+                            </DockPanel>
+                            <DockPanel x:Name="ShortcutEditor" Visibility="Collapsed" VerticalAlignment="Center">
+                                <Button x:Name="BtnShortcutCancel" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Width="28" Height="28" FontSize="11" Content="&#xE711;" ToolTip="Cancel" Margin="6,0,0,0"/>
+                                <Button x:Name="BtnShortcutSave" DockPanel.Dock="Right" Style="{StaticResource PillButton}" Height="30" Background="White" Foreground="Black" Content="Add" Margin="6,0,0,0"/>
+                                <Button x:Name="BtnShortcutBrowse" DockPanel.Dock="Right" Style="{StaticResource PillButton}" Height="30" Content="Browse…" Margin="6,0,0,0"/>
+                                <Border x:Name="ShortcutBox" Style="{StaticResource FieldBorder}" CornerRadius="12" Height="30" Padding="10,0">
+                                    <Grid>
+                                        <TextBox x:Name="ShortcutInput" Style="{StaticResource Field}" VerticalAlignment="Center" MaxLength="1000"/>
+                                        <TextBlock x:Name="ShortcutHint" IsHitTestVisible="False" FontSize="12.5" Foreground="{StaticResource Secondary}" VerticalAlignment="Center" Margin="2,0,0,0" Text="Paste a link or a path"/>
+                                    </Grid>
+                                </Border>
+                            </DockPanel>
+                        </Grid>
+                    </Grid>
+
+                    <!-- ===== Coding agents ===== -->
+                    <Grid x:Name="AgentsTab" Visibility="Collapsed">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="26"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <DockPanel>
+                            <Button x:Name="BtnConnectClaude" DockPanel.Dock="Right" Style="{StaticResource PillButton}" Height="24" FontSize="11.5" Content="Connect Claude Code"/>
+                            <Button x:Name="BtnApprovals" DockPanel.Dock="Right" Style="{StaticResource PillButton}" Height="24" FontSize="11.5" Margin="0,0,6,0"
+                                    ToolTip="When Claude Code asks for permission, show the question on the island with Allow once and Deny. You can still answer in Claude."/>
+                            <TextBlock Style="{StaticResource Caption}" VerticalAlignment="Center" Text="CODING AGENTS"/>
+                        </DockPanel>
+                        <Grid Grid.Row="1" Margin="0,6,0,0">
+                            <StackPanel x:Name="AgentsEmpty" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="440">
+                                <TextBlock FontFamily="Segoe UI Symbol" FontSize="22" Foreground="{StaticResource Orange}" HorizontalAlignment="Center" Text="✳"/>
+                                <TextBlock FontFamily="{StaticResource Display}" FontSize="14" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,6,0,3" Text="No agents running"/>
+                                <TextBlock x:Name="AgentsHint" FontSize="11.5" Foreground="{StaticResource Secondary}" TextAlignment="Center" TextWrapping="Wrap"/>
+                            </StackPanel>
+                            <ScrollViewer VerticalScrollBarVisibility="Hidden">
+                                <StackPanel x:Name="AgentsList"/>
+                            </ScrollViewer>
+                        </Grid>
+                    </Grid>
+
+                    <!-- ===== Translate ===== -->
+                    <Grid x:Name="TranslateTab" Visibility="Collapsed">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <DockPanel Margin="0,0,0,8">
+                            <TextBlock Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="2,0,8,0" Text="TO"/>
+                            <ScrollViewer x:Name="LangScroll" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" Focusable="False">
+                                <ScrollViewer.OpacityMask>
+                                    <LinearGradientBrush EndPoint="1,0">
+                                        <GradientStop Color="Black" Offset="0.93"/>
+                                        <GradientStop Color="Transparent" Offset="1"/>
+                                    </LinearGradientBrush>
+                                </ScrollViewer.OpacityMask>
+                                <StackPanel x:Name="LangChips" Orientation="Horizontal" Margin="0,0,36,0"/>
+                            </ScrollViewer>
+                        </DockPanel>
+                        <Grid Grid.Row="1">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="12"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Border x:Name="TrInputBox" Background="#1C1C1E" CornerRadius="16" Padding="12,10,8,6" BorderThickness="1" BorderBrush="Transparent" Cursor="IBeam">
+                                <Grid>
+                                    <TextBox x:Name="TrInput" Background="Transparent" BorderThickness="0" Foreground="White" CaretBrush="White"
+                                             FontSize="14" TextWrapping="Wrap" AcceptsReturn="False" MaxLength="480" Padding="0" Margin="0,0,0,28"
+                                             VerticalScrollBarVisibility="Hidden" SelectionBrush="{StaticResource Blue}" FocusVisualStyle="{x:Null}"/>
+                                    <TextBlock x:Name="TrPlaceholder" IsHitTestVisible="False" Foreground="{StaticResource Tertiary}" FontSize="14" Margin="2,0,0,0" Text="Type or paste text…"/>
+                                    <Button x:Name="BtnTrPaste" Style="{StaticResource IconButton}" Width="26" Height="26" FontSize="12" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                                            Foreground="{StaticResource Secondary}" Content="&#xE77F;" ToolTip="Paste and translate"/>
+                                </Grid>
+                            </Border>
+                            <Border Grid.Column="2" Background="#141416" CornerRadius="16" Padding="12,10,8,6">
+                                <Grid>
+                                    <TextBlock x:Name="TrDetected" Style="{StaticResource Caption}" VerticalAlignment="Top" Margin="2,0,0,0"/>
+                                    <ScrollViewer x:Name="TrOutputScroll" VerticalScrollBarVisibility="Hidden" Focusable="False" Margin="2,18,0,28">
+                                        <TextBlock x:Name="TrOutput" FontSize="14" TextWrapping="Wrap"/>
+                                    </ScrollViewer>
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom">
+                                        <Button x:Name="BtnTrSwap" Style="{StaticResource IconButton}" Width="26" Height="26" FontSize="12" Foreground="{StaticResource Secondary}"
+                                                Content="&#xE8AB;" ToolTip="Swap languages"/>
+                                        <Button x:Name="BtnTrCopy" Style="{StaticResource IconButton}" Width="26" Height="26" FontSize="12" Foreground="{StaticResource Secondary}"
+                                                Content="&#xE8C8;" ToolTip="Copy translation"/>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </Grid>
+                    </Grid>
+
+                    <!-- ===== Settings: pages are built in MainWindow.Settings.cs ===== -->
+                    <Grid x:Name="SettingsTab" Visibility="Collapsed">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="158"/>
+                            <ColumnDefinition Width="18"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel x:Name="SetNav"/>
+                        <ScrollViewer x:Name="SetScroll" Grid.Column="2" VerticalScrollBarVisibility="Auto" Focusable="False">
+                            <ScrollViewer.OpacityMask>
+                                <LinearGradientBrush EndPoint="0,1">
+                                    <GradientStop Color="Black" Offset="0.9"/>
+                                    <GradientStop x:Name="SetFade" Color="#18000000" Offset="1"/>
+                                </LinearGradientBrush>
+                            </ScrollViewer.OpacityMask>
+                            <StackPanel x:Name="SetBody" Margin="0,0,8,0"/>
+                        </ScrollViewer>
+                    </Grid>
+                </Grid>
+            </Grid>
+        </Grid>
+
+        <!-- The second bubble: a second thing going on, or an app using the microphone or camera. -->
+        <Border x:Name="Bubble" Visibility="Collapsed" Opacity="0" Background="Black" HorizontalAlignment="Left" VerticalAlignment="Top" Cursor="Hand">
+            <Border.RenderTransform><TranslateTransform x:Name="BubbleShift"/></Border.RenderTransform>
+            <Grid>
+                <Border x:Name="BubbleArt" Width="18" Height="18" CornerRadius="5"/>
+                <TextBlock x:Name="BubbleIcon" FontFamily="{StaticResource Icons}" FontSize="13" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                <Grid x:Name="BubbleTimer" Width="20" Height="20">
+                    <Ellipse Stroke="{StaticResource OrangeDim}" StrokeThickness="2.5"/>
+                    <Path x:Name="BubbleRing" Stroke="{StaticResource Orange}" StrokeThickness="2.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                </Grid>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>
