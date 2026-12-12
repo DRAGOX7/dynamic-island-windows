@@ -21,6 +21,7 @@ namespace DynamicIsland
 
         void InitTimer()
         {
+            InitTimers();
             foreach (int m in PresetMinutes)
             {
                 var chip = new Button
@@ -29,12 +30,8 @@ namespace DynamicIsland
                     Margin = new Thickness(0, 0, 6, 0), Content = m < 60 ? $"{m}m" : "1h",
                 };
                 int minutes = m;
-                chip.Click += (_, _) =>
-                {
-                    _timer.StartCountdown(TimeSpan.FromMinutes(minutes));
-                    UpdateTimerUi();
-                    UpdateMode();
-                };
+                // Each tap adds a timer. A name you typed goes with it.
+                chip.Click += (_, _) => AddTimer(TimeSpan.FromMinutes(minutes), LengthReader.Read(TimerInput.Text).Name);
                 Chips.Children.Add(chip);
             }
             foreach (var (focus, rest) in FocusPresets)
@@ -62,25 +59,26 @@ namespace DynamicIsland
                     if (_timer.AlarmAt != null) _timer.CancelAlarm(); else _timer.SetAlarm();
                     SaveAlarm();
                 }
+                else if (_timer.Mode == TimerService.Kind.Timer && !_timer.Active) { AddTypedTimer(); return; }
                 else if (_timer.Running) _timer.Pause();
                 else _timer.Start();
-                UpdateTimerUi();
-                UpdateMode();
+                TimersChanged();
             };
             BtnReset.Click += (_, _) =>
             {
                 if (_timer.Mode == TimerService.Kind.Alarm) { _timer.CancelAlarm(); SaveAlarm(); }
                 else if (_timer.Mode == TimerService.Kind.Focus) _timer.ResetFocus();
                 else _timer.Reset();
-                UpdateTimerUi();
-                UpdateMode();
+                TimersChanged();
             };
             BtnMinus.Click += (_, _) => Adjust(-1);
             BtnPlus.Click += (_, _) => Adjust(+1);
 
             RestoreAlarm();
 
-            AlertPrimary.Click += (_, _) => { if (_reminding != null) Answer(LeaveTodo); else DismissAlert(); };
+            // A second timer can join the notice just as you click it away. That click was not about the new one.
+            bool TooSoon() => _endedShown && _ended.Count > 1 && DateTime.Now < _alertArmedAt;
+            AlertPrimary.Click += (_, _) => { if (_reminding != null) Answer(LeaveTodo); else if (!TooSoon()) DismissAlert(); };
             AlertSecondary.Click += (_, _) => { var a = _alertSecondary; DismissAlert(); a?.Invoke(); };
 
             UpdateTimerUi();
@@ -139,19 +137,14 @@ namespace DynamicIsland
 
         void TickTimer()
         {
-            if (_timer.CheckFinished())
-            {
-                var dur = _timer.Duration;
-                ShowAlert("TIMER", "Time's up", "", "Orange", "OrangeDim", sound: true,
-                    secondary: () => { _timer.StartCountdown(dur); UpdateTimerUi(); UpdateMode(); },
-                    secondaryGlyph: "");
-            }
             if (_timer.CheckFocusFinished()) OnFocusPhaseEnded();
             if (_timer.CheckAlarm())
             {
                 SaveAlarm(); // it has rung, so a restart must not ring it again
                 ShowAlert("ALARM", DateTime.Now.ToString("t"), "", "Orange", "OrangeDim", sound: true);
             }
+
+            TickTimers();
 
             if (_mode == Mode.Timer || (_expanded && _tabPanel == TimerTab)) UpdateTimerUi();
         }
@@ -194,7 +187,7 @@ namespace DynamicIsland
             TimeBig.Text = alarm ? DateTime.Today.Add(_timer.AlarmTime).ToString("t")
                          : stopwatch ? FmtStopwatch(_timer.StopwatchElapsed)
                          : focus ? FmtClock(_timer.FocusRemaining)
-                         : FmtClock(_timer.Active ? _timer.Remaining : _timer.Duration);
+                         : FmtClock(_timer.Active ? _timer.Remaining : LengthReader.Read(TimerInput.Text).Length ?? _timer.Duration);
             var compact = _timer.Compact;
             TCText.Text = compact == TimerService.Kind.Stopwatch ? FmtStopwatch(_timer.StopwatchElapsed)
                         : FmtClock(compact == TimerService.Kind.Focus ? _timer.FocusRemaining : _timer.Remaining);
@@ -231,6 +224,8 @@ namespace DynamicIsland
 
             // Progress ring in the compact island: remaining time for a countdown, the second hand for the stopwatch.
             TimerRing.Data = Arc(10, 10, 8.75, RingFraction);
+            UpdateTimers();
+            UpdateRings(compact == TimerService.Kind.Timer);
         }
 
         double RingFraction => _timer.Compact == TimerService.Kind.Stopwatch ? _timer.StopwatchElapsed.TotalSeconds % 60 / 60
@@ -278,6 +273,7 @@ namespace DynamicIsland
         {
             // Anything else that takes the alert's place leaves a reminder unanswered, so it comes back afterwards.
             _reminding = todo;
+            _endedShown = false;
             _alertArmedAt = DateTime.Now.AddMilliseconds(500);
             AlertTodo.Visibility = todo != null ? Visibility.Visible : Visibility.Collapsed;
             AlertPrimary.ToolTip = todo != null ? "Leave it on the list" : "Dismiss";
@@ -319,11 +315,13 @@ namespace DynamicIsland
             _alertAutoClose?.Stop();
             StopAlarmSound();
             _reminding = null;
+            if (_endedShown) { _ended.Clear(); _endedShown = false; } // timers an alarm rang over are still waiting
             ClearAlert();
         }
 
         void PlayAlarmSound()
         {
+            StopAlarmSound();
             try
             {
                 var media = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Media");

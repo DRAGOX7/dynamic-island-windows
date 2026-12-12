@@ -51,7 +51,7 @@ namespace DynamicIsland
             Add("Tools", "dark", "Dark mode", "", () => { _controls.DarkMode = !_controls.DarkMode; RefreshTiles(); });
             Add("Tools", "captions", "Live captions", "", () => { _controls.SetLiveCaptions(!_controls.LiveCaptions); Later(700, RefreshTiles); });
 
-            Add("Timers", "timer", "Start or pause the timer", "", () => ToggleClock(SegTimer, TimerService.Kind.Timer));
+            Add("Timers", "timer", "Start or pause your timers", "", () => ToggleClock(SegTimer, TimerService.Kind.Timer));
             Add("Timers", "focus", "Start or pause a focus session", "", () => ToggleClock(SegFocus, TimerService.Kind.Focus));
             Add("Timers", "stopwatch", "Start or pause the stopwatch", "", () => ToggleClock(SegStopwatch, TimerService.Kind.Stopwatch));
 
@@ -276,8 +276,7 @@ namespace DynamicIsland
             segment.IsChecked = true;
             SwitchTimerMode(kind);
             if (_timer.Running) _timer.Pause(); else _timer.Start();
-            UpdateTimerUi();
-            UpdateMode();
+            TimersChanged();
         }
 
         async void NextOutput()

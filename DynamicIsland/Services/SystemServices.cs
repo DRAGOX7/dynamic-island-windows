@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Management;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
@@ -131,14 +133,21 @@ namespace DynamicIsland.Services
         public void Dispose() { try { _watcher?.Stop(); _watcher?.Dispose(); } catch { } }
     }
 
-    /// <summary>Countdown timer, focus sessions (Pomodoro), stopwatch and a daily alarm.</summary>
+    /// <summary>Countdown timers, focus sessions (Pomodoro), stopwatch and a daily alarm.</summary>
     public sealed class TimerService
     {
         public enum Kind { Timer, Stopwatch, Alarm, Focus }
         public Kind Mode = Kind.Timer;
+        /// <summary>The length on the big clock while no timer is set.</summary>
         public TimeSpan Duration = TimeSpan.FromMinutes(5);
 
-        /// <summary>The countdown and the stopwatch each keep their own time, so looking at one never resets the other.</summary>
+        public const int MostTimers = 6;
+        /// <summary>Every countdown, in the order you added them. The settings keep this same list.</summary>
+        public List<Countdown> Timers = new();
+        /// <summary>Running ones first, then by what is left.</summary>
+        public IEnumerable<Countdown> Upcoming => Timers.OrderBy(c => !c.Running).ThenBy(c => c.Remaining);
+
+        /// <summary>Focus and the stopwatch each keep their own time, so looking at one never resets the other.</summary>
         sealed class Clock
         {
             public bool Running;
@@ -150,29 +159,35 @@ namespace DynamicIsland.Services
             public void Pause() { if (!Running) return; _accum += DateTime.UtcNow - _startedAt; Running = false; }
             public void Reset() { Running = false; _accum = TimeSpan.Zero; }
         }
-        readonly Clock _countdown = new(), _stopwatch = new(), _focus = new();
-        Clock Current => Mode == Kind.Stopwatch ? _stopwatch : Mode == Kind.Focus ? _focus : _countdown;
+        readonly Clock _stopwatch = new(), _focus = new();
+        Clock Current => Mode == Kind.Focus ? _focus : _stopwatch;
 
         public DateTime? AlarmAt { get; private set; }
         public TimeSpan AlarmTime = new TimeSpan(7, 0, 0);
 
-        // The clock picked in the tab (Timer or Stopwatch).
-        public bool Running => Current.Running;
-        public bool Active => Current.Active;
-        public void Start() => Current.Start();
-        public void Pause() => Current.Pause();
-        public void Reset() => Current.Reset();
+        // What is picked in the tab. For Timer this means all of them together.
+        public bool Running => Mode == Kind.Timer ? Timers.Any(c => c.Running) : Current.Running;
+        public bool Active => Mode == Kind.Timer ? Timers.Count > 0 : Current.Active;
+        public void Start()
+        {
+            if (Mode != Kind.Timer) Current.Start();
+            else if (Timers.Count == 0) StartCountdown(Duration);
+            else foreach (var c in Timers) c.Start();
+        }
+        public void Pause() { if (Mode != Kind.Timer) Current.Pause(); else foreach (var c in Timers) c.Pause(); }
+        public void Reset() { if (Mode != Kind.Timer) Current.Reset(); else Timers.Clear(); }
 
         public TimeSpan StopwatchElapsed => _stopwatch.Elapsed;
-        public TimeSpan Remaining { get { var r = Duration - _countdown.Elapsed; return r < TimeSpan.Zero ? TimeSpan.Zero : r; } }
-        public double Progress => Duration.TotalSeconds > 0 ? Math.Clamp(_countdown.Elapsed.TotalSeconds / Duration.TotalSeconds, 0, 1) : 0;
+        /// <summary>What is left of the next timer to end.</summary>
+        public TimeSpan Remaining => Upcoming.FirstOrDefault()?.Remaining ?? TimeSpan.Zero;
+        public double Progress => Upcoming.FirstOrDefault()?.Progress ?? 0;
 
         /// <summary>Any clock is running or paused part way: the compact island keeps showing it.</summary>
-        public bool AnyActive => _countdown.Active || _focus.Active || _stopwatch.Active;
+        public bool AnyActive => Timers.Count > 0 || _focus.Active || _stopwatch.Active;
         /// <summary>What the compact island shows: something moving before something paused, and countdowns first.</summary>
         public Kind Compact =>
-            _countdown.Running ? Kind.Timer : _focus.Running ? Kind.Focus : _stopwatch.Running ? Kind.Stopwatch
-            : _countdown.Active ? Kind.Timer : _focus.Active ? Kind.Focus : Kind.Stopwatch;
+            Timers.Any(c => c.Running) ? Kind.Timer : _focus.Running ? Kind.Focus : _stopwatch.Running ? Kind.Stopwatch
+            : Timers.Count > 0 ? Kind.Timer : _focus.Active ? Kind.Focus : Kind.Stopwatch;
 
         // ---------- focus sessions ----------
 
@@ -210,14 +225,22 @@ namespace DynamicIsland.Services
             return true;
         }
 
-        public void StartCountdown(TimeSpan duration) { _countdown.Reset(); Duration = duration; _countdown.Start(); }
-
-        /// <summary>True exactly once when a countdown reaches zero.</summary>
-        public bool CheckFinished()
+        /// <summary>Adds a timer next to the ones already there.</summary>
+        public void StartCountdown(TimeSpan length, string name = null)
         {
-            if (!_countdown.Running || Remaining > TimeSpan.Zero) return false;
-            _countdown.Reset();
-            return true;
+            var c = new Countdown { Name = name, Length = length, Left = length };
+            c.Start();
+            Timers.Add(c);
+            // The big clock goes up and down by whole minutes, so it only remembers those.
+            if (length.Seconds == 0 && length >= TimeSpan.FromMinutes(1) && length <= TimeSpan.FromHours(3)) Duration = length;
+        }
+
+        /// <summary>Takes out the ones that have reached zero, in the order they did.</summary>
+        public List<Countdown> TakeFinished()
+        {
+            var done = Timers.Where(c => c.Running && c.Remaining == TimeSpan.Zero).OrderBy(c => c.EndsAt).ToList();
+            if (done.Count > 0) Timers.RemoveAll(done.Contains);
+            return done;
         }
 
         public void SetAlarm()

@@ -106,7 +106,7 @@ namespace DynamicIsland.Services
             Lead = new(@"^\s*(?:(?:please\s+)?remind\s+me\s+(?:to\s+|about\s+)?|ذكرني\s+(?:ان\s+|أن\s+|إن\s+|ب)?)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
         /// <summary>Same length as the original, so positions still fit: lower case, 0-9 digits, one spelling per Arabic letter.</summary>
-        static string Plain(string s) => string.Concat(s.Select(c => c switch
+        internal static string Plain(string s) => string.Concat(s.Select(c => c switch
         {
             >= '٠' and <= '٩' => (char)('0' + (c - '٠')),
             'أ' or 'إ' or 'آ' => 'ا',

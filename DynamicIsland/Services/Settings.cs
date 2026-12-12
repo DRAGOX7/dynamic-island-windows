@@ -66,6 +66,9 @@ namespace DynamicIsland.Services
         /// <summary>The time last picked on the Alarm page, set or not.</summary>
         public TimeSpan AlarmTime { get; set; } = new(7, 0, 0);
 
+        /// <summary>Running and paused countdowns, so they survive a restart too.</summary>
+        public List<Countdown> Timers { get; set; } = new();
+
         public string Notes { get; set; } = "";
         public List<TodoItem> Todos { get; set; } = new();
         public List<ShortcutItem> Shortcuts { get; set; } = new();
@@ -167,6 +170,14 @@ namespace DynamicIsland.Services
                 if (t.RemindAt == null) t.Remind(null);
                 else if (!Reminders.Known(t.Repeat)) t.Repeat = null;
             }
+            Timers ??= new();
+            Timers.RemoveAll(t => t == null || t.Length <= TimeSpan.Zero || t.Length > LengthReader.Longest || (t.EndsAt == null && t.Left <= TimeSpan.Zero));
+            foreach (var t in Timers)
+            {
+                if (string.IsNullOrWhiteSpace(t.Name)) t.Name = null;
+                t.EndsAt = t.EndsAt?.ToUniversalTime();
+            }
+            if (Timers.Count > TimerService.MostTimers) Timers.RemoveRange(TimerService.MostTimers, Timers.Count - TimerService.MostTimers);
             SnoozeMinutes = Math.Clamp(SnoozeMinutes, 1, 240);
             Shortcuts.RemoveAll(i => string.IsNullOrWhiteSpace(i?.Target));
             Widgets ??= new(); TabOrder ??= new(); Tiles ??= new(); Hotkeys ??= new();

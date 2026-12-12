@@ -29,10 +29,11 @@ shortcut of their own.
 - Music: cover art on the left and live audio bars on the right, tinted with the cover's colour.
   The bars are a real spectrum from WASAPI loopback capture, which only runs while they're on screen.
 - Track change: the island widens for 3 s with title and artist.
-- Timer and stopwatch: orange progress ring and countdown.
+- Timers: a ring for each one (up to three, then "+1"), with the name and time of the next to end. The stopwatch has
+  its own ring.
 - Volume and brightness HUD: the island widens with a live bar when you change either one.
 - Charger connected: a "Charging" sneak peek with battery level.
-- Alerts: timer done (with repeat), alarm, low battery at 20 / 10 / 5 %.
+- Alerts: which timer is done (with repeat), alarm, low battery at 20 / 10 / 5 %.
 - Focus session: the same ring, orange while you work and green on a break.
 - Downloads: the file name and size while it runs, then buttons to keep it on the shelf or show it in its folder.
 - A Bluetooth device connecting or disconnecting.
@@ -57,7 +58,7 @@ shortcut of their own.
    images and files. Click an entry to copy it again.
 3. **Notes**: a notepad that saves by itself, and a to-do list with reminders (see below). **Teleprompter** rolls the note by under the camera; it
    can be left out of screen sharing.
-4. **Timer / Focus / Stopwatch / Alarm**: presets and ± adjust. Focus runs Pomodoro rounds with a long break
+4. **Timer / Focus / Stopwatch / Alarm**: up to six timers at once (see below), presets and ± adjust. Focus runs Pomodoro rounds with a long break
    after the fourth, and counts what you finished today.
 5. **Sound**: master volume, laptop brightness and a per-app volume mixer with mute. Click the device name to send the
    sound to other speakers or headphones.
@@ -89,6 +90,23 @@ shortcut of their own.
 | Keys and mouse | Wheel, middle and right click, and your own shortcuts |
 | Calendar | Your private calendar link, and how early to be told about a meeting |
 | About | What leaves the PC and what stays |
+
+### Several timers
+
+Tap a length to add a timer, or type one with a name. Up to six run at once. A single timer has the big clock; two or
+more get a tile each, where the ring pauses it and the cross removes it.
+
+| You type | You get |
+| --- | --- |
+| Tea 5 min | Tea, 5:00 |
+| Laundry 1h 20m | Laundry, 1:20:00 |
+| Eggs 4:30 | Eggs, 4:30 |
+| 90 | 90 minutes, without a name |
+| الشاي 5 دقائق | الشاي, 5:00 |
+
+- A name without a length takes the length on the big clock. While timers are running there is no big clock, so it asks.
+- Timers that end together share one notice. While an alarm is ringing, they wait until you stop it.
+- The "Start or pause your timers" action pauses or starts all of them.
 
 ### To-do reminders
 
@@ -206,9 +224,9 @@ launching to log events to `trace.log`.
   Settings > Privacy & security.
 - Clipboard history stays in memory and is gone when you quit. Copies that password managers mark as
   private are skipped.
-- The countdown and the stopwatch run independently. A set alarm is remembered when you quit
-  or restart, but it can only ring while the island is running. If its time passed while the island
-  was closed, you see a "Missed alarm" note at the next start.
+- Timers, focus and the stopwatch run independently. Timers and a set alarm are remembered when you quit
+  or restart, but they can only ring while the island is running. If their time passed more than ten minutes
+  before the next start, you get a quiet note instead of a ring. Focus and the stopwatch start over.
 - The island shows on one display at a time. With more than one, choose it in Settings > General.
 - Repeating events are worked out for daily, weekly, monthly and yearly rules, including days off and moved days.
 - "Keep awake" lasts until you switch it off or quit.
