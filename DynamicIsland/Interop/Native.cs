@@ -84,6 +84,11 @@ namespace DynamicIsland.Interop
             SetWindowLongPtr(hwnd, GWL_EXSTYLE, new IntPtr(ex));
         }
 
+        static readonly bool Testing = !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("DI_TEST_CURSOR"));
+
+        /// <summary>Tests run on a hidden desktop, where Windows calls every window invisible. There the window's own flag counts.</summary>
+        static bool Shown(IntPtr h) => IsWindowVisible(h) || (Testing && (GetWindowLongPtr(h, -16 /* GWL_STYLE */).ToInt64() & 0x10000000 /* WS_VISIBLE */) != 0);
+
         /// <summary>
         /// True when a real app window (not the desktop, and not an invisible overlay like a GPU
         /// overlay or a Rainmeter skin) sits under the given screen point, beneath the island.
@@ -92,7 +97,7 @@ namespace DynamicIsland.Interop
         {
             for (IntPtr h = GetWindow(island, GW_HWNDNEXT); h != IntPtr.Zero; h = GetWindow(h, GW_HWNDNEXT))
             {
-                if (!IsWindowVisible(h) || IsIconic(h)) continue;
+                if (!Shown(h) || IsIconic(h)) continue;
                 if (!GetWindowRect(h, out RECT r) || x < r.Left || x >= r.Right || y < r.Top || y >= r.Bottom) continue;
                 long ex = GetWindowLongPtr(h, GWL_EXSTYLE).ToInt64();
                 if ((ex & WS_EX_TRANSPARENT) != 0 || (ex & WS_EX_TOOLWINDOW) != 0) continue;

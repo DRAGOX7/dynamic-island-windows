@@ -181,7 +181,7 @@ namespace DynamicIsland
         }
 
         bool BarsVisible => !_hiddenForFullscreen && (
-            _mode == Mode.Music || _mode == Mode.NowPlaying ||
+            (_mode == Mode.Music && !Thin(_mode)) || _mode == Mode.NowPlaying ||
             (_mode == Mode.Expanded && _tabPanel == HomeTab && _media?.HasSession == true));
 
         /// <summary>Loopback capture only runs while bars are on screen and music is playing.</summary>

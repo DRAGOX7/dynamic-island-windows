@@ -58,6 +58,8 @@ namespace DynamicIsland.Services
         public string TranslateTarget { get; set; }
         /// <summary>Fade and let clicks through when the pointer is over the island and an app is underneath; open from the top edge.</summary>
         public bool GhostOverApps { get; set; } = true;
+        /// <summary>Over windows the closed island is only a line. Counts while GhostOverApps is on.</summary>
+        public bool ThinLine { get; set; } = true;
         /// <summary>Reserve a strip at the top so maximized windows start below the island.</summary>
         public bool ReserveTop { get; set; }
         public List<string> Shelf { get; set; } = new();

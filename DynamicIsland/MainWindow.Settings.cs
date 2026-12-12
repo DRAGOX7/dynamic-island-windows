@@ -314,7 +314,12 @@ namespace DynamicIsland
                 Choice("hoverdelay", "Opens", null, _settings.HoverDelay, v => { _settings.HoverDelay = v; _hoverOpen.Interval = TimeSpan.FromMilliseconds(v); }, ("At once", 0), ("Normal", 130), ("Later", 350)),
                 Choice("closedelay", "Closes after you leave", null, _settings.CloseDelay, v => { _settings.CloseDelay = v; _hoverClose.Interval = TimeSpan.FromMilliseconds(v); }, ("Quickly", 120), ("Normal", 320), ("Slowly", 1200)));
             Card("Staying out of the way",
-                Toggle("ghost", "See-through over windows", "Clicks reach the tab underneath. Push the pointer to the top edge to open the island.", _settings.GhostOverApps, v => { _settings.GhostOverApps = v; ApplyGhostSetting(); }),
+                Choice("over", "Over your windows", "Point at the top edge of the screen to open it", !_settings.GhostOverApps ? "stay" : _settings.ThinLine ? "line" : "fade", v =>
+                {
+                    _settings.GhostOverApps = v != "stay";
+                    _settings.ThinLine = v == "line";
+                    ApplyGhostSetting();
+                }, ("Thin line", "line"), ("See-through", "fade"), ("Stay", "stay")),
                 Toggle("reserve", "Keep windows below the island", "Maximized windows start under it", _settings.ReserveTop, v => { _settings.ReserveTop = v; ApplyReserveSetting(); }),
                 Toggle("fullscreen", "Hide in full-screen apps", null, _settings.HideInFullscreen, v => _settings.HideInFullscreen = v),
                 CaptureRow());

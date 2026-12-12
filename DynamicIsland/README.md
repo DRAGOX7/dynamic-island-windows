@@ -192,11 +192,15 @@ permission, the island shows the whole command or file change with **Deny**, **A
 Apps draw their own tabs, so no other program can move them around the island. There are two ways
 to keep the island out of the way, both in Settings:
 
-- **See-through over windows** (on by default): when a window is under the compact island, clicks go
-  straight through to it, and the island fades to 12% while the pointer is over it. To open the
-  island, push the pointer against the top edge of the screen for a moment, or press Ctrl+Alt+I.
-  Over the bare desktop, hover works as usual. Files can still be dragged onto it, and alerts stay
-  solid and clickable.
+- **Over your windows** (Settings > General) decides what the closed island does when a window is under it:
+  - **Thin line** (the default): it shrinks to a line 6 px high at the very top, so browser tabs stay in view. The line
+    fills with the song's or timer's progress, turns orange for a coding agent, and has a small coloured dot beside it
+    for a missed message, the camera or a second activity. It grows for anything new, and when you drag something to it.
+  - **See-through**: it keeps its size, and fades while the pointer is over it.
+  - **Stay**: it keeps its size and stays solid.
+
+  With the first two, clicks go to the window underneath. To open the island, rest the pointer on the line (or on the top
+  edge of the screen, above the island) for a moment, or press Ctrl+Alt+I. On the desktop it always has its full size.
 - **Keep windows below the island** (off by default): reserves a strip at the top of the screen,
   the way the taskbar does at the bottom, so maximized windows start below the island. Every
   maximized window loses about 33 px of height (48 px with the floating style). The space is given

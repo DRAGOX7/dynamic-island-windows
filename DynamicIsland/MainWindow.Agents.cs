@@ -33,6 +33,7 @@ namespace DynamicIsland
 
         void OnAgentsChanged()
         {
+            NoticeAgentWaiting();
             UpdateMode();
             if (_mode == Mode.Agent)
             {
@@ -93,7 +94,8 @@ namespace DynamicIsland
         /// </summary>
         void SetAgentMotion(bool spin, bool pulse)
         {
-            spin &= !ReducedMotion; pulse &= !ReducedMotion;
+            bool rest = ReducedMotion || Thin(_mode);
+            spin &= !rest; pulse &= !rest;
             if (spin == _spinning && pulse == _pulsing) return;
             _spinning = spin; _pulsing = pulse;
             if (!spin) AgentSpin.Angle = 0;

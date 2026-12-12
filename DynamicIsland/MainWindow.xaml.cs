@@ -38,7 +38,7 @@ namespace DynamicIsland
         double HeightFor(Mode m) => m is Mode.Expanded or Mode.Approve or Mode.Prompter ? Math.Max(WinH, SizeFor(m).h + 92) : CompactH;
 
         readonly Settings _settings;
-        readonly Spring _w = new(184, 0.05), _h = new(30, 0.05), _r = new(12, 0.02), _ear = new(7, 0.02);
+        readonly Spring _w = new(184, 0.05), _h = new(30, 0.05), _r = new(12, 0.02), _ear = new(7, 0.02), _top = new(0, 0.05);
         readonly Stopwatch _clock = Stopwatch.StartNew();
         double _lastFrame = -1;
         TimeSpan _lastRenderTime;
@@ -182,7 +182,7 @@ namespace DynamicIsland
             if (Environment.GetEnvironmentVariable("DI_TEST_TRANSLATE") is { Length: > 0 } sample) TrInput.Text = sample;
 
             var (w, h) = SizeFor(Mode.Idle);
-            _w.Snap(w); _h.Snap(h); _r.Snap(RadiusFor(Mode.Idle, h)); _ear.Snap(Floating ? 0 : 7);
+            _w.Snap(w); _h.Snap(h); _r.Snap(RadiusFor(Mode.Idle, h)); _ear.Snap(Floating ? 0 : 7); _top.Snap(IslandTop);
             ApplyLayoutForStyle();
             UpdateMode();
             UpdateShape();
@@ -242,7 +242,9 @@ namespace DynamicIsland
 
         // ------------------------------------------------------------------ state machine
 
-        (double w, double h) SizeFor(Mode m)
+        (double w, double h) SizeFor(Mode m) => Thin(m) ? (LineWidth, LineHeight) : FullSize(m);
+
+        (double w, double h) FullSize(Mode m)
         {
             if (m == Mode.Expanded) return ExpandedSize;
             var (w, h) = NormalSize(m);
@@ -287,6 +289,7 @@ namespace DynamicIsland
 
         double RadiusFor(Mode m, double h)
         {
+            if (Thin(m)) return h / 2;
             if (Floating) return m == Mode.Expanded ? 42 : m == Mode.Message ? 30 : m is Mode.Approve or Mode.Prompter ? 34 : h / 2;
             return m switch
             {
@@ -297,7 +300,7 @@ namespace DynamicIsland
             };
         }
 
-        FrameworkElement PanelFor(Mode m) => m switch
+        FrameworkElement PanelFor(Mode m) => Thin(m) ? LinePanel : m switch
         {
             Mode.Music => MusicPanel,
             Mode.NowPlaying => NowPlayingPanel,
@@ -357,13 +360,15 @@ namespace DynamicIsland
             _mode = m;
             var (w, h) = SizeFor(m);
             double r = RadiusFor(m, h);
-            double ear = Floating ? 0 : m is Mode.Expanded or Mode.Alert or Mode.Approve or Mode.Prompter ? 14 : m == Mode.Message ? 10 : 7;
+            double ear = Floating || Thin(m) ? 0 : m is Mode.Expanded or Mode.Alert or Mode.Approve or Mode.Prompter ? 14 : m == Mode.Message ? 10 : 7;
             SpringTo(w, h, r, ear);
+            _top.Target = !Floating ? 0 : Thin(m) ? LineTop : IslandTop;
 
             var panel = PanelFor(m);
             panel.Width = w; panel.Height = h;
             ShowPanel(panel);
             OnModeEntered(m);
+            OnLineMaybeChanged();
             StartRendering();
         }
 
@@ -373,7 +378,7 @@ namespace DynamicIsland
             bool grow = w * h > _w.Target * _h.Target + 1;
             double response = ReducedMotion ? 0.25 : grow ? 0.46 : 0.42;
             double damping = ReducedMotion || _motion == 1 ? 1.0 : grow ? 0.74 : 0.92;
-            foreach (var s in new[] { _w, _h, _r, _ear }) s.Configure(response, damping);
+            foreach (var s in new[] { _w, _h, _r, _ear, _top }) s.Configure(response, damping);
             _w.Target = w; _h.Target = h; _r.Target = r; _ear.Target = ear;
             if (Height < HeightFor(_mode)) Height = HeightFor(_mode); // grow the window before the shape needs the room
         }
@@ -520,7 +525,7 @@ namespace DynamicIsland
             double dt = _lastFrame < 0 ? 1 / 60.0 : Math.Min(now - _lastFrame, 1 / 20.0);
             _lastFrame = now;
 
-            bool moving = _w.Step(dt) | _h.Step(dt) | _r.Step(dt) | _ear.Step(dt);
+            bool moving = _w.Step(dt) | _h.Step(dt) | _r.Step(dt) | _ear.Step(dt) | _top.Step(dt);
             if (moving) UpdateShape();
             bool bars = AnimateBars(dt);
 
@@ -553,7 +558,7 @@ namespace DynamicIsland
             if (Floating)
             {
                 double rr = Math.Min(r, Math.Min(w, h) / 2);
-                var rect = new RectangleGeometry(new Rect(x0, IslandTop, w, h), rr, rr);
+                var rect = new RectangleGeometry(new Rect(x0, _top.Value, w, h), rr, rr);
                 rect.Freeze();
                 return rect;
             }
@@ -579,7 +584,7 @@ namespace DynamicIsland
         void ApplyLayoutForStyle()
         {
             foreach (FrameworkElement p in ContentHost.Children)
-                p.Margin = new Thickness(0, IslandTop, 0, 0);
+                p.Margin = new Thickness(0, p == LinePanel ? (Floating ? LineTop : 0) : IslandTop, 0, 0);
             StyleBubble();
         }
 

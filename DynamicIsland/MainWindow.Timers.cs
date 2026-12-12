@@ -182,7 +182,7 @@ namespace DynamicIsland
 
             // Which one the time belongs to, in whatever room is left.
             string name = next.Count > 0 ? (next.Count > 1 ? next[0].Label : next[0].Name) : null;
-            double room = SizeFor(Mode.Timer).w - 12 - rings * 25 - (more > 0 ? 22 : 0) - 14 - (TCText.Text.Length > 5 ? 58 : 40) - 16;
+            double room = FullSize(Mode.Timer).w - 12 - rings * 25 - (more > 0 ? 22 : 0) - 14 - (TCText.Text.Length > 5 ? 58 : 40) - 16;
             TCName.Text = name ?? "";
             TCName.FlowDirection = IsRtl(TCName.Text) ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
             TCName.MaxWidth = Math.Max(0, room);

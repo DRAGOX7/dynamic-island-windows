@@ -21,7 +21,7 @@ namespace DynamicIsland
         DateTime _downloadedUntil;
         DateTime _workingSince = DateTime.Now;
 
-        double BubbleGap => Floating ? 7 : 14;
+        double BubbleGap => Thin(_mode) ? 5 : Floating ? 7 : 14;
 
         void InitBubble()
         {
@@ -41,7 +41,18 @@ namespace DynamicIsland
         /// <summary>A circle beside the pill, or a smaller notch beside the notch.</summary>
         void StyleBubble()
         {
-            double h = SizeFor(Mode.Timer).h;
+            bool dot = Thin(_mode);
+            BubbleInside.Visibility = dot ? Visibility.Collapsed : Visibility.Visible;
+            Bubble.BorderThickness = new Thickness(dot ? 1 : 0);
+            if (dot)
+            {
+                Bubble.Width = Bubble.Height = LineHeight;
+                Bubble.CornerRadius = new CornerRadius(LineHeight / 2);
+                PlaceBubble();
+                return;
+            }
+            Bubble.Background = Brushes.Black;
+            double h = FullSize(Mode.Timer).h;
             Bubble.Height = h;
             Bubble.Width = Floating ? h : h + 4;
             Bubble.CornerRadius = Floating ? new CornerRadius(h / 2) : new CornerRadius(0, 0, h / 2 - 1, h / 2 - 1);
@@ -51,7 +62,7 @@ namespace DynamicIsland
         void PlaceBubble()
         {
             BubbleShift.X = WinW / 2 + Math.Max(0, _w.Value) / 2 + BubbleGap;
-            BubbleShift.Y = IslandTop;
+            BubbleShift.Y = _top.Value;
         }
 
         string BubbleWanted()
@@ -93,8 +104,18 @@ namespace DynamicIsland
             Bubble.BeginAnimation(OpacityProperty, fade);
         }
 
+        /// <summary>Beside the thin line the bubble is only a dot in the colour of what it stands for.</summary>
+        Brush DotColour() => _bubble switch
+        {
+            "camera" or "downloaded" => Res("Green"),
+            "messages" or "download" => Res("Accent"),
+            "music" => _accent,
+            _ => Res("Orange"),
+        };
+
         void DrawBubble()
         {
+            if (Thin(_mode)) Bubble.Background = DotColour();
             void Icon(string glyph, string colour, string tip)
             {
                 BubbleIcon.Text = glyph;
@@ -128,6 +149,7 @@ namespace DynamicIsland
         {
             if (_tickCount % 5 != 0) return;
             if (_bubble == "timer") DrawBubble();
+            if (Thin(_mode)) DrawLine();
             if (_tickCount % 10 == 0) CheckPrivacy();
             UpdateIdleText();
             TickMeetings();
