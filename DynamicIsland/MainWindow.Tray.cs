@@ -95,7 +95,11 @@ namespace DynamicIsland
                 _dragInside = false;
                 DropZone.Stroke = DropIdle;
                 if (_dragOut) return;
-                if (e.Data.GetData(DataFormats.FileDrop) is string[] files) AddFiles(files);
+                if (e.Data.GetData(DataFormats.FileDrop) is string[] files)
+                {
+                    if (_phoneOnly != null) _phoneOnly.AddRange(files); // the phone is looking at one file: show it these too
+                    AddFiles(files);
+                }
                 else if (e.Data.GetDataPresent(DataFormats.UnicodeText)) AddClip(new ClipItem { Text = (string)e.Data.GetData(DataFormats.UnicodeText) });
                 e.Handled = true;
                 _openedByShortcut = false;
@@ -137,7 +141,8 @@ namespace DynamicIsland
             int n = _settings.Shelf.Count;
             FilesEmpty.Visibility = n == 0 ? Visibility.Visible : Visibility.Collapsed;
             FilesCount.Text = n == 0 ? "" : $"  {n}";
-            BtnClearFiles.Visibility = n == 0 ? Visibility.Hidden : Visibility.Visible;
+            BtnClearFiles.Visibility = n == 0 ? Visibility.Collapsed : Visibility.Visible;
+            ShowPhone();
         }
 
         FrameworkElement MakeFileTile(string path)

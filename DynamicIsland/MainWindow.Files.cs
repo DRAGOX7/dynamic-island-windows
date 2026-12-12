@@ -22,6 +22,7 @@ namespace DynamicIsland
         void InitFileActions()
         {
             BtnFileBack.Click += (_, _) => CloseFileActions();
+            InitPhone();
         }
 
         Button Pill(string text, Action click, string tip = null)
@@ -38,6 +39,7 @@ namespace DynamicIsland
             FileVerbs.Children.Clear();
             FileVerbs.Children.Add(Pill("Open", () => OpenAndClose(path)));
             FileVerbs.Children.Add(Pill("Share", () => ShareFiles(new[] { path }), "Send it with Windows Share"));
+            if (!Directory.Exists(path)) FileVerbs.Children.Add(Pill("To phone", () => { CloseFileActions(); OpenPhone(path); }, "Scan a code with your phone to get it"));
             FileVerbs.Children.Add(Pill("Show in folder", () => { QuickControls.Launch("explorer.exe", $"/select,\"{path}\""); Collapse(); }));
             var targets = Directory.Exists(path) ? Array.Empty<string>() : FileConverter.TargetsFor(path);
             ConvertRow.Visibility = targets.Length > 0 ? Visibility.Visible : Visibility.Collapsed;

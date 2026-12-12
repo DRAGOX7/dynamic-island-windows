@@ -228,6 +228,7 @@ namespace DynamicIsland
 
         public void Shutdown()
         {
+            _phone?.Dispose();
             _shuttingDown = true;
             _tick.Stop();
             _ghostPoll?.Stop();

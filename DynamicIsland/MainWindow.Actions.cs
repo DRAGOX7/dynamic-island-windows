@@ -46,6 +46,7 @@ namespace DynamicIsland
             Add("Tools", "shot", "Screenshot", "", TakeScreenshot);
             Add("Tools", "translateclip", "Translate what you copied", "", TranslateClipboard);
             Add("Tools", "todo", "Write a to-do", "", () => OpenTab(TabNotes, closeIfOpen: false));
+            Add("Tools", "phone", "Send files to or from your phone", "\uE8EA", () => OpenPhone());
             Add("Tools", "prompter", "Teleprompter", "", TogglePrompter);
             Add("Tools", "mirror", "Large mirror", "", OpenMirror);
             Add("Tools", "awake", "Keep the PC awake", "", ToggleAwake);

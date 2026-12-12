@@ -711,6 +711,7 @@ namespace DynamicIsland
                 Row("Weather", _settings.WeatherCity != null ? "Your city's position, to Open-Meteo" : "Your position to about 1 km, to Open-Meteo", State(_settings.Weather)),
                 Row("Prayer times", "Worked out on this PC. A city you type is looked up with Open-Meteo", State(PrayersOn)),
                 Row("Translate", "Only what you translate, to MyMemory", State(null)),
+                Row("Files for your phone", "Only to the phone that scanned the code, over your Wi-Fi, encrypted", State(null)),
                 Row("Calendar", "Nothing is sent. It downloads your calendar link", State(_calendar.Connected)));
             Card("What stays here",
                 Row("Notes, to-dos, shelf and clipboard", "The clipboard is forgotten when the island quits", null),

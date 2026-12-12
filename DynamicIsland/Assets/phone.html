@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="dark">
+<title>Files from your PC</title>
+<style nonce="%NONCE%">
+  * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
+  body { background: #000; color: #fff; font: 17px/1.35 -apple-system, "Segoe UI Variable", "Segoe UI", Roboto, system-ui, sans-serif;
+    padding: max(14px, env(safe-area-inset-top)) 18px calc(130px + env(safe-area-inset-bottom)); max-width: 560px; margin-inline: auto; }
+  #pill { width: fit-content; margin: 0 auto 26px; background: #1c1c1e; border-radius: 22px; padding: 9px 18px; font-size: 14px; font-weight: 600; display: flex; gap: 9px; align-items: center; }
+  #dot { width: 9px; height: 9px; border-radius: 50%; background: #8e8e93; flex: none; }
+  .on #dot { background: #30d158; } .off #dot { background: #ff9f0a; }
+  h1 { font-size: 28px; line-height: 1.15; letter-spacing: -.015em; margin-bottom: 14px; }
+  h2 { font-size: 20px; letter-spacing: -.01em; margin: 34px 0 12px; }
+  p { color: #aeaeb2; font-size: 15px; }
+  ul { list-style: none; padding: 0; }
+  li { background: #1c1c1e; border-radius: 18px; padding: 13px 13px 13px 16px; margin-bottom: 8px; display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: center; position: relative; overflow: hidden; }
+  .name { font-weight: 600; font-size: 16px; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; word-break: break-word; }
+  .note { grid-column: 1; color: #aeaeb2; font-size: 14px; font-variant-numeric: tabular-nums; }
+  .bad { color: #ff9f0a; }
+  li button { grid-column: 2; grid-row: 1 / span 2; }
+  button, .choose { font: inherit; font-weight: 600; border: 0; border-radius: 22px; min-height: 44px; padding: 0 18px; color: #fff; background: #3a3a3c; cursor: pointer; }
+  button:active, .choose:active { opacity: .7; }
+  button:disabled { opacity: .45; }
+  button:focus-visible, input:focus-visible + .choose { outline: 3px solid #0a84ff; outline-offset: 2px; }
+  .bar { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: #0a84ff; transform-origin: left; transform: scaleX(0); }
+  footer { position: fixed; inset: auto 0 0; padding: 30px 18px calc(18px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, #000 34%); }
+  .choose { display: flex; align-items: center; justify-content: center; min-height: 54px; border-radius: 27px; background: #fff; color: #000; max-width: 524px; margin-inline: auto; }
+  input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div id="pill" role="status"><span id="dot"></span><span id="state">Connecting…</span></div>
+<main id="main" hidden>
+  <h1>From your PC</h1>
+  <p id="none">Nothing here yet. Drop files on the island and they show up.</p>
+  <ul id="files"></ul>
+  <div id="upBox" hidden><h2>To your PC</h2><ul id="ups"></ul></div>
+</main>
+<footer id="foot" hidden><input type="file" id="pick" multiple><label class="choose" for="pick">Send photos or files to your PC</label></footer>
+<script nonce="%NONCE%">
+'use strict';
+/* crypto: the page has no https, so the browser won't lend its own. ChaCha20-Poly1305, RFC 8439. */
+const le = (b, i) => b[i] | b[i + 1] << 8 | b[i + 2] << 16 | b[i + 3] << 24;
+const xs = new Int32Array(16);
+function quarter(x, a, b, c, d) {
+  let t;
+  x[a] += x[b]; t = x[d] ^ x[a]; x[d] = t << 16 | t >>> 16;
+  x[c] += x[d]; t = x[b] ^ x[c]; x[b] = t << 12 | t >>> 20;
+  x[a] += x[b]; t = x[d] ^ x[a]; x[d] = t << 8 | t >>> 24;
+  x[c] += x[d]; t = x[b] ^ x[c]; x[b] = t << 7 | t >>> 25;
+}
+/** Adds the key stream to data, in place. */
+function chacha(key, nonce, counter, data) {
+  const s = new Int32Array(16), k = new Uint8Array(64);
+  s.set([0x61707865, 0x3320646e, 0x79622d32, 0x6b206574]);
+  for (let i = 0; i < 8; i++) s[4 + i] = le(key, i * 4);
+  for (let i = 0; i < 3; i++) s[13 + i] = le(nonce, i * 4);
+  for (let off = 0; off < data.length; off += 64) {
+    s[12] = counter++; xs.set(s);
+    for (let i = 0; i < 10; i++) {
+      quarter(xs, 0, 4, 8, 12); quarter(xs, 1, 5, 9, 13); quarter(xs, 2, 6, 10, 14); quarter(xs, 3, 7, 11, 15);
+      quarter(xs, 0, 5, 10, 15); quarter(xs, 1, 6, 11, 12); quarter(xs, 2, 7, 8, 13); quarter(xs, 3, 4, 9, 14);
+    }
+    for (let i = 0; i < 16; i++) { const v = xs[i] + s[i]; k[i * 4] = v; k[i * 4 + 1] = v >>> 8; k[i * 4 + 2] = v >>> 16; k[i * 4 + 3] = v >>> 24; }
+    const n = Math.min(64, data.length - off);
+    for (let i = 0; i < n; i++) data[off + i] ^= k[i];
+  }
+  return data;
+}
+/** 128 bits as ten numbers of 13 bits. */
+function limbs(b, i, to, top) {
+  const t = n => b[i + n * 2] | b[i + n * 2 + 1] << 8;
+  const a = t(0), c = t(1), d = t(2), e = t(3), f = t(4), g = t(5), h = t(6), j = t(7);
+  to[0] += a & 8191; to[1] += (a >>> 13 | c << 3) & 8191; to[2] += (c >>> 10 | d << 6) & 8191; to[3] += (d >>> 7 | e << 9) & 8191; to[4] += (e >>> 4 | f << 12) & 8191;
+  to[5] += f >>> 1 & 8191; to[6] += (f >>> 14 | g << 2) & 8191; to[7] += (g >>> 11 | h << 5) & 8191; to[8] += (h >>> 8 | j << 8) & 8191; to[9] += j >>> 5 | top;
+}
+function poly(key, parts) {
+  const rb = key.slice(0, 16);
+  for (const i of [3, 7, 11, 15]) rb[i] &= 15;
+  for (const i of [4, 8, 12]) rb[i] &= 252;
+  const r = new Array(10).fill(0), h = new Array(10).fill(0), last = new Uint8Array(16);
+  limbs(rb, 0, r, 0);
+  const r5 = r.map(v => v * 5), m = new Array(10).fill(0);
+  function block(b, i) {
+    limbs(b, i, h, 2048);
+    let carry = 0;
+    for (let a = 0; a < 10; a++) {
+      let d = carry;
+      for (let j = 0; j <= a; j++) d += h[j] * r[a - j];
+      for (let j = a + 1; j < 10; j++) d += h[j] * r5[a + 10 - j];
+      carry = Math.floor(d / 8192); m[a] = d - carry * 8192;
+    }
+    let d = m[0] + carry * 5; carry = Math.floor(d / 8192); h[0] = d - carry * 8192; h[1] = m[1] + carry;
+    for (let a = 2; a < 10; a++) h[a] = m[a];
+  }
+  for (const p of parts) {
+    let i = 0;
+    for (; i + 16 <= p.length; i += 16) block(p, i);
+    if (i < p.length) { last.fill(0); last.set(p.subarray(i)); block(last, 0); }
+  }
+  for (let round = 0; round < 2; round++) { let c = 0; for (let a = 0; a < 10; a++) { h[a] += c; c = h[a] >>> 13; h[a] &= 8191; } h[0] += c * 5; }
+  const g = h.slice(); let c = 5;
+  for (let a = 0; a < 10; a++) { g[a] += c; c = g[a] >>> 13; g[a] &= 8191; }
+  const v = c ? g : h, out = new Uint8Array(16);
+  let acc = 0, bits = 0, at = 0, add = 0;
+  for (let a = 0; a < 10; a++) for (acc += v[a] * 2 ** bits, bits += 13; bits >= 8 && at < 16; bits -= 8) { add += (acc & 255) + key[16 + at]; out[at++] = add; add >>>= 8; acc = Math.floor(acc / 256); }
+  return out;
+}
+function tagOf(key, nonce, ct, aad) {
+  const n = new Uint8Array(16), a = new Uint8Array([aad]);
+  n[0] = 1; for (let i = 0, v = ct.length; i < 6; i++) { n[8 + i] = v % 256; v = Math.floor(v / 256); }
+  return poly(chacha(key, nonce, 0, new Uint8Array(32)), [a, ct, n]);
+}
+function seal(key, nonce, plain, aad) {
+  const out = new Uint8Array(plain.length + 16), ct = out.subarray(0, plain.length);
+  ct.set(plain); chacha(key, nonce, 1, ct); out.set(tagOf(key, nonce, ct, aad), plain.length);
+  return out;
+}
+/** Null when it was changed on the way or the key is wrong. Decrypts in place. */
+function open(key, nonce, box, aad) {
+  if (box.length < 16) return null;
+  const ct = box.subarray(0, box.length - 16), tag = tagOf(key, nonce, ct, aad);
+  let bad = 0; for (let i = 0; i < 16; i++) bad |= tag[i] ^ box[ct.length + i];
+  return bad ? null : chacha(key, nonce, 1, ct);
+}
+function nonceOf(stream, piece) { const n = new Uint8Array(12), v = new DataView(n.buffer); v.setUint32(0, stream, true); v.setUint32(4, piece, true); return n; }
+function keysFrom(text) {
+  const raw = atob(text.replace(/-/g, '+').replace(/_/g, '/')), k = new Uint8Array(32);
+  if (raw.length !== 16) throw new Error('key');
+  for (let i = 0; i < 16; i++) k[i] = k[16 + i] = raw.charCodeAt(i);
+  const all = chacha(k, new Uint8Array(12), 1, new Uint8Array(96));
+  return { message: all.slice(0, 32), down: all.slice(32, 64), up: all.slice(64) };
+}
+/* end of crypto */
+
+const PIECE = 262144, $ = id => document.getElementById(id), base = location.pathname;
+let keys, device, over = false;
+
+function say(text, on) { $('state').textContent = text; $('pill').className = on === undefined ? '' : on ? 'on' : 'off'; }
+function end(text) { over = true; say(text, false); $('foot').hidden = true; for (const b of document.querySelectorAll('li button')) b.disabled = true; }
+
+async function ask(o) {
+  const nonce = crypto.getRandomValues(new Uint8Array(12)), box = seal(keys.message, nonce, new TextEncoder().encode(JSON.stringify({ ...o, d: device })), 1);
+  const body = new Uint8Array(12 + box.length); body.set(nonce); body.set(box, 12);
+  const r = await fetch(base + '/m', { method: 'POST', body });
+  if (!r.ok) throw new Error('refused');
+  const b = new Uint8Array(await r.arrayBuffer()), plain = open(keys.message, b.subarray(0, 12), b.subarray(12), 2);
+  if (!plain) throw new Error('changed');
+  return JSON.parse(new TextDecoder().decode(plain));
+}
+
+function sizeText(n) { for (const u of ['bytes', 'KB', 'MB', 'GB']) { if (n < 1000 || u === 'GB') return (u === 'bytes' || n >= 100 ? Math.round(n) : n.toFixed(1)) + ' ' + u; n /= 1024; } }
+
+function row(list, name, size) {
+  const li = document.createElement('li'), a = document.createElement('div'), b = document.createElement('div'), bar = document.createElement('div');
+  a.className = 'name'; a.textContent = name; b.className = 'note'; b.textContent = sizeText(size); bar.className = 'bar';
+  li.append(a, b, bar); list.append(li);
+  return { li, note: (t, bad) => { b.textContent = t; b.classList.toggle('bad', !!bad); }, part: p => { bar.style.transform = `scaleX(${p})`; } };
+}
+
+/* from the PC */
+const shown = new Map();
+async function refresh() {
+  const { files, error } = await ask({ op: 'list' });
+  if (error) { end('This code has been used. Press New code on your PC'); return; }
+  $('none').hidden = files.length > 0;
+  for (const [i, r] of shown) if (!files.some(f => f.i === i) && !r.busy) { r.li.remove(); shown.delete(i); }
+  for (const f of files) if (!shown.has(f.i)) {
+    const r = row($('files'), f.name, f.size), b = document.createElement('button');
+    b.textContent = 'Save'; b.setAttribute('aria-label', 'Save ' + f.name); b.onclick = () => save(f, r, b); r.li.append(b); shown.set(f.i, r);
+  }
+}
+
+async function save(f, r, b) {
+  r.busy = true; b.disabled = true; r.note('Starting…');
+  try {
+    const { id, error } = await ask({ op: 'get', i: f.i });
+    if (error) throw new Error('It is no longer on the PC');
+    const res = await fetch(`${base}/d/${id}`);
+    if (!res.ok) throw new Error('The PC could not read it');
+    const total = +res.headers.get('content-length'), reader = res.body.getReader();
+    let parts = [], held = 0, blobs = [], box = new Uint8Array(PIECE + 16), have = 0, n = 0, got = 0, done = false;
+    const take = last => {
+      const plain = open(keys.down, nonceOf(id, n++), box.subarray(0, have), last ? 1 : 0);
+      if (!plain) throw new Error('It was damaged on the way. Try again');
+      parts.push(plain.slice()); held += plain.length; have = 0;
+      if (held > 16e6) { blobs.push(new Blob(parts)); parts = []; held = 0; } // lets the browser move it out of memory
+    };
+    for (;;) {
+      const { done: over, value } = await reader.read();
+      if (over) break;
+      for (let at = 0; at < value.length;) {
+        if (have === box.length) take(false);
+        const k = Math.min(box.length - have, value.length - at);
+        box.set(value.subarray(at, at + k), have); have += k; at += k;
+      }
+      got += value.length; r.part(got / total); r.note(`${Math.floor(got / total * 100)}% of ${sizeText(f.size)}`);
+    }
+    if (got !== total) throw new Error('It stopped half way. Try again');
+    take(true); done = true;
+    const url = URL.createObjectURL(new Blob([...blobs, ...parts])), a = document.createElement('a');
+    a.href = url; a.download = f.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+    r.note('Saved to your downloads'); b.textContent = 'Again';
+  } catch (e) { r.note(over ? 'The link was closed' : e instanceof TypeError ? 'The connection dropped. Try again' : e.message, true); }
+  r.part(0); r.busy = false; b.disabled = over;
+}
+
+/* to the PC */
+let line = Promise.resolve();
+$('pick').onchange = e => {
+  for (const f of e.target.files) { $('upBox').hidden = false; const r = row($('ups'), f.name, f.size); r.note('Waiting'); line = line.then(() => send(f, r)); }
+  e.target.value = '';
+};
+const wait = ms => new Promise(r => setTimeout(r, ms));
+async function send(f, r) {
+  let id;
+  try {
+    const a = await ask({ op: 'up', name: f.name, size: f.size });
+    if (a.error) throw new Error(a.error === 'full' ? 'Not enough space on the PC' : 'The PC could not save it');
+    id = a.id;
+    const pieces = Math.max(1, Math.ceil(f.size / PIECE));
+    for (let n = 0; n < pieces; n++) {
+      const plain = new Uint8Array(await f.slice(n * PIECE, (n + 1) * PIECE).arrayBuffer()), body = seal(keys.up, nonceOf(id, n), plain, n === pieces - 1 ? 1 : 0);
+      for (let go = 1; ; go++) {
+        try { const res = await fetch(`${base}/u/${id}/${n}`, { method: 'POST', body }); if (!res.ok) throw new Error('The PC could not save it'); break; }
+        catch (e) { if (!(e instanceof TypeError) || go === 4 || over) throw e; await wait(go * 700); }
+      }
+      r.part((n + 1) / pieces); r.note(`${Math.floor((n + 1) / pieces * 100)}% of ${sizeText(f.size)}`);
+    }
+    r.note('On your PC, in Downloads');
+  } catch (e) { r.note(over ? 'The link was closed' : e instanceof TypeError ? 'The connection dropped' : e.message, true); if (id) ask({ op: 'cancel', id }).catch(() => {}); }
+  r.part(0);
+}
+
+(async () => {
+  try { keys = keysFrom(location.hash.slice(1)); } catch { end('Scan the code on your PC again'); return; }
+  const slot = 'di' + base, ua = navigator.userAgent;
+  try { device = sessionStorage.getItem(slot); } catch { }
+  try {
+    if (!device) {
+      const a = await ask({ op: 'hi', name: /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) || /Macintosh/.test(ua) && navigator.maxTouchPoints > 1 ? 'iPad' : /Android/.test(ua) ? 'Android' : '' });
+      if (a.error) { end('This code has been used. Press New code on your PC'); return; }
+      device = a.d; try { sessionStorage.setItem(slot, device); } catch { }
+    }
+    await refresh();
+  } catch { end('Your PC did not answer. Scan the code again'); return; }
+  if (over) return;
+  $('main').hidden = $('foot').hidden = false; say('Connected to your PC', true);
+  let missed = 0;
+  while (!over) {
+    await wait(2500);
+    if (document.hidden) continue;
+    try { await refresh(); missed = 0; if (!over) say('Connected to your PC', true); }
+    catch { if (++missed > 1) say('Waiting for your PC…', false); if (missed > 5) end('The link was closed on your PC'); }
+  }
+})();
+</script>
+</body>
+</html>

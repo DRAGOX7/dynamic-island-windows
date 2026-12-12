@@ -155,6 +155,7 @@ namespace DynamicIsland
             TickMeetings();
             TickReminders();
             TickPrayers();
+            TickPhone();
             TickBreak();
             TickUsage();
             if (_expanded && _tabPanel == HomeTab) UpdateSourceButton();

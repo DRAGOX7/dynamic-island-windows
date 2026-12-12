@@ -26,4 +26,8 @@
     <PackageReference Include="System.Management" Version="10.0.0" />
   </ItemGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="Assets/phone.html" LogicalName="DynamicIsland.phone.html" />
+  </ItemGroup>
+
 </Project>

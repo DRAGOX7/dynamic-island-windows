@@ -14,6 +14,7 @@ NotchPeninsula, WindowslandOverlay).
 | Search | **Ctrl+Alt+F**, or the tray menu (see [Quick search](#quick-search)) |
 | Pick a tab | After **Ctrl+Alt+I**, press **Ctrl+Alt+1** to **9**, or **0** for the tenth. These keys are only taken while the island is open, so other apps keep them |
 | Share or convert a shelved file | Right-click it, or the … button on it |
+| Send files to or from your phone | The phone button on the shelf, then scan the code (see [Your phone](#files-to-and-from-your-phone)) |
 | Shelve a file | Drag it onto the island; drag it back out to use it, double-click to open |
 | Change the volume | Mouse wheel over the island (or brightness, or songs: your choice) |
 | Play or pause | Middle-click the island |
@@ -42,12 +43,15 @@ shortcut of their own.
 - Windows notifications: the app's icon, who it is from and what it says. Click to open the app (see below).
 - The current lyric (off by default, because it makes the island wider).
 - Claude Code asking for permission, with **Allow once** and **Deny** (off until you switch it on, see below).
+- Claude Code asking you to choose something, with its choices to click (also off until you switch it on). Codex can ask for
+  permission here too.
+- The next prayer, a while before it and when it begins (once you choose a city).
 - A meeting about to start, with a button that joins the call.
 - A to-do you asked to be reminded of, with **Done** and **In 10 min**.
 - A second bubble beside the island: a timer next to your music, a running agent, a download, or an orange or green sign
   while an app uses your microphone or camera, with the app's name. A download's ring says that it is running, not how far it
   is, because the unfinished file does not tell its full size. It closes into a tick when the file is there. Click it for the folder.
-- If you like, a clock, the battery or what's next (a meeting or a reminder) while nothing is going on.
+- If you like, a clock, the battery, the next prayer or what's next (a meeting or a reminder) while nothing is going on.
 - Coding agent at work: a spinning spark, the project, what it's doing and a timer. When it needs
   your permission or an answer, an orange dot and "Needs you". When a task of 4 s or longer
   finishes, a green check and the total time.
@@ -68,14 +72,14 @@ shortcut of their own.
    sound to other speakers or headphones.
 6. **Widgets**: weather with the next five days (Open-Meteo, for where you are to about 1 km, or a city you type),
    processor, memory and network use, and a camera mirror that can fill the whole island. You can add your next
-   meetings, your Claude Code tokens for the week (counted from its logs on this PC) and the battery. The page widens to
+   meetings, your Claude Code tokens for the week (counted from its logs on this PC) the prayer times and the battery. The page widens to
    fit any four of them; with more, the edge fades and the mouse wheel or the arrows scroll.
 7. **Controls**: up to twelve tiles out of twenty, in your order. Wi-Fi, Bluetooth, microphone, dark mode, live
    captions, screenshot, keep awake, sound, switch output, mirror, teleprompter, translate what you copied, focus and more.
    **Copy text** reads text out of anything on screen, Arabic included. **Pick a colour** copies a colour as hex.
    Airplane mode, energy saver and night light open their settings page, because Windows does not let other apps switch
    them. Below them, your own shortcuts to apps, files, folders and links.
-8. **Coding agents**: every running Claude Code session with its project, the current step
+8. **Coding agents**: every running Claude Code or Codex session with its project, the current step
    ("Editing MainWindow.cs", "Running tests"), elapsed time, and the prompt you gave it. Sessions
    that need you sit at the top in orange.
 9. **Translate**: type or paste text and read it in another language. The source language is
@@ -86,7 +90,7 @@ shortcut of their own.
 10. **Notifications**: what is in Windows' own list, newest first. Click one to open its app. Point at one to copy its
    code, stop hearing from that app, or remove it.
 
-**Settings** (the gear) has ten pages:
+**Settings** (the gear) has eleven pages:
 
 | Page | What you can change |
 | --- | --- |
@@ -97,6 +101,7 @@ shortcut of their own.
 | Tabs, Widgets, Controls | What to show, dragged into your order |
 | Keys and mouse | Wheel, middle and right click, and your own shortcuts |
 | Calendar | Your private calendar link, and how early to be told about a meeting |
+| Prayer times | Your city, how they are calculated, when to be told, and minutes to match your mosque |
 | About | What leaves the PC and what stays |
 
 ### Several timers
@@ -173,6 +178,26 @@ The shortcut and the switches for files, copied things and the web are in Settin
 - Nothing a notification says is saved. Only the names of the apps are, for their switches in Settings.
 - Windows doesn't tell apps like this one when a notification comes in, so the island watches for a change to the file
   Windows keeps them in and then asks Windows for the list. It never opens that file.
+
+### Files to and from your phone
+
+Press the phone button on the shelf and scan the code with your phone's camera. A page opens on the phone: save what is on
+the shelf, or choose photos and files to send. They land in Downloads and on the shelf. Nothing has to be installed on the
+phone, and both must be on the same Wi-Fi. One file alone: right-click it, **To phone**.
+
+- **The first time, Windows asks whether the island may be reached from the network. Choose Allow.** It asks for an
+  administrator. After Cancel, Windows blocks it without a word; the island then says so and opens the right settings page.
+- The island listens only while the link is open. **Done** ends it at once. It also ends by itself after five minutes without
+  a phone, ten quiet minutes, or two hours.
+- Only the first phone that scans the code is served. For another one, or another browser, press **New code**.
+- Files go straight over your Wi-Fi, not through a server. A page inside a home network can't have the usual https lock, so
+  the island encrypts by itself (ChaCha20-Poly1305). The key is in the code, after the #, a part that browsers never send.
+  Someone who listens in on the Wi-Fi sees neither names nor contents. Someone who can also change traffic on your Wi-Fi
+  could replace the page itself, so don't use it on a network you don't trust.
+- A file that arrives is marked as downloaded, so Windows warns before it runs a program. Names can't point outside
+  Downloads, and hidden characters are taken out of them.
+- The phone's browser holds a file in memory until it is complete, so very large videos may not work. Folders aren't sent.
+- It needs Windows 11.
 
 ### Prayer times
 
