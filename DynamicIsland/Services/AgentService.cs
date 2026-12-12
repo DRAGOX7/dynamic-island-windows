@@ -6,6 +6,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Threading;
@@ -43,6 +44,40 @@ namespace DynamicIsland.Services
         public void Release() => _answer.TrySetResult(null);
     }
 
+    /// <summary>Claude Code asks you to choose between a few answers, and is holding the line for them.</summary>
+    public sealed class AgentQuestion
+    {
+        public sealed record Item(string Text, bool Many, List<(string Label, string Detail)> Options);
+        public AgentSession Session;
+        public List<Item> Items = new();
+        readonly TaskCompletionSource<Dictionary<string, string>> _reply = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        internal Task<Dictionary<string, string>> Reply => _reply.Task;
+        internal DateTime LetGoAt;
+        public void Answer(Dictionary<string, string> answers) => _reply.TrySetResult(new(answers));
+        /// <summary>No answer from here: Claude Code asks in its own window, as if the island was not there.</summary>
+        public void Release() => _reply.TrySetResult(null);
+        /// <summary>You are busy with it, so don't let go yet.</summary>
+        public void StillReading() { var t = DateTime.Now + AgentService.PermissionPatience; if (t > LetGoAt) LetGoAt = t; }
+
+        /// <summary>Null when it has a shape the island doesn't know.</summary>
+        public static AgentQuestion Read(JsonElement input)
+        {
+            var q = new AgentQuestion();
+            if (input.ValueKind != JsonValueKind.Object || !input.TryGetProperty("questions", out var list) || list.ValueKind != JsonValueKind.Array) return null;
+            static string Text(JsonElement from, string name) => from.ValueKind == JsonValueKind.Object && from.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : "";
+            foreach (var e in list.EnumerateArray())
+            {
+                string text = Text(e, "question");
+                if (text.Length == 0 || !e.TryGetProperty("options", out var options) || options.ValueKind != JsonValueKind.Array) return null;
+                var all = options.EnumerateArray().Select(o => (Text(o, "label"), Text(o, "description"))).Where(o => o.Item1.Length > 0).ToList();
+                // Answers go by the question's text, so two alike can't be told apart.
+                if (all.Count == 0 || q.Items.Any(i => i.Text == text)) return null;
+                q.Items.Add(new Item(text, e.TryGetProperty("multiSelect", out var m) && m.ValueKind == JsonValueKind.True, all));
+            }
+            return q.Items.Count is > 0 and <= 8 ? q : null;
+        }
+    }
+
     /// <summary>
     /// Receives coding-agent lifecycle events on http://127.0.0.1:47823/agent/{name}.
     /// Claude Code posts its hook JSON there (type "http" hooks). Any other tool can post
@@ -68,9 +103,15 @@ namespace DynamicIsland.Services
         public event Action<AgentSession> NeedsYou;
         /// <summary>Raised with a new permission request; PermissionGone when it no longer needs an answer.</summary>
         public event Action<PermissionPrompt> PermissionAsked, PermissionGone;
+        /// <summary>Raised with a new question; QuestionGone when it no longer needs an answer.</summary>
+        public event Action<AgentQuestion> QuestionAsked, QuestionGone;
+        /// <summary>Claude Code posts its questions here, apart from its permission requests, so that each can be switched alone.</summary>
+        public const string QuestionPath = "/questions";
 
         /// <summary>After this long without a click the island lets go and Claude Code asks by itself.</summary>
         public static TimeSpan PermissionPatience = TimeSpan.FromSeconds(50);
+        /// <summary>A question stays longer while you are busy with it, but never longer than this.</summary>
+        public static TimeSpan LongestQuestion = TimeSpan.FromSeconds(170);
 
         public AgentService(Dispatcher ui) { _ui = ui; }
 
@@ -131,7 +172,11 @@ namespace DynamicIsland.Services
             }
         }
 
-        static string AgentName(string path) => path.Length > 7 ? Uri.UnescapeDataString(path[7..].Trim('/')) : "agent";
+        static string AgentName(string path)
+        {
+            if (path.EndsWith(QuestionPath, StringComparison.OrdinalIgnoreCase)) path = path[..^QuestionPath.Length];
+            return path.Length > 7 ? Uri.UnescapeDataString(path[7..].Trim('/')) : "agent";
+        }
 
         /// <summary>Handles the request if it is a permission question. Returns false for every other event.</summary>
         async Task<bool> AskPermission(string path, byte[] body, NetworkStream stream)
@@ -140,6 +185,7 @@ namespace DynamicIsland.Services
             using var doc = JsonDocument.Parse(body);
             if (Str(doc.RootElement, "hook_event_name") != "PermissionRequest") return false;
             var root = doc.RootElement.Clone();
+            if (path.EndsWith(QuestionPath, StringComparison.OrdinalIgnoreCase)) { await AskQuestion(path, root, stream); return true; }
 
             PermissionPrompt p = null;
             await _ui.InvokeAsync(() =>
@@ -176,8 +222,70 @@ namespace DynamicIsland.Services
                 "deny" => "{\"hookSpecificOutput\":{\"hookEventName\":\"PermissionRequest\",\"decision\":{\"behavior\":\"deny\",\"message\":\"The user denied this from the Dynamic Island.\"}}}",
                 _ => "",
             };
-            await stream.WriteAsync(Encoding.ASCII.GetBytes($"HTTP/1.1 200 OK\r\n{(json == "" ? "" : "Content-Type: application/json\r\n")}Content-Length: {json.Length}\r\nConnection: close\r\n\r\n{json}"));
+            await Send(stream, json);
             return true;
+        }
+
+        static async Task Send(NetworkStream stream, string json)
+        {
+            var body = Encoding.UTF8.GetBytes(json);
+            var head = Encoding.ASCII.GetBytes($"HTTP/1.1 200 OK\r\n{(json == "" ? "" : "Content-Type: application/json\r\n")}Content-Length: {body.Length}\r\nConnection: close\r\n\r\n");
+            await stream.WriteAsync(head.Concat(body).ToArray());
+        }
+
+        async Task AskQuestion(string path, JsonElement root, NetworkStream stream)
+        {
+            var input = root.TryGetProperty("tool_input", out var ti) ? ti : default;
+            AgentQuestion q = null;
+            await _ui.InvokeAsync(() =>
+            {
+                if (Str(root, "tool_name") != "AskUserQuestion" || QuestionAsked == null) return;
+                Apply(AgentName(path), root);
+                if (!_sessions.TryGetValue(Str(root, "session_id") ?? "", out var s) || AgentQuestion.Read(input) is not { } read) return;
+                q = read;
+                q.Session = s;
+                s.Activity = OneLine(q.Items[0].Text, 90);
+                q.LetGoAt = DateTime.Now + PermissionPatience;
+                QuestionAsked(q);
+            });
+            if (q == null) { await Send(stream, ""); return; }
+
+            Dictionary<string, string> answers = null;
+            var hungUp = HungUp(stream); // answered in Claude's own window first
+            var limit = DateTime.Now + LongestQuestion;
+            while (true)
+            {
+                var left = (q.LetGoAt < limit ? q.LetGoAt : limit) - DateTime.Now;
+                if (left <= TimeSpan.Zero) break;
+                var first = await Task.WhenAny(q.Reply, hungUp, Task.Delay(left));
+                if (first == q.Reply) { answers = q.Reply.Result; break; }
+                if (first == hungUp) break;
+            }
+            q.Release(); // too late to answer from here on
+            _ = _ui.BeginInvoke(() =>
+            {
+                if (answers != null && q.Session.State == AgentState.Waiting) { q.Session.State = AgentState.Working; q.Session.Activity = "Got your answer. Carrying on…"; }
+                QuestionGone?.Invoke(q);
+                Changed?.Invoke();
+            });
+            await Send(stream, answers == null ? "" : AnswerJson(input, answers));
+        }
+
+        /// <summary>Claude Code wants everything it sent back, with the answers added.</summary>
+        static string AnswerJson(JsonElement input, Dictionary<string, string> answers)
+        {
+            var all = JsonNode.Parse(input.GetRawText()).AsObject();
+            var given = new JsonObject();
+            foreach (var (question, answer) in answers) given[question] = answer;
+            all["answers"] = given;
+            return new JsonObject
+            {
+                ["hookSpecificOutput"] = new JsonObject
+                {
+                    ["hookEventName"] = "PermissionRequest",
+                    ["decision"] = new JsonObject { ["behavior"] = "allow", ["updatedInput"] = all },
+                },
+            }.ToJsonString();
         }
 
         static async Task HungUp(NetworkStream s)
@@ -194,6 +302,7 @@ namespace DynamicIsland.Services
             string file = Str(input, "file_path") ?? Str(input, "notebook_path") ?? "";
             (p.Action, p.Detail) = tool switch
             {
+                "apply_patch" => ("edit files", Str(input, "command") ?? p.RawInput),
                 "Bash" or "PowerShell" => ("run a command", Str(input, "command") ?? p.RawInput),
                 "Write" => ("write a file", file + "\n\n" + Str(input, "content")),
                 "Edit" => ("edit a file", $"{file}\n\nReplace:\n{Str(input, "old_string")}\n\nWith:\n{Str(input, "new_string")}"),
@@ -213,7 +322,7 @@ namespace DynamicIsland.Services
         /// Spells out characters you could not see, such as the ones that reverse text, so that what you read
         /// is what would run.
         /// </summary>
-        static string Reveal(string s)
+        internal static string Reveal(string s)
         {
             var sb = new StringBuilder(s.Length);
             foreach (var r in s.Replace("\r\n", "\n").EnumerateRunes())
@@ -316,7 +425,7 @@ namespace DynamicIsland.Services
                     break;
                 case "PermissionRequest":
                     s.State = AgentState.Waiting;
-                    s.Activity = "Wants to use " + (Str(e, "tool_name") ?? "a tool");
+                    s.Activity = Str(e, "tool_name") == "AskUserQuestion" ? "Has a question for you" : "Wants to use " + (Str(e, "tool_name") ?? "a tool");
                     break;
                 case "PostToolUse":
                     if (s.State == AgentState.Waiting) { s.State = AgentState.Working; s.Activity = "Thinking…"; } // permission was granted
@@ -399,6 +508,8 @@ namespace DynamicIsland.Services
             string File(string key) => Path.GetFileName(Str(input, key) ?? "") is { Length: > 0 } f ? f : "a file";
             switch (tool)
             {
+                case "AskUserQuestion": return "Asking you something";
+                case "apply_patch": return "Editing files";
                 case "Edit": case "MultiEdit": case "Write": case "NotebookEdit": return "Editing " + File(tool == "NotebookEdit" ? "notebook_path" : "file_path");
                 case "Read": return "Reading " + File("file_path");
                 case "Bash": case "PowerShell":

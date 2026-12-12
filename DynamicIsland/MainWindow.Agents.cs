@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Windows.Threading;
 using System.Windows;
 using System.Windows.Controls;
@@ -27,7 +28,11 @@ namespace DynamicIsland
                 ShowTransient(Mode.AgentDone, 4.5);
             };
             _agents.Start();
-            BtnConnectClaude.Click += (_, _) => ToggleClaudeConnection();
+            BtnConnectClaude.Click += (_, _) => { _agentsSetup = true; ToggleClaudeConnection(); };
+            BtnAgentsSetup.Click += (_, _) => { _agentsSetup = !_agentsSetup; UpdateConnectUi(null); };
+            BtnQuestions.Click += (_, _) => UpdateConnectUi(ClaudeHooks.SetQuestions(!ClaudeHooks.QuestionsInstalled()));
+            BtnConnectCodex.Click += (_, _) => { _agentsSetup = true; UpdateConnectUi(CodexHooks.IsInstalled() ? CodexHooks.Uninstall() : CodexHooks.Install()); };
+            BtnCodexApprovals.Click += (_, _) => UpdateConnectUi(CodexHooks.Install(!CodexHooks.ApprovalsInstalled()));
             UpdateConnectUi(null);
         }
 
@@ -206,7 +211,7 @@ namespace DynamicIsland
 
             if (HasAsk(s))
             {
-                var review = new Button { Style = (Style)FindResource("PillButton"), Height = 24, FontSize = 11.5, Background = (Brush)FindResource("Orange"), Foreground = Brushes.Black, Content = "Review", VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(10, 0, 0, 0), ToolTip = "See what it wants to do, then allow or deny it" };
+                var review = new Button { Style = (Style)FindResource("PillButton"), Height = 24, FontSize = 11.5, Background = (Brush)FindResource("Orange"), Foreground = Brushes.Black, Content = _questions.Any(q => q.Session == s) ? "Answer" : "Review", VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(10, 0, 0, 0), ToolTip = "Shows what it asks" };
                 review.Click += (_, _) => Collapse(); // the closed island shows the question
                 time.Visibility = Visibility.Collapsed;
                 Grid.SetColumn(review, 2); grid.Children.Add(review);
@@ -227,20 +232,43 @@ namespace DynamicIsland
             UpdateConnectUi(err);
         }
 
+        bool _agentsSetup;
+
         void UpdateConnectUi(string error)
         {
-            bool on = ClaudeHooks.IsInstalled();
-            BtnConnectClaude.Content = on ? "Disconnect Claude Code" : "Connect Claude Code";
-            bool ask = on && ClaudeHooks.ApprovalsInstalled();
-            BtnApprovals.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
-            BtnApprovals.Content = ask ? "Allow / Deny here: On" : "Allow / Deny here: Off";
-            BtnApprovals.Foreground = (Brush)FindResource(ask ? "Green" : "Secondary");
-            BtnConnectClaude.Foreground = on ? (Brush)FindResource("Secondary") : (Brush)FindResource("Orange");
-            if (error != null) AgentsHint.Text = "Couldn't update Claude Code settings: " + error;
-            else if (!_agents.Listening) AgentsHint.Text = $"Port {AgentService.Port} is in use by another program, so agents can't report here.";
-            else if (on) AgentsHint.Text = "Connected. Start a new Claude Code session and it will show up here and on the island.";
-            else AgentsHint.Text = "Connect Claude Code to see what your agents are doing, when they finish, and when they need you. " +
-                                   $"Other tools can POST JSON to {AgentService.Endpoint("<name>")}.";
+            bool on = ClaudeHooks.IsInstalled(), codex = CodexHooks.IsInstalled();
+            // With nothing connected there is nothing to list, so the page starts with connecting.
+            bool first = !on && !codex && _agents.Sessions.Count == 0, setup = _agentsSetup || first;
+            AgentsSetup.Visibility = setup ? Visibility.Visible : Visibility.Collapsed;
+            AgentsShown.Visibility = setup ? Visibility.Collapsed : Visibility.Visible;
+            BtnAgentsSetup.Content = setup ? "Done" : "Connections";
+            BtnAgentsSetup.Visibility = first ? Visibility.Collapsed : Visibility.Visible;
+
+            void Connect(Button b, bool connected)
+            {
+                b.Content = connected ? "Disconnect" : "Connect";
+                b.Foreground = (Brush)FindResource(connected ? "Secondary" : "Orange");
+            }
+            void Switch(Button b, FrameworkElement row, bool usable, bool isOn)
+            {
+                row.IsEnabled = usable;
+                row.Opacity = usable ? 1 : 0.4;
+                b.Content = isOn ? "On" : "Off";
+                b.Foreground = (Brush)FindResource(isOn ? "Green" : "Secondary");
+            }
+            Connect(BtnConnectClaude, on);
+            ClaudeState.Text = on ? "Connected. New sessions show up here." : "See what it's doing and when it needs you.";
+            Switch(BtnApprovals, ApprovalsRow, on, on && ClaudeHooks.ApprovalsInstalled());
+            Switch(BtnQuestions, QuestionsRow, on, on && ClaudeHooks.QuestionsInstalled());
+            Connect(BtnConnectCodex, codex);
+            BtnConnectCodex.IsEnabled = codex || CodexHooks.Present;
+            CodexState.Text = codex ? "Now type /hooks in Codex and trust these." : CodexHooks.Present ? "See what it's doing and when it needs you." : "Codex isn't on this PC yet.";
+            Switch(BtnCodexApprovals, CodexApprovalsRow, codex, codex && CodexHooks.ApprovalsInstalled());
+
+            AgentsProblem.Text = error != null ? "Couldn't change the settings: " + error
+                : !_agents.Listening ? $"Port {AgentService.Port} is in use by another program, so agents can't report here." : "";
+            AgentsProblem.Visibility = AgentsProblem.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+            AgentsHint.Text = $"Start a new session in {(on && codex ? "Claude Code or Codex" : codex ? "Codex" : "Claude Code")} and it shows up here and on the island.";
         }
     }
 }

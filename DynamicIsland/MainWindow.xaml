@@ -200,6 +200,44 @@
                 </Grid>
             </Grid>
 
+            <!-- ============ Claude asks you to choose ============ -->
+            <Grid x:Name="QuestionPanel" Visibility="Collapsed" VerticalAlignment="Top" HorizontalAlignment="Center" Background="Transparent">
+                <Grid x:Name="QuestionBody" Margin="20,13,20,14">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <DockPanel>
+                        <TextBlock x:Name="QCount" DockPanel.Dock="Right" FontSize="11.5" Foreground="{StaticResource Secondary}" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                        <TextBlock Text="&#xE897;" FontFamily="{StaticResource Icons}" FontSize="14" Foreground="{StaticResource Orange}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        <TextBlock FontSize="12" Foreground="{StaticResource Secondary}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center">
+                            <Run x:Name="QTitle"/><Run x:Name="QProject" Foreground="{StaticResource Tertiary}"/>
+                        </TextBlock>
+                    </DockPanel>
+                    <ScrollViewer x:Name="QScroll" Grid.Row="1" Margin="0,7,0,4" VerticalScrollBarVisibility="Auto" Focusable="False">
+                        <StackPanel x:Name="QContent">
+                            <TextBlock x:Name="QText" FontSize="15" FontWeight="SemiBold" FontFamily="{StaticResource Display}" TextWrapping="Wrap" Margin="0,0,0,9"/>
+                            <StackPanel x:Name="QOptions"/>
+                        </StackPanel>
+                    </ScrollViewer>
+                    <StackPanel Grid.Row="2">
+                        <Border x:Name="QOwnBox" Style="{StaticResource FieldBorder}" CornerRadius="12" Padding="10,0,8,0" Height="32" Margin="0,0,0,9">
+                            <Grid>
+                                <TextBox x:Name="QOwn" Style="{StaticResource Field}" VerticalAlignment="Center" MaxLength="2000"/>
+                                <TextBlock x:Name="QOwnHint" IsHitTestVisible="False" FontSize="12.5" Foreground="{StaticResource Secondary}" VerticalAlignment="Center" Margin="2,0,0,0" Text="Or type your own answer"/>
+                            </Grid>
+                        </Border>
+                        <DockPanel LastChildFill="False">
+                            <Button x:Name="BtnQLater" Style="{StaticResource PillButton}" Height="28" Background="Transparent" Foreground="{StaticResource Secondary}" Padding="0"
+                                    ToolTip="Close this and answer in its own window"/>
+                            <Button x:Name="BtnQSend" DockPanel.Dock="Right" Style="{StaticResource PillButton}" Height="28" MinWidth="76" Background="{StaticResource Green}" Foreground="Black"/>
+                            <Button x:Name="BtnQBack" DockPanel.Dock="Right" Style="{StaticResource PillButton}" Height="28" MinWidth="64" Background="#3A3A3C" Content="Back" Margin="0,0,8,0"/>
+                        </DockPanel>
+                    </StackPanel>
+                </Grid>
+            </Grid>
+
             <!-- ============ Alert: timer done, alarm, low battery ============ -->
             <Grid x:Name="AlertPanel" Visibility="Collapsed" VerticalAlignment="Top" HorizontalAlignment="Center">
                 <Grid.ColumnDefinitions>
@@ -812,12 +850,51 @@
                             <RowDefinition Height="*"/>
                         </Grid.RowDefinitions>
                         <DockPanel>
-                            <Button x:Name="BtnConnectClaude" DockPanel.Dock="Right" Style="{StaticResource PillButton}" Height="24" FontSize="11.5" Content="Connect Claude Code"/>
-                            <Button x:Name="BtnApprovals" DockPanel.Dock="Right" Style="{StaticResource PillButton}" Height="24" FontSize="11.5" Margin="0,0,6,0"
-                                    ToolTip="When Claude Code asks for permission, show the question on the island with Allow once and Deny. You can still answer in Claude."/>
+                            <Button x:Name="BtnAgentsSetup" DockPanel.Dock="Right" Style="{StaticResource PillButton}" Height="24" FontSize="11.5" Foreground="{StaticResource Secondary}" Content="Connections"/>
                             <TextBlock Style="{StaticResource Caption}" VerticalAlignment="Center" Text="CODING AGENTS"/>
                         </DockPanel>
-                        <Grid Grid.Row="1" Margin="0,6,0,0">
+                        <ScrollViewer x:Name="AgentsSetup" Grid.Row="1" Margin="0,6,0,0" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Focusable="False">
+                            <StackPanel>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition/>
+                                        <ColumnDefinition/>
+                                    </Grid.ColumnDefinitions>
+                                    <Border Grid.Column="0" Background="#141416" CornerRadius="14" Padding="14,9,12,9" Margin="0,0,4,0" VerticalAlignment="Top">
+                                        <StackPanel>
+                                            <DockPanel>
+                                                <Button x:Name="BtnConnectClaude" DockPanel.Dock="Right" Style="{StaticResource PillButton}" Height="24" FontSize="11.5"/>
+                                                <TextBlock FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center" Text="Claude Code"/>
+                                            </DockPanel>
+                                            <TextBlock x:Name="ClaudeState" FontSize="11.5" Foreground="{StaticResource Secondary}" TextWrapping="Wrap" Margin="0,3,0,3"/>
+                                            <DockPanel x:Name="QuestionsRow" Margin="0,5,0,0">
+                                                <Button x:Name="BtnQuestions" DockPanel.Dock="Right" Style="{StaticResource PillButton}" Height="24" MinWidth="46" FontSize="11.5"/>
+                                                <TextBlock FontSize="12.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="Answer its questions here"/>
+                                            </DockPanel>
+                                            <DockPanel x:Name="ApprovalsRow" Margin="0,5,0,0">
+                                                <Button x:Name="BtnApprovals" DockPanel.Dock="Right" Style="{StaticResource PillButton}" Height="24" MinWidth="46" FontSize="11.5"/>
+                                                <TextBlock FontSize="12.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="Allow or deny here"/>
+                                            </DockPanel>
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Grid.Column="1" Background="#141416" CornerRadius="14" Padding="14,9,12,9" Margin="4,0,0,0" VerticalAlignment="Top">
+                                        <StackPanel>
+                                            <DockPanel>
+                                                <Button x:Name="BtnConnectCodex" DockPanel.Dock="Right" Style="{StaticResource PillButton}" Height="24" FontSize="11.5"/>
+                                                <TextBlock FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center" Text="Codex"/>
+                                            </DockPanel>
+                                            <TextBlock x:Name="CodexState" FontSize="11.5" Foreground="{StaticResource Secondary}" TextWrapping="Wrap" Margin="0,3,0,3"/>
+                                            <DockPanel x:Name="CodexApprovalsRow" Margin="0,5,0,0">
+                                                <Button x:Name="BtnCodexApprovals" DockPanel.Dock="Right" Style="{StaticResource PillButton}" Height="24" MinWidth="46" FontSize="11.5"/>
+                                                <TextBlock FontSize="12.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="Allow or deny here"/>
+                                            </DockPanel>
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
+                                <TextBlock x:Name="AgentsProblem" FontSize="11.5" Foreground="{StaticResource Orange}" TextWrapping="Wrap" Margin="4,8,4,0" Visibility="Collapsed"/>
+                            </StackPanel>
+                        </ScrollViewer>
+                        <Grid x:Name="AgentsShown" Grid.Row="1" Margin="0,6,0,0">
                             <StackPanel x:Name="AgentsEmpty" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="440">
                                 <TextBlock FontFamily="Segoe UI Symbol" FontSize="22" Foreground="{StaticResource Orange}" HorizontalAlignment="Center" Text="✳"/>
                                 <TextBlock FontFamily="{StaticResource Display}" FontSize="14" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,6,0,3" Text="No agents running"/>

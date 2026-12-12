@@ -37,11 +37,22 @@ namespace DynamicIsland.Services
             try { return HasApprovals(Load()); } catch { return false; }
         }
 
-        static bool HasApprovals(JsonObject root) =>
-            root["hooks"] is JsonObject hooks && hooks[ApprovalEvent] is JsonArray groups && groups.ToJsonString().Contains(Marker);
+        static bool HasApprovals(JsonObject root) => HasHook(root, Url);
+
+        static bool HasHook(JsonObject root, string url) =>
+            root["hooks"] is JsonObject hooks && hooks[ApprovalEvent] is JsonArray groups
+            && groups.OfType<JsonObject>().Any(g => g["hooks"] is JsonArray hs && hs.OfType<JsonObject>().Any(h => h["url"]?.ToString() == url));
 
         /// <summary>Separate from Connect, because this lets a click on the island answer for you.</summary>
-        public static string SetApprovals(bool on) => Install(on);
+        public static string SetApprovals(bool on) => Install(approvals: on);
+
+        static readonly string QuestionUrl = Url + AgentService.QuestionPath;
+        /// <summary>Whether Claude Code's multiple-choice questions come here too.</summary>
+        public static bool QuestionsInstalled()
+        {
+            try { return HasHook(Load(), QuestionUrl); } catch { return false; }
+        }
+        public static string SetQuestions(bool on) => Install(questions: on);
 
         static JsonObject Load()
         {
@@ -63,12 +74,12 @@ namespace DynamicIsland.Services
         }
 
         /// <summary>Returns null on success, or an error message.</summary>
-        public static string Install(bool? approvals = null)
+        public static string Install(bool? approvals = null, bool? questions = null)
         {
             try
             {
                 var root = Load();
-                bool ask = approvals ?? HasApprovals(root);
+                bool ask = approvals ?? HasApprovals(root), choose = questions ?? HasHook(root, QuestionUrl);
                 RemoveOurs(root);
                 var hooks = root["hooks"] as JsonObject ?? new JsonObject();
                 root["hooks"] = hooks;
@@ -84,6 +95,16 @@ namespace DynamicIsland.Services
                             ["url"] = Url,
                             ["timeout"] = evt == ApprovalEvent ? 60 : 2, // the island lets go after 50 s
                         }),
+                    });
+                }
+                if (choose)
+                {
+                    var list = hooks[ApprovalEvent] as JsonArray ?? new JsonArray();
+                    hooks[ApprovalEvent] = list;
+                    list.Add(new JsonObject
+                    {
+                        ["matcher"] = "AskUserQuestion",
+                        ["hooks"] = new JsonArray(new JsonObject { ["type"] = "http", ["url"] = QuestionUrl, ["timeout"] = 180 }), // the island lets go before that
                     });
                 }
                 Save(root);

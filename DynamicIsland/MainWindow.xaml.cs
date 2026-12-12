@@ -29,13 +29,13 @@ namespace DynamicIsland
         const double WinW = 880, WinH = 320, CompactH = 126;
         TrayIcon _tray;
 
-        enum Mode { Idle, Music, NowPlaying, Timer, Agent, AgentDone, Hud, Charging, Download, Notice, Message, Alert, Approve, Prompter, Expanded }
+        enum Mode { Idle, Music, NowPlaying, Timer, Agent, AgentDone, Hud, Charging, Download, Notice, Message, Alert, Approve, Question, Prompter, Expanded }
 
         /// <summary>States that ask you something. They stay put: hovering or clicking beside a button does not open the island.</summary>
-        bool Asking => _mode is Mode.Message or Mode.Alert or Mode.Approve or Mode.Prompter || (_mode == Mode.Notice && _noticeHasActions);
+        bool Asking => _mode is Mode.Message or Mode.Alert or Mode.Approve or Mode.Question or Mode.Prompter || (_mode == Mode.Notice && _noticeHasActions);
 
         /// <summary>Window height for a state: the island, its shadow and some room to bounce.</summary>
-        double HeightFor(Mode m) => m is Mode.Expanded or Mode.Approve or Mode.Prompter ? Math.Max(WinH, SizeFor(m).h + 92) : CompactH;
+        double HeightFor(Mode m) => m is Mode.Expanded or Mode.Approve or Mode.Question or Mode.Prompter ? Math.Max(WinH, SizeFor(m).h + 92) : CompactH;
 
         readonly Settings _settings;
         readonly Spring _w = new(184, 0.05), _h = new(30, 0.05), _r = new(12, 0.02), _ear = new(7, 0.02), _top = new(0, 0.05);
@@ -90,7 +90,7 @@ namespace DynamicIsland
             };
             Root.MouseLeftButtonUp += (_, e) =>
             {
-                if (!_expanded && _mode is not (Mode.Message or Mode.Alert or Mode.Approve or Mode.Prompter)) { Expand(Bubble.IsMouseOver ? _bubbleTab : null); e.Handled = true; }
+                if (!_expanded && _mode is not (Mode.Message or Mode.Alert or Mode.Approve or Mode.Question or Mode.Prompter)) { Expand(Bubble.IsMouseOver ? _bubbleTab : null); e.Handled = true; }
             };
 
             SourceInitialized += OnSourceInitialized;
@@ -251,7 +251,7 @@ namespace DynamicIsland
         {
             if (m == Mode.Expanded) return ExpandedSize;
             var (w, h) = NormalSize(m);
-            if (m is Mode.Message or Mode.Alert or Mode.Approve or Mode.Prompter) return (w, h);
+            if (m is Mode.Message or Mode.Alert or Mode.Approve or Mode.Question or Mode.Prompter) return (w, h);
             return _settings.ClosedSize switch { 0 => (w * 0.9, h - 4), 2 => (w * 1.12, h + 6), _ => (w, h) };
         }
 
@@ -278,6 +278,7 @@ namespace DynamicIsland
             (Mode.Notice or Mode.Download, true) => (380, 38),
             (Mode.Message, _) => (MessageWidth, _messageTall ? 76 : 60),
             (Mode.Approve, _) => (460, 178),
+            (Mode.Question, _) => (QuestionWidth, _questionHeight),
             (Mode.NowPlaying, false) => (410, 32),
             (Mode.NowPlaying, true) => (380, 38),
             (Mode.Timer, false) => (262, 30),
@@ -295,12 +296,12 @@ namespace DynamicIsland
         double RadiusFor(Mode m, double h)
         {
             if (Thin(m)) return h / 2;
-            if (Floating) return m == Mode.Expanded ? 42 : m == Mode.Message ? 30 : m is Mode.Approve or Mode.Prompter ? 34 : h / 2;
+            if (Floating) return m == Mode.Expanded ? 42 : m == Mode.Message ? 30 : m is Mode.Approve or Mode.Question or Mode.Prompter ? 34 : h / 2;
             return m switch
             {
                 Mode.Expanded => 30,
                 Mode.Message => 26,
-                Mode.Alert or Mode.Approve or Mode.Prompter => 28,
+                Mode.Alert or Mode.Approve or Mode.Question or Mode.Prompter => 28,
                 _ => h / 2 - 1,
             };
         }
@@ -315,6 +316,7 @@ namespace DynamicIsland
             Mode.Alert => AlertPanel,
             Mode.Message => MessagePanel,
             Mode.Approve => ApprovePanel,
+            Mode.Question => QuestionPanel,
             Mode.Prompter => PrompterPanel,
             Mode.Notice or Mode.Download => NoticePanel,
             Mode.Agent or Mode.AgentDone => AgentPanel,
@@ -331,6 +333,7 @@ namespace DynamicIsland
             else if (_prompting) m = Mode.Prompter;
             else if (_expanded) m = Mode.Expanded;
             else if (_askShown != null) m = Mode.Approve;
+            else if (_questionShown != null) m = Mode.Question;
             else if (_transient is Mode t && DateTime.Now < _transientUntil) m = t;
             else
             {
@@ -365,7 +368,7 @@ namespace DynamicIsland
             _mode = m;
             var (w, h) = SizeFor(m);
             double r = RadiusFor(m, h);
-            double ear = Floating || Thin(m) ? 0 : m is Mode.Expanded or Mode.Alert or Mode.Approve or Mode.Prompter ? 14 : m == Mode.Message ? 10 : 7;
+            double ear = Floating || Thin(m) ? 0 : m is Mode.Expanded or Mode.Alert or Mode.Approve or Mode.Question or Mode.Prompter ? 14 : m == Mode.Message ? 10 : 7;
             SpringTo(w, h, r, ear);
             _top.Target = !Floating ? 0 : Thin(m) ? LineTop : IslandTop;
 
@@ -501,7 +504,7 @@ namespace DynamicIsland
 
         void CheckFullscreen()
         {
-            bool peeking = _transient == Mode.Alert || _askShown != null || _prompting || (_expanded && DateTime.Now < _fullscreenPeekUntil);
+            bool peeking = _transient == Mode.Alert || _askShown != null || _questionShown != null || _prompting || (_expanded && DateTime.Now < _fullscreenPeekUntil);
             bool hide = _settings.HideInFullscreen && !peeking && Native.IsFullscreenAppActive(_hwnd);
             if (hide == _hiddenForFullscreen) return;
             _hiddenForFullscreen = hide;

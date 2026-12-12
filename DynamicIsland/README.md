@@ -181,7 +181,7 @@ it. The island only reads it, every ten minutes. The link is stored encrypted fo
 
 ## Connecting coding agents
 
-**Claude Code:** open the island's Coding agents tab and press **Connect Claude Code**, or run
+**Claude Code:** open the island's Coding agents tab and press **Connect** under Claude Code (later it is behind **Connections**), or run
 `DynamicIsland.exe --connect-claude`. This adds `http` hooks to `~/.claude/settings.json` for
 SessionStart, UserPromptSubmit, PreToolUse, PostToolUse, Notification, Stop and SessionEnd. It
 keeps everything else in the file (comments are dropped) and saves a backup first to
@@ -190,9 +190,19 @@ milliseconds. If the island isn't running, Claude Code treats the failed hook as
 error and carries on. **Disconnect** (or `--disconnect-claude`) removes only the island's entries.
 New sessions pick the hooks up; sessions that were already running don't.
 
+### Answer Claude's questions from the island
+
+**Answer its questions here** adds a `PermissionRequest` hook for `AskUserQuestion` only. When Claude Code asks you to
+choose, the island shows the question with its choices. Click one, tick several where Claude allows it, or type your own.
+
+- The island sends back the question with your answer added, the way Claude Code's documentation asks for it.
+- **Answer in Claude** leaves it to Claude's own window. So does doing nothing for 50 seconds; moving the pointer over it
+  or typing keeps it there longer, up to 170 seconds.
+- In the Claude desktop app its own question stays open too, and whichever you answer first counts.
+
 ### Allow or deny from the island
 
-In the Coding agents tab, **Allow / Deny here** adds one more hook (`PermissionRequest`). When Claude Code asks for
+In the Coding agents tab, **Allow or deny here** adds one more hook (`PermissionRequest`). When Claude Code asks for
 permission, the island shows the whole command or file change with **Deny**, **Allow once** and **Answer in Claude**.
 
 - It only ever allows that one request. It never adds a lasting rule.
@@ -203,7 +213,12 @@ permission, the island shows the whole command or file change with **Deny**, **A
   Claude Code may wait for the island first. Press **Answer in Claude**, or it lets go by itself after 50 seconds.
 - If the island is closed, or a full-screen app is showing, Claude Code asks by itself as usual.
 
-**Any other tool** (Codex, Cursor, Gemini CLI, your own scripts) can POST JSON to
+**Codex:** press **Connect** under Codex. This adds hooks to `~/.codex/hooks.json` (your own are kept, with a backup in
+`hooks.json.dynamicisland.bak`). Codex runs new hooks only after you trust them: type `/hooks` in Codex and review them
+once, and again after switching **Allow or deny here** on. They pass Codex's events to the island with the `curl.exe`
+that comes with Windows. Codex has no hook for its multiple-choice questions, so those stay in Codex.
+
+**Any other tool** (Cursor, Gemini CLI, your own scripts) can POST JSON to
 `http://127.0.0.1:47823/agent/<name>`:
 
 ```json

@@ -43,6 +43,7 @@ namespace DynamicIsland
             BtnAllow.Click += (_, _) => _askShown?.Allow();
             BtnDeny.Click += (_, _) => _askShown?.Deny();
             BtnAskLater.Click += (_, _) => _askShown?.Release();
+            InitQuestions();
             BtnApprovals.Click += (_, _) => UpdateConnectUi(ClaudeHooks.SetApprovals(!ClaudeHooks.ApprovalsInstalled()));
         }
 
@@ -102,7 +103,7 @@ namespace DynamicIsland
 
         void ShowNotice(string glyph, string color, string title, string detail, double seconds, params (string, string, Action)[] actions)
         {
-            if (_expanded || _prompting || _transient == Mode.Alert || _askShown != null) return;
+            if (_expanded || _prompting || _transient == Mode.Alert || _askShown != null || _questionShown != null) return;
             bool wasSmall = _noticeSmall;
             FillNotice(glyph, color, title, detail, actions);
             ShowTransient(Mode.Notice, seconds);
@@ -157,6 +158,8 @@ namespace DynamicIsland
             _askShown = next;
             if (next != null)
             {
+                BtnAskLater.Content = "Answer in " + next.Session.Agent;
+                BtnAskLater.ToolTip = $"Close this and decide in {next.Session.Agent}'s own window";
                 AskTitle.Text = $"{next.Session.Agent} wants to {next.Action}";
                 AskProject.Text = string.IsNullOrEmpty(next.Session.Project) ? "" : "  " + next.Session.Project;
                 AskDetail.Text = next.Detail.Length > 0 ? next.Detail : next.Tool;
@@ -170,7 +173,7 @@ namespace DynamicIsland
             if (_expanded && _tabPanel == AgentsTab) RenderAgents();
         }
 
-        bool HasAsk(AgentSession s) => _asks.Any(a => a.Session == s);
+        bool HasAsk(AgentSession s) => _asks.Any(a => a.Session == s) || _questions.Any(q => q.Session == s);
 
         // ------------------------------------------------------------------ system pulse
 

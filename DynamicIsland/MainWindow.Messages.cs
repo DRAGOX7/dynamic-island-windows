@@ -78,7 +78,7 @@ namespace DynamicIsland
                 return;
             }
             foreach (var m in show) _missed.Add(m.Id);
-            bool busy = _prompting || _transient == Mode.Alert || _askShown != null || _hiddenForFullscreen || _typing;
+            bool busy = _prompting || _transient == Mode.Alert || _askShown != null || _questionShown != null || _hiddenForFullscreen || _typing;
             if (busy || QuietNow) { UpdateBubble(); return; }
             _messageMore = _mode == Mode.Message ? _messageMore + show.Count : show.Count - 1;
             ShowMessage(show[^1]);

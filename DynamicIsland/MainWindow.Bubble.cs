@@ -67,7 +67,7 @@ namespace DynamicIsland
 
         string BubbleWanted()
         {
-            if (_mode is Mode.Expanded or Mode.Alert or Mode.Approve or Mode.Prompter) return null;
+            if (_mode is Mode.Expanded or Mode.Alert or Mode.Approve or Mode.Question or Mode.Prompter) return null;
             if (_settings.ShowPrivacy && _cameraUser != null) return "camera";
             if (_settings.ShowPrivacy && _micUser != null) return "mic";
             if (DateTime.Now < _downloadedUntil) return "downloaded";
