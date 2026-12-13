@@ -172,7 +172,7 @@ namespace DynamicIsland
             if (line == _currentLyric) return;
             _currentLyric = line;
             CLyric.Text = line ?? "";
-            ELyric.Text = line ?? "";
+            FitLyric(line ?? "");
             if (string.IsNullOrEmpty(line) || ReducedMotion) return;
             // New line slides up into place, like Apple Music's live lyrics.
             var dur = TimeSpan.FromMilliseconds(320);
@@ -182,6 +182,26 @@ namespace DynamicIsland
             if (!_pillLyricsShown) return;
             CLyricShift.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(7, 0, dur) { EasingFunction = ease });
             CLyric.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, dur) { EasingFunction = ease });
+        }
+
+        /// <summary>A long line goes on below, and gets smaller letters when there is no more room, so that its end is never missing.</summary>
+        void FitLyric(string line)
+        {
+            bool rtl = IsRtl(line);
+            // Arabic and Hebrew read the right way round, but begin under the title like everything else here.
+            ELyric.FlowDirection = rtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
+            ELyric.TextAlignment = rtl ? TextAlignment.Right : TextAlignment.Left;
+
+            double wide = ELyric.Parent is FrameworkElement { ActualWidth: > 60 } p ? p.ActualWidth - 4 : 300, size = 17;
+            var face = new Typeface(ELyric.FontFamily, ELyric.FontStyle, ELyric.FontWeight, ELyric.FontStretch);
+            for (; size > 10; size -= 1)
+            {
+                var t = new FormattedText(line, System.Globalization.CultureInfo.CurrentUICulture, ELyric.FlowDirection, face, size, Brushes.White, Dpi) { MaxTextWidth = wide, LineHeight = Math.Round(size * 1.28) };
+                if (t.Height <= 58) break;
+            }
+            ELyric.LineHeight = Math.Round(size * 1.28);
+            ELyric.FontSize = size;
+            ELyric.Text = line;
         }
 
         bool BarsVisible => !_hiddenForFullscreen && (

@@ -22,7 +22,8 @@ namespace DynamicIsland
         int _inkDrawn;
         Point _inkPointer, _inkLooked;
         double _inkBye;                        // until when it stays dark, after the ropes broke
-        bool _inkOut, _ghostable;
+        (double, double, double, double, double) _inkLast; // how the island lay when the ink came to rest
+        bool _inkOut, _ghostable, _inkCalm;
         (Mode, FrameworkElement, bool, bool, int, int, double) _inkSeen;
 
         bool InkOn => _settings.Look == "ink";
@@ -70,6 +71,7 @@ namespace DynamicIsland
         void WakeInk(double seconds)
         {
             _inkUntil = Math.Max(_inkUntil, _clock.Elapsed.TotalSeconds + seconds);
+            _inkCalm = false;
             StartRendering();
         }
 
@@ -117,6 +119,10 @@ namespace DynamicIsland
                 InkClicks();
             }
 
+            // The sound bars keep the frames coming while music plays. Ink that lies still is not drawn again for them.
+            var lies = (_w.Value, _top.Value + _h.Value, _r.Value, _hang.Value, Dpi);
+            if (_inkCalm && rest && lies == _inkLast) return false;
+
             double wide = Math.Max(0, _w.Value), low = _top.Value + Math.Max(0, _h.Value);
             var s = new Ink.Scene
             {
@@ -150,6 +156,8 @@ namespace DynamicIsland
             _ink.Draw(pic, scale);
             _inkSpent += Stopwatch.GetElapsedTime(started).TotalMilliseconds;
             _inkDrawn++;
+            _inkCalm = rest && !moving && InkDusk.Opacity == 0;
+            _inkLast = lies;
             return moving || InkDusk.Opacity > 0 || (!rest && !ReducedMotion);
         }
 

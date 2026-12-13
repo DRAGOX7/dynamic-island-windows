@@ -415,7 +415,6 @@
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto"/>
                                     <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="20"/>
                                     <RowDefinition Height="*"/>
                                     <RowDefinition Height="Auto"/>
                                     <RowDefinition Height="Auto"/>
@@ -429,10 +428,12 @@
                                     <Button x:Name="BtnSource" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Width="22" Height="18" FontSize="11" Content="&#xE8AB;" Foreground="{DynamicResource Secondary}" Visibility="Collapsed"/>
                                     <TextBlock x:Name="EArtist" FontSize="12.5" Foreground="{DynamicResource Secondary}" TextTrimming="CharacterEllipsis"/>
                                 </DockPanel>
-                                <TextBlock x:Name="ELyric" Grid.Row="2" FontSize="12" Foreground="#E6FFFFFF" TextTrimming="CharacterEllipsis" Margin="0,3,0,0">
+                                <!-- The line being sung: what you read most here, so the largest. It goes on below until all of it is there. -->
+                                <TextBlock x:Name="ELyric" Grid.Row="2" FontFamily="{StaticResource Display}" FontSize="17" FontWeight="SemiBold" Foreground="#F2FFFFFF" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
+                                           LineHeight="22" LineStackingStrategy="BlockLineHeight" MaxHeight="60" VerticalAlignment="Center" Margin="0,0,4,2">
                                     <TextBlock.RenderTransform><TranslateTransform x:Name="ELyricShift"/></TextBlock.RenderTransform>
                                 </TextBlock>
-                                <Grid Grid.Row="4" Margin="0,0,0,2">
+                                <Grid Grid.Row="3" Margin="0,0,0,2">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="38"/>
                                         <ColumnDefinition Width="*"/>
@@ -444,7 +445,7 @@
                                     <TextBlock x:Name="ERemain" Grid.Column="2" FontSize="10.5" Foreground="{DynamicResource Secondary}" VerticalAlignment="Center"
                                                TextAlignment="Right" Typography.NumeralAlignment="Tabular" Text="-0:00"/>
                                 </Grid>
-                                <StackPanel Grid.Row="5" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,2,0,0">
+                                <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,2,0,0">
                                     <Button x:Name="BtnPrev" Style="{StaticResource IconButton}" Width="36" Height="36" FontSize="17" Content="&#xE892;"/>
                                     <Button x:Name="BtnPlay" Style="{StaticResource IconButton}" Width="42" Height="42" FontSize="22" Margin="14,0" Content="&#xE768;"/>
                                     <Button x:Name="BtnNext" Style="{StaticResource IconButton}" Width="36" Height="36" FontSize="17" Content="&#xE893;"/>

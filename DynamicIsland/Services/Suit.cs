@@ -40,7 +40,7 @@ namespace DynamicIsland.Services
                 LampX = -40, LampY = -190, LampZ = 430, Seam = true,
                 Quiet = new[]
                 {
-                    (new Rect(22, 12, 596, 24), MostWords), (new Rect(140, 46, 316, 62), MostWords), (new Rect(140, 148, 316, 22), MostWords),
+                    (new Rect(22, 12, 596, 24), MostWords), (new Rect(140, 46, 316, 124), MostWords),
                     (new Rect(220, 174, 180, 34), MostButtons), (new Rect(468, 44, 154, 170), MostPage),
                 },
             },
