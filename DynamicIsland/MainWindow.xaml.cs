@@ -74,7 +74,7 @@ namespace DynamicIsland
             _hoverOpen = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(settings.HoverDelay) };
             _hoverOpen.Tick += (_, _) => { _hoverOpen.Stop(); if (Root.IsMouseOver && !_expanded && !Asking) Expand(Bubble.IsMouseOver ? _bubbleTab : null); };
             _hoverClose = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(settings.CloseDelay) };
-            _hoverClose.Tick += (_, _) => { _hoverClose.Stop(); if (!Root.IsMouseOver && !_dragOut && !_typing && !Editing && !_dialogOpen && !AnySliderDragging()) Collapse(); };
+            _hoverClose.Tick += (_, _) => { if (!InkHolds) CloseIfLeft(); }; // held by the ink: it asks again a moment later
 
             Root.MouseEnter += (_, _) =>
             {
@@ -453,6 +453,12 @@ namespace DynamicIsland
             if (_transient != Mode.Alert) _transient = null;
             SetTabHotkeys(_openedByShortcut);
             UpdateMode();
+        }
+
+        void CloseIfLeft()
+        {
+            _hoverClose.Stop();
+            if (!Root.IsMouseOver && !_dragOut && !_typing && !Editing && !_dialogOpen && !AnySliderDragging()) Collapse();
         }
 
         public void Collapse()

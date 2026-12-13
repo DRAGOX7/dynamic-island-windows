@@ -25,6 +25,7 @@ namespace DynamicIsland.Services
             public double Hang, HangSpeed;         // how far a message has come down
             public Point? Pointer;
             public double Beat;                    // how loud the low notes are, 0 to 1
+            public double Patience;                // how many seconds the ropes hold a pointer that rests outside
         }
 
         sealed class Drip
@@ -43,7 +44,8 @@ namespace DynamicIsland.Services
         /// <summary>A rope from the island's edge to the pointer.</summary>
         sealed class Arm
         {
-            public double At, Wait, Round;         // where along the edge, how late it starts, where on the pointer it holds
+            public double At, Wait, Round, Breaks; // where along the edge, how late it starts, where on the pointer it holds, how much strain it bears
+            public bool Gone;                      // it has broken, the others may still hold
             public readonly Spring Grown = new(0, 0.004);
             public double Torn, RootX, RootY, MidX, MidY, EndX, EndY; // since it broke, and how it lay at that moment
             public readonly Spring Back = new(0, 0.004);
@@ -73,8 +75,8 @@ namespace DynamicIsland.Services
 
         readonly Arm[] _arms =
         {
-            new() { At = -1.00, Wait = 0.07, Round = 3.6 }, new() { At = -0.56, Wait = 0.02, Round = 2.7 }, new() { At = -0.17, Wait = 0.00, Round = 1.9 },
-            new() { At = 0.22, Wait = 0.03, Round = 1.1 }, new() { At = 0.62, Wait = 0.05, Round = 0.3 }, new() { At = 1.00, Wait = 0.09, Round = -0.7 },
+            new() { At = -1.00, Wait = 0.07, Round = 3.6, Breaks = 0.66 }, new() { At = -0.56, Wait = 0.02, Round = 2.7, Breaks = 0.86 }, new() { At = -0.17, Wait = 0.00, Round = 1.9, Breaks = 9 },
+            new() { At = 0.22, Wait = 0.03, Round = 1.1, Breaks = 0.93 }, new() { At = 0.62, Wait = 0.05, Round = 0.3, Breaks = 0.79 }, new() { At = 1.00, Wait = 0.09, Round = -0.7, Breaks = 0.73 },
         };
 
         readonly Spring _open = new(0, 0.004), _there = new(0, 0.004), _swell = new(0, 0.01);
@@ -85,7 +87,20 @@ namespace DynamicIsland.Services
         readonly Spring[] _all;
         double _time = 11, _pace, _stir, _lastX0, _lastLow, _beat, _hold;
         double _grabbed;                           // since it took hold of the pointer
-        bool _wasOpen, _held, _started, _grab, _flat;
+        double _tired, _strain, _speed;            // how long it has held on, how near it is to breaking, how fast the pointer goes
+        Point? _lastPointer;
+        Point _brokeAt;
+        double _lastFar;
+        bool _wasOpen, _held, _started, _grab, _flat, _spent;
+
+        /// <summary>The ropes have the pointer: the island waits for what happens.</summary>
+        public bool Holding => _grab && _s.Open;
+
+        /// <summary>0 while it holds easily, 1 when the last rope breaks.</summary>
+        public double Strain => _grab ? _strain : 0;
+
+        /// <summary>Set when the last rope broke; whoever reads it clears it.</summary>
+        public bool Snapped;
         Rect _cover;
         Scene _s;
 
@@ -123,7 +138,8 @@ namespace DynamicIsland.Services
             _open.Configure(0.42, 1); _there.Configure(0.40, 1); _swell.Configure(0.34, 0.62);
             _handX.Configure(0.15, 0.74); _handY.Configure(0.15, 0.74); _rootX.Configure(0.34, 0.85); _rootY.Configure(0.34, 0.85);
             foreach (var a in _arms) { a.Grown.Configure(0.26, 0.8); a.Back.Configure(0.34, 0.42); a.Torn = 9; }
-            _grab = false;
+            _grab = _spent = Snapped = false;
+            _lastPointer = null;
         }
 
         /// <summary>Moves everything on. Returns false once there is nothing left to move.</summary>
@@ -150,6 +166,7 @@ namespace DynamicIsland.Services
             _open.Target = s.Open ? 1 : 0;
             _there.Target = s.Line ? 0 : 1;
             bool changed = s.Open != _wasOpen;
+            if (changed && _grab) Release(); // the edge moves away by itself: that is no reason to break
             _wasOpen = s.Open;
 
             Hang(dt, alive, vx, vy);
@@ -192,7 +209,7 @@ namespace DynamicIsland.Services
             for (int i = _waves.Count - 1; i >= 0; i--) { _waves[i].Age += dt; if (_waves[i].Age > 1.3) _waves.RemoveAt(i); }
 
             bool moving = false;
-            foreach (var a in _arms) { a.Torn = Math.Min(9, a.Torn + dt); moving |= a.Torn < 0.5; }
+            foreach (var a in _arms) { a.Torn = Math.Min(9, a.Torn + dt); moving |= a.Torn < 0.4; }
             foreach (var spring in _all)
                 if (s.Still) spring.Snap(spring.Target);
                 else moving |= spring.Step(dt);
@@ -241,7 +258,8 @@ namespace DynamicIsland.Services
 
         /// <summary>
         /// Near the pointer the edge swells. Once the pointer is beyond it, ropes from along the edge take hold of it and stretch, until it has
-        /// gone too far: then each one breaks, one half springs back and the other dries up on the pointer.
+        /// gone too far: then they break one after the other, one half springs back and the other dries up on the pointer. They also tire
+        /// of a pointer that only rests there. Whoever just hurries away is left alone.
         /// </summary>
         void Reach(double dt)
         {
@@ -249,9 +267,13 @@ namespace DynamicIsland.Services
             if (s.Pointer is not { } p || s.Still || s.Line)
             {
                 _swell.Target = 0;
+                _lastPointer = null;
                 if (_grab) Tear();
                 return;
             }
+            double moved = _lastPointer is { } was ? Dist(p.X - was.X, p.Y - was.Y) : 0;
+            _lastPointer = p;
+            if (dt > 0) _speed = Math.Max(moved / dt, _speed * Math.Exp(-dt * 12)); // at once when it starts, a moment later when it stops
             double x = Math.Clamp(p.X, s.X0, s.X1), y = Math.Clamp(p.Y, s.Top, s.Low), size = s.Open ? 1 : 0.5;
             bool outside = x != p.X || y != p.Y;
             double left = x - s.X0, right = s.X1 - x, low = s.Low - y, up = s.Floating ? y - s.Top : 1e3;
@@ -270,44 +292,72 @@ namespace DynamicIsland.Services
             if (_swell.Value < 0.03 && !_grab) { _rootX.Snap(x); _rootY.Snap(y); }
             _rootX.Target = x; _rootY.Target = y;
             double far = Limit;
-            if (!_grab && outside && d < far * 0.72)
+            if (!outside || d > far * 1.6 || Dist(p.X - _brokeAt.X, p.Y - _brokeAt.Y) > 120) _spent = false;
+            if (!_grab && !_spent && outside && d < far * 0.72 && _speed < 800)
             {
                 _grab = true;
-                _grabbed = 0;
+                _grabbed = _tired = _strain = 0;
+                _lastFar = d;
                 _handX.Snap(p.X); _handY.Snap(p.Y);
-                foreach (var a in _arms) a.Grown.Snap(0);
+                for (int i = 0; i < _arms.Length; i++) { _arms[i].Grown.Snap(0); _arms[i].Gone = false; }
             }
-            else if (_grab && d > far) Tear();
-            else if (_grab && !outside) _grab = false; // back inside: they just let go
+            else if (_grab && !outside) Release();
 
             _grabbed += dt;
-            foreach (var a in _arms) a.Grown.Target = _grab && _grabbed > a.Wait ? 1 : _grab ? a.Grown.Target : 0;
+            if (_grab)
+            {
+                // Playing with them tires them far less than lying still in front of them.
+                _tired = Math.Max(0, _tired + dt * (_speed > 25 ? 0.3 : 1) - Math.Max(0, _lastFar - d) * 0.02); // coming closer gives them strength
+                _lastFar = d;
+                double worn = _tired / Math.Max(0.5, s.Patience);
+                _strain += (Math.Max(d / far, worn < 0.45 ? 0 : 0.6 + 0.4 * (worn - 0.45) / 0.55) - _strain) * (1 - Math.Exp(-dt * 26));
+                if (d > far || worn >= 1) Tear();
+                else foreach (var a in _arms)
+                {
+                    if (!a.Gone && _strain > a.Breaks) { a.Gone = true; Tear(a); }
+                    else if (a.Gone && _strain < a.Breaks - 0.12) a.Gone = false; // close again: it reaches out once more
+                }
+            }
+            foreach (var a in _arms) a.Grown.Target = !_grab || a.Gone || (!s.Open && a.At is not (-0.56 or -0.17 or 0.62)) ? 0 : _grabbed > a.Wait ? 1 : a.Grown.Target;
             _handX.Target = p.X; _handY.Target = p.Y;
             _swell.Target = outside ? _grab ? 1 : Smooth(far * 1.5, far * 0.7, d) * 0.7 : Smooth(44, 8, d) * 0.75;
         }
 
         /// <summary>How far a rope stretches.</summary>
-        double Limit => _s.Open ? 80 : 36;
+        double Limit => _s.Open ? 84 : 36;
 
+        /// <summary>They slide back without breaking.</summary>
+        void Release()
+        {
+            _grab = false;
+            foreach (var a in _arms) a.Grown.Target = 0;
+        }
+
+        /// <summary>The last of them breaks.</summary>
         void Tear()
         {
             _grab = false;
-            for (int i = 0; i < _arms.Length; i++)
+            _spent = Snapped = true;
+            _brokeAt = new Point(_handX.Target, _handY.Target);
+            foreach (var a in _arms) Tear(a);
+            if (_waves.Count > 3) _waves.RemoveAt(0);
+            _waves.Add(new Wave { X = _rootX.Value, Y = _rootY.Value });
+        }
+
+        void Tear(Arm a)
+        {
+            if (a.Grown.Value > 0.4)
             {
-                var a = _arms[i];
-                if (a.Grown.Value > 0.4)
-                {
-                    (a.RootX, a.RootY, a.EndX, a.EndY) = Ends(a);
-                    double at = 0.42 + 0.16 * Math.Sin(i * 2.4);
-                    a.MidX = a.RootX + (a.EndX - a.RootX) * at - _rootX.Value; a.MidY = a.RootY + (a.EndY - a.RootY) * at - _rootY.Value;
-                    a.RootX -= _rootX.Value; a.RootY -= _rootY.Value;
-                    a.Torn = 0;
-                    a.Back.Snap(1);
-                    a.Back.Velocity = -9;
-                    a.Back.Target = 0;
-                }
-                a.Grown.Snap(0);
+                (a.RootX, a.RootY, a.EndX, a.EndY) = Ends(a);
+                double at = 0.48 + 0.14 * Math.Sin(a.At * 7);
+                a.MidX = a.RootX + (a.EndX - a.RootX) * at - _rootX.Value; a.MidY = a.RootY + (a.EndY - a.RootY) * at - _rootY.Value;
+                a.RootX -= _rootX.Value; a.RootY -= _rootY.Value;
+                a.Torn = 0;
+                a.Back.Snap(1);
+                a.Back.Velocity = -9;
+                a.Back.Target = 0;
             }
+            a.Grown.Snap(0);
         }
 
         /// <summary>Where a rope starts on the edge, and where it holds the pointer.</summary>
@@ -315,7 +365,7 @@ namespace DynamicIsland.Services
         {
             double spread = (_s.Open ? 40 : 20) * a.At, rx = _rootX.Value, ry = _rootY.Value;
             if (_flat) rx = Math.Clamp(rx + spread, Math.Min(_s.X0 + 9, rx), Math.Max(_s.X1 - 9, rx)); else ry += spread * 0.8;
-            double hold = _s.Open ? 7 : 4;
+            double hold = _s.Open ? 4 : 2; // close enough to be one drop on the pointer
             return (rx, ry, _handX.Value + Math.Cos(a.Round) * hold, _handY.Value + Math.Sin(a.Round) * hold);
         }
 
@@ -358,6 +408,17 @@ namespace DynamicIsland.Services
             return s;
         }
 
+        /// <summary>A drop that runs along a strand.</summary>
+        static void Swelling(Strand s, double at, double much)
+        {
+            for (int i = 0; i < s.R.Length; i++)
+            {
+                double off = (i / (s.R.Length - 1.0) - at) / 0.085, ends = Math.Min(1, Math.Min(at - 0.2, 0.86 - at) * 9);
+                s.R[i] += (float)(much * Math.Max(0, ends) * Math.Exp(-off * off));
+            }
+            s.Left -= (float)much; s.Right += (float)much; s.Top -= (float)much; s.Low += (float)much;
+        }
+
         void Shape()
         {
             _under.Clear(); _over.Clear();
@@ -370,8 +431,8 @@ namespace DynamicIsland.Services
                 double len = Math.Max(0, d.Len.Value) * there;
                 if (len < 0.6) continue;
                 double x = DripX(d, open), size = (0.62 + 0.38 * open) * d.Thick, bead = Math.Min(3.7 * size, 0.8 + len * 0.22), neck = Math.Min(bead, Math.Clamp(3.2 - len * 0.032, 1.15, 3) * size);
-                double sway = d.Sway.Value * Math.Min(1, len / 24), root = Math.Min(8.5 * size, 2 + len * 0.5);
-                _under.Add(Curve(x, s.Low - root * 0.7, x, s.Low + len * 0.3, x + sway * 0.3, s.Low + len * 0.6, x + sway, s.Low + len, new[] { root, neck * 1.25, neck, bead }, 11 * size));
+                double sway = d.Sway.Value * Math.Min(1, len / 24), root = Math.Min(8.5 * size, 1 + len * 0.30);
+                _under.Add(Curve(x, s.Low - root * (0.3 + 0.4 * Math.Min(1, len / 26)), x, s.Low + len * 0.3, x + sway * 0.3, s.Low + len * 0.6, x + sway, s.Low + len, new[] { root, neck * 1.25, neck, bead }, 11 * size));
             }
             foreach (var f in _falls)
             {
@@ -395,24 +456,28 @@ namespace DynamicIsland.Services
                 if (g > 0.03)
                 {
                     var (rx, ry, ex, ey) = Ends(a);
-                    double len = Dist(ex - rx, ey - ry), thin = Math.Clamp(1.32 - 0.62 * len / (Limit + 20), 0.55, 1.2) * build, bow = Math.Sin(_time * 2.1 + a.At * 5) * 2.2 + a.At * len * 0.10;
+                    double worn = Smooth(a.Breaks > 1 ? 0.75 : a.Breaks - 0.22, Math.Min(a.Breaks, 1), _strain);
+                    double len = Dist(ex - rx, ey - ry), thin = Math.Clamp(1.40 - 0.50 * len / (Limit + 20), 0.7, 1.3) * build;
+                    double bow = Math.Sin(_time * 2.1 + a.At * 5) * 2.2 + a.At * len * 0.10 + Math.Sin(_time * 47 + a.At * 9) * 1.5 * worn;
                     // Away from the edge first, then round to the pointer.
-                    double nx = _flat ? 0 : Math.Sign(ex - rx), ny = _flat ? Math.Sign(ey - ry) : 0;
-                    _under.Add(Curve(rx, ry, rx + nx * len * 0.38 + (_flat ? bow : 0), ry + ny * len * 0.38 + (_flat ? 0 : bow), ex + (rx - ex) * 0.34, ey + (ry - ey) * 0.34, ex, ey,
-                        new[] { 5.4 * thin, 2.7 * thin, 1.9 * thin, 1.8 * thin, 2.1 * build }, 12 * build, g));
+                    double nx = _flat ? 0 : Math.Sign(ex - rx), ny = _flat ? Math.Sign(ey - ry) : 0, mid = thin * (1 - 0.48 * worn);
+                    var rope = Curve(rx, ry, rx + nx * len * 0.38 + (_flat ? bow : 0), ry + ny * len * 0.38 + (_flat ? 0 : bow), ex + (rx - ex) * 0.34, ey + (ry - ey) * 0.34, ex, ey,
+                        new[] { 6.6 * thin * Math.Clamp(len / 44, 0.55, 1), 3.3 * thin * Math.Clamp(len / 44, 0.7, 1), 2.1 * mid, 1.9 * mid, 2.7 * build }, 14 * build, g, n: 18);
+                    if (len > 16) Swelling(rope, 0.22 + 0.62 * ((_time * 0.42 + a.Round * 0.37 + 9) % 1), 1.25 * build);
+                    _under.Add(rope);
                 }
-                if (a.Torn < 0.45)
+                if (a.Torn < 0.30)
                 {
-                    // the half on the pointer
-                    double left = 1 - a.Torn / 0.45, hx = _handX.Value + Math.Cos(a.Round) * 4, hy = _handY.Value + Math.Sin(a.Round) * 4;
-                    double wx = (_rootX.Value + a.MidX - hx) * left * left, wy = (_rootY.Value + a.MidY - hy) * left * left, cap = Math.Min(1, 34 / Math.Max(1, Dist(wx, wy)));
-                    _under.Add(Curve(hx + wx * cap, hy + wy * cap, hx + wx * cap * 0.6, hy + wy * cap * 0.6, hx + wx * cap * 0.3, hy + wy * cap * 0.3, hx, hy, new[] { 1.9 * left, 1.1 * left, 1.5 * left, 2.2 * left }, 4, n: 8));
+                    // the half on the pointer draws together into a drop, and that is gone at once
+                    double left = 1 - a.Torn / 0.30, pull = left * left * left, hx = _handX.Value + Math.Cos(a.Round) * 3 * left, hy = _handY.Value + Math.Sin(a.Round) * 3 * left;
+                    double wx = (_rootX.Value + a.MidX - hx) * pull, wy = (_rootY.Value + a.MidY - hy) * pull, cap = Math.Min(1, 30 / Math.Max(1, Dist(wx, wy))), fat = Math.Sqrt(left);
+                    _under.Add(Curve(hx + wx * cap, hy + wy * cap, hx + wx * cap * 0.6, hy + wy * cap * 0.6, hx + wx * cap * 0.3, hy + wy * cap * 0.3, hx, hy, new[] { 0.2, 0.9 * fat, 1.6 * fat, 2.6 * fat }, 6, n: 10));
                 }
                 double back = a.Back.Value;
                 if (a.Torn < 9 && back > 0.02)
                 {
                     // and the one that springs back
-                    double rx = _rootX.Value + a.RootX, ry = _rootY.Value + a.RootY, tx = rx + (a.MidX - a.RootX) * back, ty = ry + (a.MidY - a.RootY) * back, curl = (1 - back) * a.At * 9;
+                    double rx = Math.Clamp(_rootX.Value + a.RootX, s.X0 + Math.Min(14, (s.X1 - s.X0) / 2), s.X1 - Math.Min(14, (s.X1 - s.X0) / 2)), ry = Math.Min(_rootY.Value + a.RootY, s.Low), tx = rx + (a.MidX - a.RootX) * back, ty = ry + (a.MidY - a.RootY) * back, curl = (1 - back) * a.At * 9;
                     double size = build * Math.Min(1, back * 2.2);
                     _under.Add(Curve(rx, ry, rx + (tx - rx) * 0.4, ry + (ty - ry) * 0.4, tx - (tx - rx) * 0.25 + curl, ty - (ty - ry) * 0.25, tx, ty, new[] { 4.6 * size, 2 * size, 1.5 * size, 2.6 * size }, 10 * size + 0.5, n: 10));
                 }

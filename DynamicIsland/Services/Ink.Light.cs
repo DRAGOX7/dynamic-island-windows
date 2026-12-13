@@ -126,6 +126,9 @@ namespace DynamicIsland.Services
             // On something thin the steep part is narrower than a point of the screen, and light on it would break into dashes.
             float e = Math.Clamp(depth / round, Math.Clamp(0.8f / (round * scale), 0.02f, 0.45f), 1);
             if (e >= 1) return default;
+            // Where two ropes meet the surface has no clear lean, and light there would be only specks.
+            float clear = Soft(0.30f, 0.85f, gx * gx + gy * gy);
+            if (clear <= 0) return default;
             float slope = (1 - e) / MathF.Sqrt(e * (2 - e)), fade = Math.Min(1, (1 - e) * 3);
             float nx = -gx * slope + f.Nx * fade, ny = -gy * slope + f.Ny * fade, q = 1 / MathF.Sqrt(nx * nx + ny * ny + 1);
             nx *= q; ny *= q;
@@ -133,8 +136,11 @@ namespace DynamicIsland.Services
             float above = Soft(0.15f, 0.85f, -dy), left = Soft(0.40f, 0.95f, -dx), right = Soft(0.45f, 0.95f, dx), below = Soft(0.25f, 0.90f, dy);
             float wet = 0.10f + 1.05f * f.Wet * f.Wet;
             float line = Soft(0.40f, 0.58f, lean) * Soft(0.86f, 0.70f, lean), thin = Soft(0.46f, 0.56f, lean) * Soft(0.74f, 0.62f, lean), edge = Soft(0.86f, 0.93f, lean) * Soft(1.0f, 0.95f, lean);
+            // Something thin takes its light from one side only. Lit all round, it would look drawn with a pen.
+            float body = Soft(2.2f, 7.5f, round); below *= 0.25f + 0.75f * body; right *= 0.15f + 0.85f * body;
             float white = line * above * wet * 0.85f + line * left * (0.07f + 0.62f * f.Wet * f.Wet) + thin * below * wet * 0.50f + thin * right * (0.06f + 0.20f * f.Wet) + edge * (above * 0.10f + left * 0.06f) * f.Wet;
-            float sheen = lean * lean * (0.006f + 0.016f * f.Wet) * (1 - 0.4f * below), m = lean * lean, rim = m * m * m * m * 0.045f;
+            white *= clear;
+            float sheen = lean * lean * (0.006f + 0.016f * f.Wet) * (1 - 0.4f * below), m = lean * lean, rim = m * m * m * m * (0.026f + 0.019f * body);
             return (white * 0.90f + sheen * 0.62f + rim * 0.50f, white * 0.94f + sheen * 0.74f + rim * 0.62f, white + sheen + rim);
         }
 

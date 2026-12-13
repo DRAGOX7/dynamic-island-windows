@@ -20,11 +20,15 @@ namespace DynamicIsland
         double _inkDue, _inkUntil, _inkMoved;  // since the last picture; how long it stays awake; when the pointer last moved
         double _inkSpent;                      // how long the pictures took, and how many there were: for the tests
         int _inkDrawn;
-        Point _inkPointer;
+        Point _inkPointer, _inkLooked;
+        double _inkBye;                        // until when it stays dark, after the ropes broke
         bool _inkOut, _ghostable;
         (Mode, FrameworkElement, bool, bool, int, int, double) _inkSeen;
 
         bool InkOn => _settings.Look == "ink";
+        /// <summary>The ropes have hold of the pointer. The island stays open until they break or slide back.</summary>
+        bool InkHolds => InkOn && _inkOut && _rendering && !ReducedMotion && _ink.Holding;
+
         bool InkOpen => _mode is Mode.Expanded or Mode.Approve or Mode.Question or Mode.Prompter or Mode.Alert;
 
         void InitInk()
@@ -33,7 +37,8 @@ namespace DynamicIsland
             _inkWatch = new DispatcherTimer(DispatcherPriority.Input) { Interval = TimeSpan.FromMilliseconds(100) };
             _inkWatch.Tick += (_, _) =>
             {
-                if (_hiddenForFullscreen || InkPointer() is not { } p) return;
+                if (_hiddenForFullscreen || InkPointer() is not { } p || p == _inkLooked) return;
+                _inkLooked = p;
                 InkClicks();
                 if (!_rendering && !_ghostable && (p - _inkPointer).Length > 1.5 && InkNear(p)) WakeInk(1.5);
             };
@@ -50,6 +55,7 @@ namespace DynamicIsland
                 _inkOut = false;
                 _inkWatch.Stop();
                 InkPicture.Source = null;
+                InkDusk.Opacity = 0; InkDusk.Visibility = Visibility.Collapsed;
                 _ink.Reset();
                 if (!_settings.GhostOverApps) SetClickThrough(false);
                 return;
@@ -72,7 +78,7 @@ namespace DynamicIsland
 
         bool InkNear(Point p)
         {
-            double far = InkOpen ? 130 : 62, half = _w.Value / 2;
+            double far = InkOpen ? 150 : 62, half = _w.Value / 2;
             return Math.Abs(p.X - WinW / 2) < half + far && p.Y < _top.Value + _h.Value + far;
         }
 
@@ -116,7 +122,7 @@ namespace DynamicIsland
             {
                 X0 = (WinW - wide) / 2, X1 = (WinW + wide) / 2, Top = _top.Value, Low = low, Radius = Math.Max(1, _r.Value),
                 Floating = Floating, Open = InkOpen, Line = Thin(_mode), Alive = !rest, Still = ReducedMotion, Pointer = pointer,
-                Message = Rect.Empty, Cover = InkCover(), Hang = _hang.Value, HangSpeed = _hang.Velocity,
+                Patience = 1.1 + _settings.CloseDelay * 0.004, Message = Rect.Empty, Cover = InkCover(), Hang = _hang.Value, HangSpeed = _hang.Velocity,
                 Beat = InkOpen && _media.IsPlaying ? Math.Clamp((_barLevels[0] + _barLevels[1]) / 2, 0, 1) : 0,
             };
             if (_hang.Value > 0.01)
@@ -127,6 +133,13 @@ namespace DynamicIsland
 
             long started = Stopwatch.GetTimestamp();
             bool moving = _ink.Step(step, s);
+            if (_ink.Snapped)
+            {
+                // That was the goodbye: close at once, unless the pointer is back or the island was not going to close.
+                _ink.Snapped = false;
+                if (_hoverClose.IsEnabled) { _inkBye = now + 0.4; Dispatcher.BeginInvoke(DispatcherPriority.Input, CloseIfLeft); }
+            }
+            InkDim(_ink.Holding ? _ink.Strain : now < _inkBye && !Root.IsMouseOver ? 1 : 0);
             double scale = Dpi;
             int pw = (int)Math.Ceiling(WinW * scale), ph = (int)Math.Ceiling(Math.Max(WinH, Height) * scale);
             if (InkPicture.Source is not WriteableBitmap pic || pic.PixelWidth != pw || pic.PixelHeight < ph)
@@ -137,7 +150,17 @@ namespace DynamicIsland
             _ink.Draw(pic, scale);
             _inkSpent += Stopwatch.GetElapsedTime(started).TotalMilliseconds;
             _inkDrawn++;
-            return moving || (!rest && !ReducedMotion);
+            return moving || InkDusk.Opacity > 0 || (!rest && !ReducedMotion);
+        }
+
+        /// <summary>The page goes darker as the ropes give way: this is how you see that it is about to close.</summary>
+        void InkDim(double strain)
+        {
+            double k = Math.Clamp((strain - 0.58) / 0.42, 0, 1), want = 0.66 * k * k * (3 - 2 * k), now = InkDusk.Opacity;
+            if (now == want) return;
+            now += (want - now) * 0.35;
+            InkDusk.Opacity = Math.Abs(now - want) < 0.01 ? want : now;
+            InkDusk.Visibility = InkDusk.Opacity > 0 ? Visibility.Visible : Visibility.Collapsed;
         }
 
         /// <summary>Where the cover is, while the music page shows one.</summary>

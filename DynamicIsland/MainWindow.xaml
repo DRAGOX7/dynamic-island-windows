@@ -1157,6 +1157,9 @@
                     </Grid>
                 </Grid>
             </Grid>
+
+            <!-- The Ink look: falls over the page while the ropes give way, before the island closes. -->
+            <Rectangle x:Name="InkDusk" Fill="Black" Opacity="0" Visibility="Collapsed" IsHitTestVisible="False"/>
         </Grid>
 
         <!-- The fabric curves away at the island's edge: the same outline, drawn softly inside it. -->
