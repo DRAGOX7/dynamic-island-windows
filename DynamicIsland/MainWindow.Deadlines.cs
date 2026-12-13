@@ -72,7 +72,7 @@ namespace DynamicIsland
         {
             if (!DeadlinesOn) return;
             _ = _moodle.RefreshAsync(); // does nothing until the last copy is half an hour old
-            if (_expanded && _tabPanel == WidgetsTab) RenderDeadlines();
+            if ((_expanded && _tabPanel == WidgetsTab) || SideOpen("due")) RenderDeadlines();
 
             var now = DueClock();
             var tell = _settings.Deadlines.Where(d => Deadlines.StageFor(d, now, _settings.DeadlineFirst, _settings.DeadlineLast) > 0).OrderBy(d => d.Due).ToList();
@@ -130,6 +130,7 @@ namespace DynamicIsland
             string drawn = $"{state}|{now.Date}|" + string.Join("|", rows.Select(d => $"{d.Id} {d.Title} {d.Due.Ticks} {d.Done} {DueColour(d, now)} {d.Due <= now}"));
             if (drawn == _dueDrawn) return;
             _dueDrawn = drawn;
+            RenderSideDeadlines(rows.Where(d => !d.Done).ToList(), now);
 
             DueList.Children.Clear();
             DueMore.Text = "";

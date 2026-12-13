@@ -59,6 +59,7 @@ shortcut of their own.
 **Expanded tabs**
 1. **Now playing**: large art, a soft glow over the page in the colours of the cover, title, artist, **live synced lyrics** (LRCLIB),
    a seekable progress bar, previous / play / next, plus a calendar strip and clock.
+   The pencil at the top swaps the calendar for a big clock, the weather, your deadlines or the next prayer.
    Works with any app that publishes to Windows media controls: Spotify, browsers/YouTube, Apple Music, VLC and more.
 2. **Shelf + clipboard**: the file drop zone with drag-out. A file can be opened, sent with Windows Share, or
    converted: pictures to PNG, JPG or a small JPG; sound to MP3, M4A or WAV; video to MP4 or MP3. The result is
@@ -74,6 +75,7 @@ shortcut of their own.
    processor, memory and network use, and a camera mirror that can fill the whole island. You can add your next
    meetings, your Claude Code tokens for the week (counted from its logs on this PC) the prayer times and the battery. The page widens to
    fit any four of them; with more, the edge fades and the mouse wheel or the arrows scroll.
+   The pencil at the top lets you drag them into place, add others and take them off, right on the page.
 7. **Controls**: up to twelve tiles out of twenty, in your order. Wi-Fi, Bluetooth, microphone, dark mode, live
    captions, screenshot, keep awake, sound, switch output, mirror, teleprompter, translate what you copied, focus and more.
    **Copy text** reads text out of anything on screen, Arabic included. **Pick a colour** copies a colour as hex.
@@ -98,7 +100,7 @@ shortcut of their own.
 | Look | Notch or floating pill, three sizes, what an empty island shows, movement, colour, the glow on the music page |
 | Closed island | Every notice on its own switch, the second bubble, the to-do reminders' chime and how long "later" is, a reminder to rest your eyes |
 | Notifications | Whether Windows' own pop-ups stay away, what a notice shows and for how long, when to keep quiet, and which apps |
-| Tabs, Widgets, Controls | What to show, dragged into your order |
+| Tabs, Widgets, Controls | What to show, dragged into your order. Also what sits beside the music |
 | Keys and mouse | Wheel, middle and right click, and your own shortcuts |
 | Calendar | Your private calendar link and how early to be told about a meeting, your Moodle link and when to be reminded |
 | Prayer times | Your city, how they are calculated, when to be told, and minutes to match your mosque |

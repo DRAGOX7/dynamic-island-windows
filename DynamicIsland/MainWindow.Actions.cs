@@ -211,11 +211,15 @@ namespace DynamicIsland
         }
 
         /// <summary>A word in the header of the open island, where the closed island would show its bar.</summary>
+        int _flashTurn;
+
         void Flash(string text)
         {
             if (!_expanded) return;
             HdrFlash.Text = text;
-            HdrFlash.BeginAnimation(OpacityProperty, new DoubleAnimationUsingKeyFrames
+            BtnEdit.Visibility = Visibility.Collapsed; // they share the space, so the pencil steps aside
+            int turn = ++_flashTurn;
+            var show = new DoubleAnimationUsingKeyFrames
             {
                 KeyFrames =
                 {
@@ -223,7 +227,9 @@ namespace DynamicIsland
                     new DiscreteDoubleKeyFrame(1, KeyTime.FromTimeSpan(TimeSpan.FromSeconds(1.3))),
                     new LinearDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.FromSeconds(1.6))),
                 },
-            });
+            };
+            show.Completed += (_, _) => { if (turn == _flashTurn) { HdrFlash.Text = ""; ShowEditButton(); } };
+            HdrFlash.BeginAnimation(OpacityProperty, show);
         }
 
         // ------------------------------------------------------------------ what the actions do

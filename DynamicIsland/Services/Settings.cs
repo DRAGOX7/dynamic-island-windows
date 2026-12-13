@@ -92,6 +92,8 @@ namespace DynamicIsland.Services
 
         // ---------- make it yours ----------
 
+        /// <summary>What sits beside the music: calendar, clock, weather, due or prayer.</summary>
+        public string HomeSide { get; set; } = "calendar";
         /// <summary>Widgets on the Widgets tab, in order.</summary>
         public List<string> Widgets { get; set; } = new() { "weather", "pc", "mirror" };
         /// <summary>Tab button names in the order you dragged them. Ones that are missing keep their usual place at the end.</summary>

@@ -57,7 +57,7 @@ namespace DynamicIsland
         void TickPrayers()
         {
             if (!PrayersOn) return;
-            if (_expanded && _tabPanel == WidgetsTab) RenderPrayers();
+            if ((_expanded && _tabPanel == WidgetsTab) || SideOpen("prayer")) RenderPrayers();
             if (NextPrayer() is not { } n) return;
             var left = n.next.At - PrayerClock();
             bool here = left <= TimeSpan.Zero;

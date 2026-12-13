@@ -42,7 +42,7 @@ namespace DynamicIsland
             BtnWidgetsLeft.Click += (_, _) => ScrollToHiddenWidget(false);
             BtnWidgetsRight.Click += (_, _) => ScrollToHiddenWidget(true);
             WidgetRow.MouseRightButtonUp += (_, e) => { e.Handled = true; OpenSettings("widgets"); };
-            WidgetsEmpty.MouseLeftButtonUp += (_, e) => { e.Handled = true; OpenSettings("widgets"); };
+            WidgetsEmpty.MouseLeftButtonUp += (_, e) => { e.Handled = true; StartWidgetEdit(); };
             LayoutWidgets();
             PrayerCard.MouseLeftButtonUp += (_, e) => { e.Handled = true; OpenSettings("prayer"); };
             WeatherCard.MouseLeftButtonUp += (_, e) => { e.Handled = true; _weatherAt = DateTime.MinValue; RefreshWeather(); };
@@ -180,18 +180,23 @@ namespace DynamicIsland
         double _widgetsNeed;
 
         double WidgetsWidth => _mirrorLarge ? PageWidth
+            : _arranging ? Math.Max(PageWidth, Math.Min(WidgetsMaxWidth, _screenWidth - 40)) // it keeps its size while widgets come and go
             : Math.Clamp(_widgetsNeed + TabHost.Margin.Left + TabHost.Margin.Right, PageWidth, Math.Max(PageWidth, Math.Min(WidgetsMaxWidth, _screenWidth - 40)));
+
+        /// <summary>Every widget there is, with the width it needs.</summary>
+        System.Collections.Generic.Dictionary<string, (Border card, double width)> WidgetCards() => new()
+        {
+            ["weather"] = (WeatherCard, 226), ["pc"] = (PcCard, 140), ["mirror"] = (MirrorCard, 150),
+            ["next"] = (NextCard, 200), ["usage"] = (UsageCard, 158), ["battery"] = (BatteryCard, 108),
+            ["prayer"] = (PrayerCard, 232), ["due"] = (DueCard, 236),
+        };
 
         /// <summary>Puts your widgets side by side. What is left over goes to the mirror, where space does the most good.</summary>
         void LayoutWidgets()
         {
+            if (_arranging) { PlaceEditTiles(false); return; }
             const double gap = WidgetGap;
-            var known = new System.Collections.Generic.Dictionary<string, (Border card, double width)>
-            {
-                ["weather"] = (WeatherCard, 226), ["pc"] = (PcCard, 140), ["mirror"] = (MirrorCard, 150),
-                ["next"] = (NextCard, 200), ["usage"] = (UsageCard, 158), ["battery"] = (BatteryCard, 108),
-                ["prayer"] = (PrayerCard, 232), ["due"] = (DueCard, 236),
-            };
+            var known = WidgetCards();
             var show = _mirrorLarge ? new() { "mirror" } : _settings.Widgets.Where(known.ContainsKey).Distinct().ToList();
             _widgetsNeed = show.Sum(w => known[w].width) + gap * (show.Count - 1);
             double room = WidgetsWidth - TabHost.Margin.Left - TabHost.Margin.Right;
@@ -290,7 +295,7 @@ namespace DynamicIsland
 
         async void RefreshUsage()
         {
-            if (_mirrorLarge || !_settings.Widgets.Contains("usage")) return;
+            if (_mirrorLarge || !WidgetShown("usage")) return;
             if (!_usage.Loaded) { UseToday.Text = "…"; UseNote.Text = "Counting your week"; }
             if (await _usage.RefreshAsync()) ShowUsage();
         }

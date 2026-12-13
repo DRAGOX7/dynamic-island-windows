@@ -74,7 +74,7 @@ namespace DynamicIsland
             _hoverOpen = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(settings.HoverDelay) };
             _hoverOpen.Tick += (_, _) => { _hoverOpen.Stop(); if (Root.IsMouseOver && !_expanded && !Asking) Expand(Bubble.IsMouseOver ? _bubbleTab : null); };
             _hoverClose = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(settings.CloseDelay) };
-            _hoverClose.Tick += (_, _) => { _hoverClose.Stop(); if (!Root.IsMouseOver && !_dragOut && !_typing && !_dialogOpen && !AnySliderDragging()) Collapse(); };
+            _hoverClose.Tick += (_, _) => { _hoverClose.Stop(); if (!Root.IsMouseOver && !_dragOut && !_typing && !Editing && !_dialogOpen && !AnySliderDragging()) Collapse(); };
 
             Root.MouseEnter += (_, _) =>
             {
@@ -176,6 +176,7 @@ namespace DynamicIsland
             InitSearch();
             InitMeetings();
             InitDeadlines();
+            InitCustomise();
             InitPrompter();
             InitGhost();
 
@@ -268,7 +269,7 @@ namespace DynamicIsland
         (double w, double h) ExpandedSize =>
             _tabPanel == SettingsTab ? (700, 400)
             : _tabPanel == SearchTab ? (SearchWidth, SearchHeight + (SearchNothing.Visibility == Visibility.Visible ? 26 : 0))
-            : _tabPanel == WidgetsTab ? (WidgetsWidth, _mirrorLarge ? 400 : 228)
+            : _tabPanel == WidgetsTab ? (WidgetsWidth, _mirrorLarge ? 400 : _arranging ? EditHeight : 228)
             : _tabPanel == MessagesTab ? (PageWidth, FeedHeight)
             : _tabPanel == ControlsTab ? (PageWidth, 228 + 52 * Math.Max(0, TileRows - 2))
             : (PageWidth, PageHeight);
@@ -789,7 +790,9 @@ namespace DynamicIsland
             if (tab == NotesTab) ShowTodos();
             if (tab == WidgetsTab) RefreshWidgets();
             if (tab == MessagesTab) ShowMessages();
-            if (tab != WidgetsTab) StopMirror();
+            if (tab != WidgetsTab) { StopMirror(); FinishWidgetEdit(true); }
+            if (tab == HomeTab) ShowSide(); else FinishSideEdit(true);
+            ShowEditButton();
             UpdateGlow();
             if (tab == SettingsTab) ShowSettingsPage(_setPage); else LeaveSettings();
             if (tab == AgentsTab) { RenderAgents(); UpdateConnectUi(null); }
@@ -810,6 +813,8 @@ namespace DynamicIsland
         void OnExpandedHidden()
         {
             StopMirror();
+            FinishWidgetEdit(true);
+            FinishSideEdit(true);
             LeaveSettings();
             if (_tabPanel == SearchTab) LeaveSearch();
             FlushNotes();

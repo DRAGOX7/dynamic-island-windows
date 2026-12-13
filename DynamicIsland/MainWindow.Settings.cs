@@ -491,6 +491,10 @@ namespace DynamicIsland
                 return null;
             }, problem));
             Note("The page grows to fit any four. With more, scroll with the mouse wheel or the arrows.");
+            Card("On the page itself",
+                Row("Move them where they are", "Or press the pencil at the top of the page", SetPill("Edit the page", () => { Expand(WidgetsTab); StartWidgetEdit(); })));
+            Card("Beside your music",
+                Choice("side", "Show", null, Side, v => { _settings.HomeSide = v; ShowSide(); }, AllSides.Select(s => (s.name, s.id)).ToArray()));
 
             Card("Weather",
                 Toggle("wx", "Show the weather", "From Open-Meteo", _settings.Weather, v => { _settings.Weather = v; _weatherAt = DateTime.MinValue; }),
