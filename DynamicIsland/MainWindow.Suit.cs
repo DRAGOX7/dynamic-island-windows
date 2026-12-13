@@ -29,12 +29,13 @@ namespace DynamicIsland
         FrameworkElement _kept; // the song stays in the closed island while a message hangs under it
 
         bool SuitOn => _settings.Look == "suit";
-        bool Hangs(Mode m) => SuitOn && m == Mode.Message;
+        bool Hangs(Mode m) => (SuitOn || InkOn) && m == Mode.Message;
 
         void InitSuit()
         {
             _cloth = new() { [Suit.Cut.Small] = ClothSmall, [Suit.Cut.Words] = ClothWords, [Suit.Cut.Message] = ClothMessage, [Suit.Cut.Home] = ClothHome, [Suit.Cut.Page] = ClothPage };
             foreach (var (cut, image) in _cloth) { var s = Suit.SizeOf(cut); image.Width = s.Width; image.Height = s.Height; }
+            InitInk();
             ApplyLook();
         }
 
@@ -52,9 +53,8 @@ namespace DynamicIsland
                 _clothPainted = default;
                 _clothShown = null;
                 foreach (var image in _cloth.Values) { image.BeginAnimation(OpacityProperty, null); image.Opacity = 0; image.Source = null; }
-                _hang.Snap(0);
                 _swing.Snap(0);
-                DropKept();
+                if (!InkOn) { _hang.Snap(0); DropKept(); }
             }
             ClothMessage.Opacity = 1; // shown and hidden with the thread
             UpdateSuit();
@@ -80,6 +80,7 @@ namespace DynamicIsland
         void UpdateSuit()
         {
             if (_cloth == null) return;
+            UpdateInk();
             if (SuitOn && _clothPainted != (Dpi, Floating)) PaintCloth();
             var now = ClothWanted();
             if (now == _clothShown) return;
@@ -118,7 +119,7 @@ namespace DynamicIsland
                 else _hangH.Snap(h);
                 _hang.Configure(ReducedMotion ? 0.25 : 0.55, ReducedMotion || _motion == 1 ? 1 : 0.68);
                 _hang.Target = 1;
-                if (!was && !ReducedMotion && _motion == 0)
+                if (!was && SuitOn && !ReducedMotion && _motion == 0) // ink does not swing
                 {
                     _swing.Configure(1.05, 0.25);
                     _swing.Value = _hang.Value < 0.05 ? -3.2 : _swing.Value;
@@ -138,9 +139,9 @@ namespace DynamicIsland
         Geometry HangShape(Geometry island)
         {
             double t = _hang.Value;
-            bool there = SuitOn && t > 0.01;
-            var show = there ? Visibility.Visible : Visibility.Collapsed;
-            if (ClothMessage.Visibility != show) ClothMessage.Visibility = SuitThread.Visibility = show;
+            bool there = (SuitOn || InkOn) && t > 0.01;
+            var show = there && SuitOn ? Visibility.Visible : Visibility.Collapsed;
+            if (ClothMessage.Visibility != show || SuitThread.Visibility != show) ClothMessage.Visibility = SuitThread.Visibility = show;
             if (!there) return island;
 
             double k = Math.Clamp(t, 0, 1), cx = WinW / 2, tied = _top.Value + Math.Max(0, _h.Value);
@@ -158,6 +159,7 @@ namespace DynamicIsland
             SuitThread.Y2 = Math.Max(tied, y + 1);
             SuitThread.RenderTransform = turn;
             var both = new CombinedGeometry(GeometryCombineMode.Union, island, body);
+            if (InkOn && Neck(cx, tied, y, k) is { } neck) both = new CombinedGeometry(GeometryCombineMode.Union, both, neck);
             both.Freeze();
             return both;
         }
@@ -165,7 +167,7 @@ namespace DynamicIsland
         /// <summary>The message's place in the window. Without the Suit look it fills the island itself, as it always has.</summary>
         void PlaceHang()
         {
-            bool hung = SuitOn && (_hang.Target != 0 || _hang.Value > 0.01);
+            bool hung = (SuitOn || InkOn) && (_hang.Target != 0 || _hang.Value > 0.01);
             MessageHang.Margin = new Thickness(0, IslandTop + (hung ? _hangFrom + ThreadLength : 0), 0, 0);
             if (!hung) { HangShift.Y = 0; HangTurn.Angle = 0; }
         }

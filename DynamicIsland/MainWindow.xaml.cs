@@ -584,6 +584,7 @@ namespace DynamicIsland
                 SuitEdge.Clip = g;
                 foreach (System.Windows.Shapes.Path edge in SuitEdge.Children) edge.Data = g;
             }
+            PlaceInk();
             PlaceBubble();
         }
 

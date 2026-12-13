@@ -17,6 +17,9 @@
             </Path.Effect>
         </Path>
 
+        <!-- The Ink look: its drops, strands and shine. Under the words, and not cut off at the island's edge. -->
+        <Canvas x:Name="InkLayer" IsHitTestVisible="False"/>
+
         <!-- The thread a message hangs on, in the Suit look. -->
         <Line x:Name="SuitThread" Visibility="Collapsed" Stroke="#E4E7EE" StrokeThickness="1.2" IsHitTestVisible="False" SnapsToDevicePixels="False"/>
 
@@ -410,6 +413,11 @@
                                     <Border x:Name="EArt" CornerRadius="16"/>
                                 </Grid>
                             </Border>
+
+                            <!-- The Ink look takes hold of the cover. Placed from the page's own corner. -->
+                            <Canvas Grid.ColumnSpan="2" IsHitTestVisible="False" Width="0" Height="0" HorizontalAlignment="Left" VerticalAlignment="Top">
+                                <Image x:Name="InkGrip" Canvas.Left="-22" Canvas.Top="-46" Stretch="Fill" Opacity="0"/>
+                            </Canvas>
 
                             <Grid Grid.Column="1" Margin="16,2,0,0">
                                 <Grid.RowDefinitions>

@@ -109,7 +109,7 @@ namespace DynamicIsland.Services
         public int HoverDelay { get; set; } = 130;
         public int CloseDelay { get; set; } = 320;
 
-        /// <summary>What the island is made of: black or suit.</summary>
+        /// <summary>What the island is made of: black, suit or ink.</summary>
         public string Look { get; set; } = "black";
         /// <summary>A soft light behind the song, in the colours of the cover.</summary>
         public bool MusicGlow { get; set; } = true;

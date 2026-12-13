@@ -259,6 +259,7 @@ namespace DynamicIsland
             // Opacity on the shape and content, not Root, so the full-screen hide (which animates Root) stays independent.
             IslandShape.BeginAnimation(OpacityProperty, anim);
             ContentHost.BeginAnimation(OpacityProperty, anim);
+            InkLayer.BeginAnimation(OpacityProperty, anim);
             if (_bubbleTab != null) Bubble.BeginAnimation(OpacityProperty, anim);
         }
     }

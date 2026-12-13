@@ -368,14 +368,14 @@ namespace DynamicIsland
         void BuildLook()
         {
             Card(null,
-                Choice("look", "Look", _settings.Look == "suit" ? "Red and navy fabric with a raised web" : null, _settings.Look, v =>
+                Choice("look", "Look", _settings.Look switch { "suit" => "Red and navy fabric with a raised web", "ink" => "Wet black ink that drips and takes hold", _ => null }, _settings.Look, v =>
                 {
                     _settings.Look = v;
                     ApplyLook();
                     ApplyAccent(); // the greys, the bars and the glow follow
                     ApplyMode(_mode, force: true);
                     RebuildSettingsPage();
-                }, ("Black", "black"), ("Suit", "suit")),
+                }, ("Black", "black"), ("Suit", "suit"), ("Ink", "ink")),
                 Choice("style", "Shape", null, _settings.Floating, v => { _settings.Floating = v; Restyle(); }, ("Notch", false), ("Floating pill", true)),
                 Choice("size", "Size when closed", null, _settings.ClosedSize, v => { _settings.ClosedSize = v; Restyle(); }, ("Slim", 0), ("Normal", 1), ("Large", 2)),
                 Choice("idle", "With nothing going on, show", null, _settings.IdleShows, v => { _settings.IdleShows = v; UpdateIdleText(); }, PrayersOn ? new[] { ("Nothing", "nothing"), ("Clock", "clock"), ("Battery", "battery"), ("What's next", "event"), ("Prayer", "prayer") }

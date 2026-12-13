@@ -97,7 +97,7 @@ shortcut of their own.
 | Page | What you can change |
 | --- | --- |
 | General | Start with Windows, how it opens and closes, staying out of the way, screen sharing, quick search, which display |
-| Look | Black or Suit (red and navy fabric with a raised web; messages hang on a thread), notch or floating pill, three sizes, what an empty island shows, movement, colour, the glow on the music page |
+| Look | Black, Suit (red and navy fabric with a raised web; messages hang on a thread) or Ink (wet black ink that drips, creeps along the top and takes hold of the cover), notch or floating pill, three sizes, what an empty island shows, movement, colour, the glow on the music page |
 | Closed island | Every notice on its own switch, the second bubble, the to-do reminders' chime and how long "later" is, a reminder to rest your eyes |
 | Notifications | Whether Windows' own pop-ups stay away, what a notice shows and for how long, when to keep quiet, and which apps |
 | Tabs, Widgets, Controls | What to show, dragged into your order. Also what sits beside the music |
