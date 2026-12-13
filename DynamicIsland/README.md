@@ -169,9 +169,10 @@ The shortcut and the switches for files, copied things and the web are in Settin
 
 - They must be on in Windows Settings > System > Notifications. While they are off there, no app's messages exist.
 - Windows shows its own pop-up too. **Only on the island** in Settings > Notifications keeps it away: it turns on Windows'
-  Do not disturb while the island runs, and off again when the island quits. If you had it on yourself, it stays on. If you
-  turn it off in Windows, the island takes that as your answer. Calls and the apps you gave priority in Windows can still pop
-  up, and Windows' notification sounds are quiet.
+  Do not disturb while the island runs, and puts it back as it was when the island quits. If you turn it off in Windows, the
+  island takes that as your answer. It uses the strict level, "alarms only", because the usual one still lets calls, priority
+  apps and the Snipping Tool through. So a call shows on the island like any message, and a click opens the app to answer it.
+  Alarms still pop up. Windows' notification sounds are quiet.
 - A one-time code in a message gets a **Copy** button. The code is kept out of the clipboard history.
 - Missed ones leave a small bubble until you open the list or read them in the app.
 - The text is hidden while an app uses your camera or microphone, and they wait while a focus round runs. Both can be
@@ -220,8 +221,9 @@ before each one and when it begins, and the closed island can count down to the 
 Paste your Moodle calendar link in Settings > Calendar. What you have to hand in is then a widget, with the course and the
 day, and a notice comes up a day before and again three hours before. Both times can be changed or switched off.
 
-- The link is made on Moodle's website: Calendar, Import or export calendars, Export calendar, All events, **Get calendar
-  URL**. Moodle puts "this week" in the link unless you choose otherwise; the island asks for the next 60 days instead.
+- The link is made on Moodle's website: Calendar, Import or export calendars, Export calendar. Choose All events and Recent
+  and next 60 days, because Moodle asks for both, then press **Get calendar URL**. With a shorter time in the link the island
+  still asks for 60 days.
 - Something due "Friday 0:00" is shown as Thursday 23:59, because that is what it means.
 - Moodle's link doesn't say what you have handed in. Tick it in the widget, in the notice or in Settings. A slip can be
   taken back for a few seconds in the widget, and any time in Settings.

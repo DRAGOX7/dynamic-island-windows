@@ -296,7 +296,7 @@ namespace DynamicIsland
                     if (v) _settings.NotifyMuted.RemoveAll(x => x == a.Key); else if (!_settings.NotifyMuted.Contains(a.Key)) _settings.NotifyMuted.Add(a.Key);
                     UpdateBubble();
                 })).ToArray());
-            Note("With “Only on the island”, calls and the apps you gave priority in Windows can still pop up by themselves. Windows' notification sounds are quiet too.");
+            Note("With “Only on the island”, calls from your apps show here as well: click one to open the app and answer. Alarms still pop up. Windows' notification sounds are quiet.");
         }
     }
 }

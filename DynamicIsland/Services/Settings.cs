@@ -172,6 +172,8 @@ namespace DynamicIsland.Services
         public bool NotifyOnlyHere { get; set; }
         /// <summary>The island turned Do not disturb on, so it is the one to turn it off.</summary>
         public bool QuietByIsland { get; set; }
+        /// <summary>How Do not disturb stood before that, in Windows' own words.</summary>
+        public string QuietBefore { get; set; }
         /// <summary>"all", "sender" or "app".</summary>
         public string NotifyShows { get; set; } = "all";
         public int NotifySeconds { get; set; } = 6;

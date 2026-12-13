@@ -712,7 +712,7 @@ namespace DynamicIsland
 
         bool NeedsMoodleLink => !DeadlinesOn || _moodle.Error != null;
 
-        FrameworkElement MoodleHelp() => Row("Moodle", "On its website: Calendar, Import or export calendars, Export calendar. Choose All events, press “Get calendar URL” and copy it", null);
+        FrameworkElement MoodleHelp() => Row("Moodle", "On its website: Calendar, Import or export calendars, Export calendar. Choose All events and Recent and next 60 days, press “Get calendar URL” and copy the link", null);
 
         void BuildAbout()
         {
