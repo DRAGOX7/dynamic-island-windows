@@ -309,6 +309,12 @@
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
 
+                <!-- The light behind the song. Two pictures, so that one can fade into the next. -->
+                <Grid x:Name="GlowLayer" Grid.RowSpan="2" Opacity="0" IsHitTestVisible="False" Width="640" Height="228" HorizontalAlignment="Center" VerticalAlignment="Top">
+                    <Image x:Name="GlowOld" Stretch="Fill"/>
+                    <Image x:Name="GlowNew" Stretch="Fill"/>
+                </Grid>
+
                 <!-- Header: tabs left, battery + settings right -->
                 <Grid x:Name="HeaderBar" Margin="22,8,18,0">
                     <StackPanel x:Name="TabBar" Orientation="Horizontal" VerticalAlignment="Center">

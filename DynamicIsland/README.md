@@ -57,7 +57,7 @@ shortcut of their own.
   finishes, a green check and the total time.
 
 **Expanded tabs**
-1. **Now playing**: large art with a coloured glow, title, artist, **live synced lyrics** (LRCLIB),
+1. **Now playing**: large art, a soft glow over the page in the colours of the cover, title, artist, **live synced lyrics** (LRCLIB),
    a seekable progress bar, previous / play / next, plus a calendar strip and clock.
    Works with any app that publishes to Windows media controls: Spotify, browsers/YouTube, Apple Music, VLC and more.
 2. **Shelf + clipboard**: the file drop zone with drag-out. A file can be opened, sent with Windows Share, or
@@ -95,7 +95,7 @@ shortcut of their own.
 | Page | What you can change |
 | --- | --- |
 | General | Start with Windows, how it opens and closes, staying out of the way, screen sharing, quick search, which display |
-| Look | Notch or floating pill, three sizes, what an empty island shows, movement, colour |
+| Look | Notch or floating pill, three sizes, what an empty island shows, movement, colour, the glow on the music page |
 | Closed island | Every notice on its own switch, the second bubble, the to-do reminders' chime and how long "later" is, a reminder to rest your eyes |
 | Notifications | Whether Windows' own pop-ups stay away, what a notice shows and for how long, when to keep quiet, and which apps |
 | Tabs, Widgets, Controls | What to show, dragged into your order |

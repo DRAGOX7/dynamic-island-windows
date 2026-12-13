@@ -396,7 +396,8 @@ namespace DynamicIsland
             Dot("From the music", null);
             foreach (var (name, hex) in Accents) Dot(name, hex);
             Card("Colour", Row(_settings.Accent == null ? "From the music" : Accents.FirstOrDefault(a => a.hex == _settings.Accent).name ?? "Your own",
-                _settings.Accent == null ? "Takes the colour of the cover" : "Used everywhere on the island", dots));
+                _settings.Accent == null ? "Takes the colour of the cover" : "Used everywhere on the island", dots),
+                Toggle("glow", "Glow on the music page", "A soft light in the colours of the cover", _settings.MusicGlow, v => { _settings.MusicGlow = v; UpdateGlow(); }));
         }
 
         /// <summary>After the shape or size of the closed island changed.</summary>

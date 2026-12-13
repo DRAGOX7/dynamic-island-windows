@@ -32,6 +32,7 @@ namespace DynamicIsland
             MakeBars(NPBars, _npBars, 3, 2.2);
             MakeBars(EBars, _expandedBars, 3, 2.2);
 
+            InitGlow();
             _media = new MediaService(Dispatcher);
             _media.Changed += OnMediaChanged;
             _media.ArtChanged += OnArtChanged;
@@ -94,6 +95,7 @@ namespace DynamicIsland
                 FetchLyrics();
             }
             TickMusic();
+            UpdateGlow();
             UpdateMode();
             UpdateCaptureState();
         }
@@ -122,7 +124,8 @@ namespace DynamicIsland
             EArt.Background = art == null ? null : b;
             EArtPlaceholder.Visibility = art == null ? Visibility.Visible : Visibility.Collapsed;
 
-            var c = _settings.Accent == null ? ArtColor.Extract(art) : ((SolidColorBrush)FindResource("Accent")).Color;
+            var (c, second) = _settings.Accent == null ? ArtColor.Pair(art) : ArtColor.With(((SolidColorBrush)FindResource("Accent")).Color);
+            SetGlowColours(c, second, art != null);
             var dur = TimeSpan.FromMilliseconds(600);
             _accent.BeginAnimation(SolidColorBrush.ColorProperty, new ColorAnimation(c, dur));
             GlowStop.BeginAnimation(GradientStop.ColorProperty,

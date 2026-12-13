@@ -262,7 +262,7 @@ namespace DynamicIsland
             return _settings.ClosedSize switch { 0 => (w * 0.9, h - 4), 2 => (w * 1.12, h + 6), _ => (w, h) };
         }
 
-        const double PageWidth = 640;
+        const double PageWidth = 640, PageHeight = 228;
 
         /// <summary>Some pages need more room than others.</summary>
         (double w, double h) ExpandedSize =>
@@ -271,7 +271,7 @@ namespace DynamicIsland
             : _tabPanel == WidgetsTab ? (WidgetsWidth, _mirrorLarge ? 400 : 228)
             : _tabPanel == MessagesTab ? (PageWidth, FeedHeight)
             : _tabPanel == ControlsTab ? (PageWidth, 228 + 52 * Math.Max(0, TileRows - 2))
-            : (PageWidth, 228);
+            : (PageWidth, PageHeight);
 
         (double w, double h) NormalSize(Mode m) => (m, Floating) switch
         {
@@ -790,6 +790,7 @@ namespace DynamicIsland
             if (tab == WidgetsTab) RefreshWidgets();
             if (tab == MessagesTab) ShowMessages();
             if (tab != WidgetsTab) StopMirror();
+            UpdateGlow();
             if (tab == SettingsTab) ShowSettingsPage(_setPage); else LeaveSettings();
             if (tab == AgentsTab) { RenderAgents(); UpdateConnectUi(null); }
             if (tab == ControlsTab) RefreshControls();
