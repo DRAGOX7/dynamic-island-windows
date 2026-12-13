@@ -318,16 +318,16 @@ namespace DynamicIsland
                 return;
             }
             _editOrder = EditRowNow(g.Slot);
-            Drop(g);
+            LetGo(g);
         }
 
         /// <summary>The drag ended without letting go, because another window came up for example. It goes back to where it was.</summary>
         void EditLost()
         {
-            if (_grab is { } g) Drop(g);
+            if (_grab is { } g) LetGo(g);
         }
 
-        void Drop(EditGrab g)
+        void LetGo(EditGrab g)
         {
             _grab = null;
             if (_editTiles.TryGetValue(g.Id, out var t))
