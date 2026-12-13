@@ -51,7 +51,8 @@ namespace DynamicIsland
                 PlaceBubble();
                 return;
             }
-            Bubble.Background = Brushes.Black;
+            // A piece of the same fabric: the dark one, because of the icon on it.
+            Bubble.Background = SuitOn && ClothWords.Source is { } cloth ? new ImageBrush(cloth) { Viewbox = new Rect(0.53, 0, 0.055, 0.5), Stretch = Stretch.UniformToFill, AlignmentY = AlignmentY.Top } : Brushes.Black;
             double h = FullSize(Mode.Timer).h;
             Bubble.Height = h;
             Bubble.Width = Floating ? h : h + 4;

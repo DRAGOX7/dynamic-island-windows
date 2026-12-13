@@ -14,11 +14,11 @@ namespace DynamicIsland
         Color _glowNear, _glowFar;
         bool _hasGlow, _glowShown;
         (Color, Color, double) _glowPainted;
-        (bool, Color) _glowWriting;
+        (bool, Color, bool) _glowWriting;
         int _glowTurn;
         readonly SolidColorBrush _songColour = new(Colors.White), _songTimes = new(Color.FromRgb(0x8E, 0x8E, 0x93)), _songArtist = new(Color.FromRgb(0x8E, 0x8E, 0x93));
 
-        bool GlowOn => _settings.MusicGlow && _hasGlow && _media is { HasSession: true };
+        bool GlowOn => _settings.MusicGlow && !SuitOn && _hasGlow && _media is { HasSession: true };
 
         void InitGlow()
         {
@@ -39,14 +39,14 @@ namespace DynamicIsland
         {
             if (_media == null) return;
             bool on = GlowOn;
-            ArtGlow.Visibility = on ? Visibility.Collapsed : Visibility.Visible; // the small one it replaces
+            ArtGlow.Visibility = on || SuitOn ? Visibility.Collapsed : Visibility.Visible; // the small one it replaces
             var slow = TimeSpan.FromMilliseconds(ReducedMotion ? 0 : 900);
-            if (_glowWriting != (on, _glowNear))
+            if (_glowWriting != (on, _glowNear, SuitOn))
             {
-                _glowWriting = (on, _glowNear);
+                _glowWriting = (on, _glowNear, SuitOn);
                 void To(SolidColorBrush b, Color c) => b.BeginAnimation(SolidColorBrush.ColorProperty, new ColorAnimation(c, slow));
                 var song = Glow.Readable(_glowNear);
-                var grey = Color.FromRgb(0x8E, 0x8E, 0x93);
+                var grey = SuitOn ? Suit.Secondary : Color.FromRgb(0x8E, 0x8E, 0x93);
                 To(_songColour, on ? song : Colors.White);
                 To(_songTimes, on ? song : grey);
                 To(_songArtist, on ? Color.FromRgb(0xC7, 0xC7, 0xCC) : grey);

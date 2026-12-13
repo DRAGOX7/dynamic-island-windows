@@ -35,7 +35,7 @@ namespace DynamicIsland
         bool Asking => _mode is Mode.Message or Mode.Alert or Mode.Approve or Mode.Question or Mode.Prompter || (_mode == Mode.Notice && _noticeHasActions);
 
         /// <summary>Window height for a state: the island, its shadow and some room to bounce.</summary>
-        double HeightFor(Mode m) => m is Mode.Expanded or Mode.Approve or Mode.Question or Mode.Prompter ? Math.Max(WinH, SizeFor(m).h + 92) : CompactH;
+        double HeightFor(Mode m) => m is Mode.Expanded or Mode.Approve or Mode.Question or Mode.Prompter ? Math.Max(WinH, SizeFor(m).h + 92) : Hangs(m) ? HangHeight : CompactH;
 
         readonly Settings _settings;
         readonly Spring _w = new(184, 0.05), _h = new(30, 0.05), _r = new(12, 0.02), _ear = new(7, 0.02), _top = new(0, 0.05);
@@ -157,6 +157,7 @@ namespace DynamicIsland
         void OnLoaded(object sender, RoutedEventArgs e)
         {
             InitTabs();
+            InitSuit(); // first: the others pick up its greys
             InitActions(); // before the parts that offer them
             InitMusic();
             InitTray();
@@ -354,6 +355,7 @@ namespace DynamicIsland
                 else m = Mode.Idle;
             }
             ApplyMode(m);
+            UpdateSuit();
             UpdateBubble();
         }
 
@@ -378,13 +380,26 @@ namespace DynamicIsland
             var (w, h) = SizeFor(m);
             double r = RadiusFor(m, h);
             double ear = Floating || Thin(m) ? 0 : m is Mode.Expanded or Mode.Alert or Mode.Approve or Mode.Question or Mode.Prompter ? 14 : m == Mode.Message ? 10 : 7;
-            SpringTo(w, h, r, ear);
+            bool hang = Hangs(m);
+            if (hang)
+            {
+                // The closed island stays as it was, and the message comes down from it.
+                var (iw, ih) = FullSize(_panel == MusicPanel || _kept == MusicPanel ? Mode.Music : Mode.Idle);
+                SpringTo(iw, ih, Floating ? ih / 2 : ih / 2 - 1, Floating ? 0 : 7);
+                SetHang(true, w, h, ih);
+            }
+            else
+            {
+                SpringTo(w, h, r, ear);
+                SetHang(false, 0, 0, 0);
+            }
             _top.Target = !Floating ? 0 : Thin(m) ? LineTop : IslandTop;
 
             var panel = PanelFor(m);
             panel.Width = w; panel.Height = h;
             ShowPanel(panel);
             OnModeEntered(m);
+            UpdateSuit();
             OnLineMaybeChanged();
             StartRendering();
         }
@@ -544,7 +559,7 @@ namespace DynamicIsland
             double dt = _lastFrame < 0 ? 1 / 60.0 : Math.Min(now - _lastFrame, 1 / 20.0);
             _lastFrame = now;
 
-            bool moving = _w.Step(dt) | _h.Step(dt) | _r.Step(dt) | _ear.Step(dt) | _top.Step(dt);
+            bool moving = _w.Step(dt) | _h.Step(dt) | _r.Step(dt) | _ear.Step(dt) | _top.Step(dt) | _hang.Step(dt) | _swing.Step(dt) | _hangH.Step(dt);
             if (moving) UpdateShape();
             bool bars = AnimateBars(dt);
 
@@ -561,8 +576,14 @@ namespace DynamicIsland
         void UpdateShape()
         {
             var g = BuildShape(Math.Max(0, _w.Value), Math.Max(0, _h.Value), Math.Max(0, _r.Value), Math.Max(0, _ear.Value));
+            g = HangShape(g);
             IslandShape.Data = g;
             ContentHost.Clip = g;
+            if (SuitOn)
+            {
+                SuitEdge.Clip = g;
+                foreach (System.Windows.Shapes.Path edge in SuitEdge.Children) edge.Data = g;
+            }
             PlaceBubble();
         }
 
@@ -603,7 +624,8 @@ namespace DynamicIsland
         void ApplyLayoutForStyle()
         {
             foreach (FrameworkElement p in ContentHost.Children)
-                p.Margin = new Thickness(0, p == LinePanel ? (Floating ? LineTop : 0) : IslandTop, 0, 0);
+                if (p != MessageHang) p.Margin = new Thickness(0, p == LinePanel ? (Floating ? LineTop : 0) : IslandTop, 0, 0);
+            PlaceHang();
             StyleBubble();
         }
 
@@ -618,7 +640,10 @@ namespace DynamicIsland
             if (next == _panel) return;
             var prev = _panel;
             _panel = next;
-            if (prev != null) FadeOut(prev, 0.9);
+            if (_kept != null && next == _kept) { _kept = null; FadeOut(prev, 0.9); return; } // it never left
+            if (!Hangs(_mode)) DropKept();
+            if (prev == MusicPanel && Hangs(_mode)) _kept = prev;
+            else if (prev != null) FadeOut(prev, 0.9);
             FadeIn(next, 0.88, 70);
         }
 
@@ -638,7 +663,7 @@ namespace DynamicIsland
             var fade = new DoubleAnimation(0, dur) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn } };
             fade.Completed += (_, _) =>
             {
-                if (_panel != el && _tabPanel != el) { el.Visibility = Visibility.Collapsed; el.Effect = null; }
+                if (_panel != el && _tabPanel != el && _kept != el) { el.Visibility = Visibility.Collapsed; el.Effect = null; }
             };
             el.BeginAnimation(OpacityProperty, fade);
             if (ReducedMotion) return;
@@ -793,6 +818,7 @@ namespace DynamicIsland
             if (tab != WidgetsTab) { StopMirror(); FinishWidgetEdit(true); }
             if (tab == HomeTab) ShowSide(); else FinishSideEdit(true);
             ShowEditButton();
+            UpdateSuit();
             UpdateGlow();
             if (tab == SettingsTab) ShowSettingsPage(_setPage); else LeaveSettings();
             if (tab == AgentsTab) { RenderAgents(); UpdateConnectUi(null); }

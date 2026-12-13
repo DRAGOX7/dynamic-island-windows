@@ -1,0 +1,232 @@
+using System;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+
+namespace DynamicIsland.Services
+{
+    /// <summary>
+    /// The Suit look: red knitted fabric with a raised web, lit from above. Each piece is worked out once, off the main thread, and is
+    /// a still picture from then on. Wherever there are words, the fabric is kept dark enough to read them.
+    /// </summary>
+    public static class Suit
+    {
+        public enum Cut { Small, Words, Message, Home, Page }
+
+        /// <summary>The greys used on fabric. The usual ones are too dim on red.</summary>
+        public static readonly Color Secondary = Color.FromRgb(0xC9, 0xC1, 0xC4), Tertiary = Color.FromRgb(0xA8, 0x9F, 0xA3);
+
+        /// <summary>The brightest the fabric may be behind small words, behind everything on a page, and behind large buttons.</summary>
+        public const double MostWords = 0.055, MostPage = 0.033, MostButtons = 0.11;
+
+        sealed class Pattern
+        {
+            public double W, H;                                    // in the page's own units
+            public double X, Y;                                    // where the web starts, in half units like everything below
+            public double First, Grow, Reach, Cord, Turn, Head;
+            public double LampX, LampY, LampZ;
+            public int Spokes;
+            public bool Seam;                                      // red on the left, navy on the right
+            public (Rect at, double most)[] Quiet = Array.Empty<(Rect, double)>();
+        }
+
+        static Pattern For(Cut cut, bool floating) => cut switch
+        {
+            // The web comes out from behind the cover, and a seam runs between the music and the calendar.
+            Cut.Home => new Pattern
+            {
+                W = 640, H = 228, X = 149, Y = 258, Spokes = 18, First = 25.4, Grow = 1.36, Reach = 900, Cord = 2.5, Turn = 0.02, Head = floating ? 10 : 58,
+                LampX = -40, LampY = -190, LampZ = 430, Seam = true,
+                Quiet = new[]
+                {
+                    (new Rect(22, 12, 596, 24), MostWords), (new Rect(140, 46, 316, 62), MostWords), (new Rect(140, 148, 316, 22), MostWords),
+                    (new Rect(220, 174, 180, 34), MostButtons), (new Rect(468, 44, 154, 170), MostPage),
+                },
+            },
+            // Everything else that is open. Words can be anywhere, so it is dark all over.
+            Cut.Page => new Pattern
+            {
+                W = 880, H = 420, X = 880, Y = -40, Spokes = 26, First = 30, Grow = 1.40, Reach = 1000, Cord = 2.4, Turn = 0.01, Head = floating ? 10 : 46,
+                LampX = 700, LampY = -190, LampZ = 430, Quiet = new[] { (new Rect(0, 0, 880, 420), MostPage) },
+            },
+            Cut.Message => new Pattern
+            {
+                W = 420, H = 80, X = 420, Y = -26, Spokes = 15, First = 30, Grow = 1.50, Reach = 560, Cord = 2.2, Turn = 0.03, Head = 1,
+                LampX = 300, LampY = -180, LampZ = 300, Quiet = new[] { (new Rect(62, 12, 344, 56), 0.04) },
+            },
+            _ => new Pattern
+            {
+                W = 640, H = 64, X = 640, Y = -34, Spokes = 20, First = 40, Grow = 1.46, Reach = 620, Cord = 2.2, Turn = 0.01, Head = floating ? 1 : 10,
+                LampX = 580, LampY = -120, LampZ = 260, Quiet = cut == Cut.Words ? new[] { (new Rect(0, 0, 640, 64), MostPage) } : Array.Empty<(Rect, double)>(),
+            },
+        };
+
+        public static Size SizeOf(Cut cut) { var p = For(cut, false); return new Size(p.W, p.H); }
+
+        // The spokes are not evenly spread, or it looks like a target and not like a web.
+        static readonly double[] Uneven = { -.133, -.084, .096, .026, -.13, -.021, -.007, -.109, .075, -.124, -.035, .005, -.022, .028, .076, .146, -.069, .048 };
+        const double Sag = 0.17;
+
+        static double Smooth(double a, double b, double x)
+        {
+            double t = Math.Clamp((x - a) / (b - a), 0, 1);
+            return t * t * (3 - 2 * t);
+        }
+        static double Mix(double a, double b, double t) => a + (b - a) * t;
+        static double Round(double x) => Math.Sqrt(Math.Clamp(1 - x * x, 0, 1));
+        static (double r, double g, double b) Lin(int hex) => (Math.Pow((hex >> 16 & 255) / 255.0, 2.2), Math.Pow((hex >> 8 & 255) / 255.0, 2.2), Math.Pow((hex & 255) / 255.0, 2.2));
+        static readonly (double r, double g, double b) RedDeep = Lin(0x3A060B), RedLit = Lin(0xE0141F), NavyDeep = Lin(0x0A1226), NavyLit = Lin(0x24467F), CordColour = Lin(0x15161B), Shine = Lin(0xF2F4FF), Warm = Lin(0xFF6A5E);
+
+        /// <summary>How far each side of the seam a point is. It bows out around the words, as the panel on a suit does.</summary>
+        static double SeamAt(double y) => 919 - 150 * Math.Pow(Math.Abs((y - 215) / 240), 3);
+
+        /// <summary>A fine six-sided knit, 1 in the middle of a stitch.</summary>
+        static double Knit(double x, double y)
+        {
+            const double p = 4.6, q = p * 1.7320508;
+            double best = 9;
+            for (int o = 0; o < 2; o++)
+            {
+                double a = x / p + o * 0.5, b = y / q + o * 0.5;
+                a = a - Math.Floor(a) - 0.5;
+                b = (b - Math.Floor(b) - 0.5) * 1.7320508;
+                best = Math.Min(best, a * a + b * b);
+            }
+            return Math.Clamp(1 - Math.Sqrt(best) / 0.58, 0, 1);
+        }
+
+        struct Spot { public float Height, Line, Cord, Side, Quiet, Most, Stitch; }
+
+        static Spot Look(Pattern p, double[] edges, double x, double y)
+        {
+            var s = new Spot();
+
+            // How close the nearest words are: 0 on them, 1 well away from them.
+            double far = 1, most = 1.2;
+            foreach (var (at, limit) in p.Quiet)
+            {
+                double dx = Math.Max(0, Math.Max(at.Left * 2 - x, x - at.Right * 2)), dy = Math.Max(0, Math.Max(at.Top * 2 - y, y - at.Bottom * 2));
+                double k = Smooth(0, 34, Math.Sqrt(dx * dx + dy * dy));
+                far = Math.Min(far, k);
+                most = Math.Min(most, Math.Exp(Mix(Math.Log(limit), Math.Log(1.2), k)));
+            }
+            s.Most = (float)most;
+            double still = Mix(0.34, 1, far);
+            s.Quiet = (float)still;
+
+            // The web: straight spokes, and rings that hang a little between them.
+            double X = x - p.X, Y = y - p.Y, r = Math.Sqrt(X * X + Y * Y) + 1e-3;
+            double a = Math.Atan2(Y, X) / (2 * Math.PI) + p.Turn;
+            a = (a - edges[0]) - Math.Floor(a - edges[0]) + edges[0];
+            int i = Math.Clamp((int)((a - edges[0]) * p.Spokes), 0, p.Spokes - 1);
+            while (i > 0 && a < edges[i]) i--;
+            while (i < p.Spokes - 1 && a >= edges[i + 1]) i++;
+            double lo = edges[i], hi = edges[i + 1], t = (a - lo) / (hi - lo);
+            double spoke = r < p.First * 0.6 ? 99 : r * Math.Sin(Math.Min(Math.Min(a - lo, hi - a) * 2 * Math.PI, Math.PI / 2));
+            double k2 = Math.Log(r / (1 - Sag * 4 * t * (1 - t)) / p.First) / Math.Log(p.Grow);
+            double slope = 4 * Sag * (1 - 2 * t) / Math.Max((hi - lo) * 2 * Math.PI, 0.05);
+            double ring = k2 < -0.5 ? 99 : Math.Abs(k2 - Math.Round(k2)) * Math.Log(p.Grow) * r / Math.Sqrt(1 + slope * slope);
+
+            double side = p.Seam ? SeamAt(y) - x : 999;
+            double cord = p.Cord * Mix(1, 0.62, Smooth(150, p.Reach, r));
+            double line = side > 2 ? Math.Min(spoke / 1.08, ring) / cord : 99;
+            s.Side = (float)side;
+            s.Cord = (float)cord;
+            s.Line = (float)line;
+            s.Stitch = (float)Knit(x, y);
+            double red = Smooth(-0.6, 0.6, side);
+            double puff = 1 - Math.Exp(-Math.Min(Math.Min(spoke, ring), 40) / 9);
+            double fold = 5 * (Math.Sin(x * 0.0071 + y * 0.0113 + 0.6) + 0.7 * Math.Sin(x * 0.0167 - y * 0.0093 + 2.1) + 0.5 * Math.Sin(x * 0.0049 - y * 0.0211));
+            s.Height = (float)(Round(Math.Min(line, 1)) * cord * Mix(0.35, 1, still) + puff * 2.6 * Mix(0.4, 1, still) * red + Round(Math.Min(Math.Abs(side) / 3.2, 1)) * 3.2
+                + s.Stitch * 0.62 * Mix(0.4, 1, still) + fold);
+            return s;
+        }
+
+        static double Pow(double v, int n) { double r = 1; while (n > 0) { if ((n & 1) == 1) r *= v; v *= v; n >>= 1; } return r; }
+
+        public static BitmapSource Paint(Cut cut, double scale, bool floating)
+        {
+            var p = For(cut, floating);
+            int w = (int)Math.Round(p.W * scale), h = (int)Math.Round(p.H * scale);
+            int fine = scale < 1.6 ? 2 : 1;                       // the cords are thin: on an ordinary display they need smoothing
+            int W = w * fine, H = h * fine;
+            double step = 2 / (scale * fine);                     // half units from one spot to the next
+            var edges = new double[p.Spokes + 1];
+            for (int i = 0; i < p.Spokes; i++) edges[i] = (i + Uneven[i % Uneven.Length]) / p.Spokes;
+            edges[p.Spokes] = edges[0] + 1;
+
+            var spots = new Spot[W * H];
+            var half = new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount / 2) };
+            Parallel.For(0, H, half, y => { for (int x = 0; x < W; x++) spots[y * W + x] = Look(p, edges, (x + 0.5) * step, (y + 0.5) * step); });
+
+            var px = new byte[w * h * 4];
+            Parallel.For(0, h, half, py =>
+            {
+                var noise = new Random(py * 7919 + 7);
+                for (int qx = 0; qx < w; qx++)
+                {
+                    double R = 0, G = 0, B = 0;
+                    for (int j = 0; j < fine; j++)
+                        for (int i = 0; i < fine; i++)
+                        {
+                            Light(p, spots, W, H, qx * fine + i, py * fine + j, step, out double r, out double g, out double b);
+                            R += r; G += g; B += b;
+                        }
+                    int at = (py * w + qx) * 4, n = fine * fine;
+                    // A little noise hides the steps between dark shades.
+                    px[at] = Byte(B / n, noise); px[at + 1] = Byte(G / n, noise); px[at + 2] = Byte(R / n, noise); px[at + 3] = 255;
+                }
+            });
+            var bmp = BitmapSource.Create(w, h, 96 * scale, 96 * scale, PixelFormats.Pbgra32, null, px, w * 4);
+            bmp.Freeze();
+            return bmp;
+        }
+
+        static byte Byte(double v, Random noise) => (byte)Math.Clamp(Math.Pow(Math.Clamp(v, 0, 1), 1 / 2.2) * 255 + noise.NextDouble(), 0, 255);
+
+        static void Light(Pattern p, Spot[] spots, int W, int H, int ix, int iy, double step, out double r, out double g, out double b)
+        {
+            ref var s = ref spots[iy * W + ix];
+            int l = Math.Max(ix - 1, 0), m = Math.Min(ix + 1, W - 1), u = Math.Max(iy - 1, 0), d = Math.Min(iy + 1, H - 1);
+            double nx = -(spots[iy * W + m].Height - spots[iy * W + l].Height) / ((m - l) * step), ny = -(spots[d * W + ix].Height - spots[u * W + ix].Height) / ((d - u) * step);
+            double nl = 1 / Math.Sqrt(nx * nx + ny * ny + 1), nz = nl;
+            nx *= nl; ny *= nl;
+
+            double x = (ix + 0.5) * step, y = (iy + 0.5) * step;
+            (double diffuse, double towards) Lamp(double lx, double ly, double lz)
+            {
+                lx -= x; ly -= y;
+                double q = 1 / Math.Sqrt(lx * lx + ly * ly + lz * lz);
+                lx *= q; ly *= q; lz *= q;
+                double hz = lz + 1, e = 1 / Math.Sqrt(lx * lx + ly * ly + hz * hz);
+                return (Math.Max(0, nx * lx + ny * ly + nz * lz), Math.Max(0, (nx * lx + ny * ly + nz * hz) * e));
+            }
+            var (dif, spec) = Lamp(p.LampX, p.LampY, p.LampZ);
+            spec = Pow(spec, 46);
+            double sheen = Pow(Lamp(p.LampX + 60, p.LampY, p.LampZ * 1.2).towards, 9);
+
+            double cx = x - p.X + 30, cy = (y - p.Y) * 1.2, fall = Math.Exp(-Math.Pow(Math.Sqrt(cx * cx + cy * cy) / (p.Reach * 0.44), 1.5));
+            double red = Smooth(-0.6, 0.6, s.Side), still = s.Quiet, kr = fall * 0.95 + 0.03, kn = Smooth(480, 60, Math.Abs(y - p.H * 0.3) + 60) * 0.55;
+            double knit = 0.5 + 0.5 * Math.Pow(s.Stitch, 0.6), rim = Math.Exp(-Math.Clamp(s.Line - 1, 0, 9) * s.Cord / 3.2);
+            double shade = s.Line > 1 ? 1 - 0.55 * rim * Mix(0.4, 1, still) : 1;
+            double dark = Math.Max(Math.Sqrt(Math.Clamp(1.15 - s.Line, 0, 1)), Math.Clamp(1.2 - Math.Abs(s.Side) / 3.2, 0, 1)), cover = dark * Mix(0.72, 1, still);
+            double white = spec * Mix(0.10, 1.5, dark) * Mix(0.12, 1, still) * Mix(0.35, 1, fall), warm = sheen * 0.05 * fall * (1 - dark), lit = dif * 1.25 + 0.05;
+            double top = Mix(0.02, 1, Smooth(0, p.Head, y));       // black where it meets the edge of the screen
+
+            double One(double nd, double nt, double rd, double rt, double c, double w, double o) =>
+                (Mix(Mix(Mix(nd, nt, kn), Mix(rd, rt, kr), red) * knit * shade, c, cover) * lit + white * w + warm * o) * top;
+            r = One(NavyDeep.r, NavyLit.r, RedDeep.r, RedLit.r, CordColour.r, Shine.r, Warm.r);
+            g = One(NavyDeep.g, NavyLit.g, RedDeep.g, RedLit.g, CordColour.g, Shine.g, Warm.g);
+            b = One(NavyDeep.b, NavyLit.b, RedDeep.b, RedLit.b, CordColour.b, Shine.b, Warm.b);
+
+            // Never brighter than the words on it allow. It levels off slowly, so the web can still be seen.
+            double bright = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+            if (s.Most < 1 && bright > 1e-6)
+            {
+                double k = s.Most * (1 - Math.Exp(-bright / s.Most)) / bright;
+                r *= k; g *= k; b *= k;
+            }
+        }
+    }
+}

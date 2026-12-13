@@ -127,7 +127,8 @@ namespace DynamicIsland
             var (c, second) = _settings.Accent == null ? ArtColor.Pair(art) : ArtColor.With(((SolidColorBrush)FindResource("Accent")).Color);
             SetGlowColours(c, second, art != null);
             var dur = TimeSpan.FromMilliseconds(600);
-            _accent.BeginAnimation(SolidColorBrush.ColorProperty, new ColorAnimation(c, dur));
+            // On red fabric the cover's own colour can vanish, so the bars are silver there.
+            _accent.BeginAnimation(SolidColorBrush.ColorProperty, new ColorAnimation(SuitOn && _settings.Accent == null ? Color.FromRgb(0xEC, 0xEA, 0xEC) : c, dur));
             GlowStop.BeginAnimation(GradientStop.ColorProperty,
                 new ColorAnimation(Color.FromArgb(art == null ? (byte)0 : (byte)0xA0, c.R, c.G, c.B), dur));
         }
@@ -184,7 +185,7 @@ namespace DynamicIsland
         }
 
         bool BarsVisible => !_hiddenForFullscreen && (
-            (_mode == Mode.Music && !Thin(_mode)) || _mode == Mode.NowPlaying ||
+            (_mode == Mode.Music && !Thin(_mode)) || _kept != null || _mode == Mode.NowPlaying ||
             (_mode == Mode.Expanded && _tabPanel == HomeTab && _media?.HasSession == true));
 
         /// <summary>Loopback capture only runs while bars are on screen and music is playing.</summary>

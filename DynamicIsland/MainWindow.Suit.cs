@@ -1,0 +1,181 @@
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
+using DynamicIsland.Animation;
+using DynamicIsland.Services;
+
+namespace DynamicIsland
+{
+    /// <summary>
+    /// The Suit look. The fabric is a handful of still pictures under the words, cut to the island's outline like everything else in it,
+    /// so it costs nothing while the island rests. Messages hang below the closed island on a thread.
+    /// </summary>
+    public partial class MainWindow
+    {
+        const double ThreadLength = 26, HangHeight = 214;
+
+        Dictionary<Suit.Cut, Image> _cloth;
+        Suit.Cut? _clothShown;
+        (double scale, bool floating) _clothPainted;
+        int _clothTurn;
+
+        /// <summary>How far a message has come down: 0 inside the island, 1 at the end of its thread. And its swing, in degrees.</summary>
+        readonly Spring _hang = new(0, 0.002), _swing = new(0, 0.04), _hangH = new(60, 0.05);
+        double _hangW, _hangFrom;
+        FrameworkElement _kept; // the song stays in the closed island while a message hangs under it
+
+        bool SuitOn => _settings.Look == "suit";
+        bool Hangs(Mode m) => SuitOn && m == Mode.Message;
+
+        void InitSuit()
+        {
+            _cloth = new() { [Suit.Cut.Small] = ClothSmall, [Suit.Cut.Words] = ClothWords, [Suit.Cut.Message] = ClothMessage, [Suit.Cut.Home] = ClothHome, [Suit.Cut.Page] = ClothPage };
+            foreach (var (cut, image) in _cloth) { var s = Suit.SizeOf(cut); image.Width = s.Width; image.Height = s.Height; }
+            ApplyLook();
+        }
+
+        /// <summary>At the start, and after another look was chosen.</summary>
+        void ApplyLook()
+        {
+            static Brush Frozen(Color c) { var b = new SolidColorBrush(c); b.Freeze(); return b; }
+            var app = Application.Current.Resources;
+            app["Secondary"] = Frozen(SuitOn ? Suit.Secondary : Color.FromRgb(0x8E, 0x8E, 0x93));
+            app["Tertiary"] = Frozen(SuitOn ? Suit.Tertiary : Color.FromRgb(0x63, 0x63, 0x66));
+            SuitEdge.Visibility = SuitOn ? Visibility.Visible : Visibility.Collapsed;
+            if (!SuitOn)
+            {
+                _clothTurn++;
+                _clothPainted = default;
+                _clothShown = null;
+                foreach (var image in _cloth.Values) { image.BeginAnimation(OpacityProperty, null); image.Opacity = 0; image.Source = null; }
+                _hang.Snap(0);
+                _swing.Snap(0);
+                DropKept();
+            }
+            ClothMessage.Opacity = 1; // shown and hidden with the thread
+            UpdateSuit();
+            StyleBubble();
+            PlaceHang();
+        }
+
+        /// <summary>The fabric for what the island shows now: bright where there is nothing to read, dark behind words.</summary>
+        Suit.Cut? ClothWanted()
+        {
+            if (!SuitOn || Thin(_mode)) return null;
+            return _mode switch
+            {
+                Mode.Expanded => _tabPanel == HomeTab ? Suit.Cut.Home : Suit.Cut.Page,
+                Mode.Approve or Mode.Question or Mode.Prompter or Mode.Alert => Suit.Cut.Page,
+                Mode.Message => Suit.Cut.Small,
+                Mode.Music => ShowsPillLyrics ? Suit.Cut.Words : Suit.Cut.Small,
+                Mode.Idle => IdleText.Text.Length > 0 ? Suit.Cut.Words : Suit.Cut.Small,
+                _ => Suit.Cut.Words,
+            };
+        }
+
+        void UpdateSuit()
+        {
+            if (_cloth == null) return;
+            if (SuitOn && _clothPainted != (Dpi, Floating)) PaintCloth();
+            var now = ClothWanted();
+            if (now == _clothShown) return;
+            bool first = _clothShown == null;
+            _clothShown = now;
+            foreach (var (cut, image) in _cloth)
+                if (cut != Suit.Cut.Message)
+                    image.BeginAnimation(OpacityProperty, new DoubleAnimation(cut == now ? 1 : 0, TimeSpan.FromMilliseconds(ReducedMotion || first ? 0 : cut == now ? 160 : 300)));
+        }
+
+        /// <summary>All five pieces, the smallest first. Until one is ready the island is black there, as it usually is.</summary>
+        async void PaintCloth()
+        {
+            _clothPainted = (Dpi, Floating);
+            var (scale, floating) = _clothPainted;
+            int turn = ++_clothTurn;
+            foreach (var (cut, image) in _cloth)
+            {
+                var pic = await Task.Run(() => Suit.Paint(cut, scale, floating));
+                if (turn != _clothTurn) return; // another look or display since
+                image.Source = pic;
+                if (cut == Suit.Cut.Words) StyleBubble();
+            }
+        }
+
+        // ------------------------------------------------------------------ a message on its thread
+
+        /// <summary>Where the message goes when the state changes: down on its thread, or back up into the island.</summary>
+        void SetHang(bool on, double w, double h, double islandHeight)
+        {
+            if (on)
+            {
+                bool was = _hang.Target == 1;
+                (_hangW, _hangFrom) = (w, islandHeight);
+                if (was) { _hangH.Configure(ReducedMotion ? 0.25 : 0.4, 0.9); _hangH.Target = h; } // the next message may be longer
+                else _hangH.Snap(h);
+                _hang.Configure(ReducedMotion ? 0.25 : 0.55, ReducedMotion || _motion == 1 ? 1 : 0.68);
+                _hang.Target = 1;
+                if (!was && !ReducedMotion && _motion == 0)
+                {
+                    _swing.Configure(1.05, 0.25);
+                    _swing.Value = _hang.Value < 0.05 ? -3.2 : _swing.Value;
+                    _swing.Target = 0;
+                }
+            }
+            else if (_hang.Target != 0)
+            {
+                _hang.Configure(ReducedMotion ? 0.2 : 0.3, 1);
+                _hang.Target = 0;
+                _swing.Configure(0.3, 1);
+            }
+            PlaceHang();
+        }
+
+        /// <summary>The message's outline at this moment, turned around the point where its thread is tied.</summary>
+        Geometry HangShape(Geometry island)
+        {
+            double t = _hang.Value;
+            bool there = SuitOn && t > 0.01;
+            var show = there ? Visibility.Visible : Visibility.Collapsed;
+            if (ClothMessage.Visibility != show) ClothMessage.Visibility = SuitThread.Visibility = show;
+            if (!there) return island;
+
+            double k = Math.Clamp(t, 0, 1), cx = WinW / 2, tied = _top.Value + Math.Max(0, _h.Value);
+            double w = 40 + (_hangW - 40) * k, h = 14 + (_hangH.Value - 14) * k, y = tied - h + (ThreadLength + h) * t;
+            HangShift.Y = y - (IslandTop + _hangFrom + ThreadLength);
+            HangTurn.CenterX = _hangW / 2;
+            HangTurn.CenterY = tied - (IslandTop + _hangFrom + ThreadLength);
+            HangTurn.Angle = _swing.Value;
+
+            var turn = new RotateTransform(_swing.Value, cx, tied);
+            double r = Math.Min(30, h / 2);
+            var body = new RectangleGeometry(new Rect(cx - w / 2, y, w, h), r, r, turn);
+            SuitThread.X1 = SuitThread.X2 = cx;
+            SuitThread.Y1 = tied - 1;
+            SuitThread.Y2 = Math.Max(tied, y + 1);
+            SuitThread.RenderTransform = turn;
+            var both = new CombinedGeometry(GeometryCombineMode.Union, island, body);
+            both.Freeze();
+            return both;
+        }
+
+        /// <summary>The message's place in the window. Without the Suit look it fills the island itself, as it always has.</summary>
+        void PlaceHang()
+        {
+            bool hung = SuitOn && (_hang.Target != 0 || _hang.Value > 0.01);
+            MessageHang.Margin = new Thickness(0, IslandTop + (hung ? _hangFrom + ThreadLength : 0), 0, 0);
+            if (!hung) { HangShift.Y = 0; HangTurn.Angle = 0; }
+        }
+
+        void DropKept()
+        {
+            if (_kept == null) return;
+            var k = _kept;
+            _kept = null;
+            if (_panel != k) FadeOut(k, 0.9);
+        }
+    }
+}

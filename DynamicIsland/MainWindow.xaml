@@ -17,7 +17,18 @@
             </Path.Effect>
         </Path>
 
+        <!-- The thread a message hangs on, in the Suit look. -->
+        <Line x:Name="SuitThread" Visibility="Collapsed" Stroke="#E4E7EE" StrokeThickness="1.2" IsHitTestVisible="False" SnapsToDevicePixels="False"/>
+
         <Grid x:Name="ContentHost">
+
+            <!-- ============ The Suit look: its fabric, under everything ============ -->
+            <Grid x:Name="SuitCloth" IsHitTestVisible="False" VerticalAlignment="Top" HorizontalAlignment="Center">
+                <Image x:Name="ClothSmall" Opacity="0" Stretch="Fill" VerticalAlignment="Top"/>
+                <Image x:Name="ClothWords" Opacity="0" Stretch="Fill" VerticalAlignment="Top"/>
+                <Image x:Name="ClothHome" Opacity="0" Stretch="Fill" VerticalAlignment="Top"/>
+                <Image x:Name="ClothPage" Opacity="0" Stretch="Fill" VerticalAlignment="Top"/>
+            </Grid>
 
             <!-- ============ Compact: idle ============ -->
             <Grid x:Name="IdlePanel" Visibility="Collapsed" VerticalAlignment="Top" HorizontalAlignment="Center">
@@ -53,7 +64,7 @@
                 <Border x:Name="NPArt" Width="22" Height="22" CornerRadius="6" Margin="12,0,10,0" VerticalAlignment="Center" Background="#2C2C2E"/>
                 <TextBlock Grid.Column="1" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" FontSize="12.5">
                     <Run x:Name="NPTitle" FontWeight="SemiBold"/>
-                    <Run x:Name="NPArtist" Foreground="{StaticResource Secondary}"/>
+                    <Run x:Name="NPArtist" Foreground="{DynamicResource Secondary}"/>
                 </TextBlock>
                 <StackPanel x:Name="NPBars" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Height="16" Margin="10,0,14,0"/>
             </Grid>
@@ -65,10 +76,10 @@
                         <Ellipse x:Name="TimerTrack" Stroke="{StaticResource OrangeDim}" StrokeThickness="2.5"/>
                         <Path x:Name="TimerRing" Stroke="{StaticResource Orange}" StrokeThickness="2.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
                     </Grid>
-                    <TextBlock x:Name="TimerMore" Visibility="Collapsed" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource Secondary}" VerticalAlignment="Center" Margin="5,0,0,0"/>
+                    <TextBlock x:Name="TimerMore" Visibility="Collapsed" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Secondary}" VerticalAlignment="Center" Margin="5,0,0,0"/>
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,14,0">
-                    <TextBlock x:Name="TCName" Visibility="Collapsed" FontSize="12" Foreground="{StaticResource Secondary}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,7,0"/>
+                    <TextBlock x:Name="TCName" Visibility="Collapsed" FontSize="12" Foreground="{DynamicResource Secondary}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,7,0"/>
                     <TextBlock x:Name="TCText" VerticalAlignment="Center" Foreground="{StaticResource Orange}" FontSize="14" FontWeight="SemiBold" FontFamily="{StaticResource Display}"
                                Typography.NumeralAlignment="Tabular" Text="0:00"/>
                 </StackPanel>
@@ -93,7 +104,7 @@
                     </Border>
                 </Grid>
                 <TextBlock Grid.Column="1" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" FontSize="12.5">
-                    <Run x:Name="AgentProj" FontWeight="SemiBold"/><Run x:Name="AgentAct" Foreground="{StaticResource Secondary}"/>
+                    <Run x:Name="AgentProj" FontWeight="SemiBold"/><Run x:Name="AgentAct" Foreground="{DynamicResource Secondary}"/>
                 </TextBlock>
                 <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="10,0,14,0" VerticalAlignment="Center">
                     <Border x:Name="AgentCountBadge" Background="{StaticResource Fill1}" CornerRadius="8" Padding="6,0" Height="16" Margin="0,0,8,0" Visibility="Collapsed">
@@ -111,7 +122,7 @@
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,14,0">
                     <c:PillSlider x:Name="HudBar" Width="118" Height="10" TrackHeight="6" Interactive="False" VerticalAlignment="Center"/>
                     <TextBlock x:Name="HudPct" Width="30" TextAlignment="Right" FontSize="11.5" FontWeight="SemiBold"
-                               Foreground="{StaticResource Secondary}" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular"/>
+                               Foreground="{DynamicResource Secondary}" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular"/>
                 </StackPanel>
             </Grid>
 
@@ -136,12 +147,20 @@
                 <TextBlock x:Name="NoticeIcon" FontFamily="{StaticResource Icons}" FontSize="14" Margin="14,0,10,0" VerticalAlignment="Center"/>
                 <c:DownloadRing x:Name="NoticeLoad" Visibility="Collapsed" Margin="10,0,9,0" VerticalAlignment="Center"/>
                 <TextBlock x:Name="NoticeTitle" Grid.Column="1" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                <TextBlock x:Name="NoticeDetail" Grid.Column="2" FontSize="12" Foreground="{StaticResource Secondary}" VerticalAlignment="Center" Margin="10,0,14,0"
+                <TextBlock x:Name="NoticeDetail" Grid.Column="2" FontSize="12" Foreground="{DynamicResource Secondary}" VerticalAlignment="Center" Margin="10,0,14,0"
                            Typography.NumeralAlignment="Tabular"/>
                 <StackPanel x:Name="NoticeActions" Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0"/>
             </Grid>
 
             <!-- ============ A Windows notification ============ -->
+            <Grid x:Name="MessageHang" VerticalAlignment="Top" HorizontalAlignment="Center">
+            <Grid.RenderTransform>
+                <TransformGroup>
+                    <TranslateTransform x:Name="HangShift"/>
+                    <RotateTransform x:Name="HangTurn"/>
+                </TransformGroup>
+            </Grid.RenderTransform>
+            <Image x:Name="ClothMessage" Visibility="Collapsed" Stretch="Fill" VerticalAlignment="Top" IsHitTestVisible="False"/>
             <Grid x:Name="MessagePanel" Visibility="Collapsed" VerticalAlignment="Top" HorizontalAlignment="Center" Background="Transparent" Cursor="Hand">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/>
@@ -154,7 +173,7 @@
                 </Grid>
                 <StackPanel x:Name="MessageText" Grid.Column="1" VerticalAlignment="Center" Margin="0,0,0,1">
                     <DockPanel x:Name="MessageTop">
-                        <TextBlock x:Name="MessageApp" DockPanel.Dock="Right" FontSize="11" Foreground="{StaticResource Secondary}" VerticalAlignment="Center" Margin="10,1,0,0"/>
+                        <TextBlock x:Name="MessageApp" DockPanel.Dock="Right" FontSize="11" Foreground="{DynamicResource Secondary}" VerticalAlignment="Center" Margin="10,1,0,0"/>
                         <TextBlock x:Name="MessageTitle" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" HorizontalAlignment="Left"/>
                     </DockPanel>
                     <TextBlock x:Name="MessageBody" FontSize="12" Foreground="#D1D1D6" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" LineHeight="16" LineStackingStrategy="BlockLineHeight"
@@ -165,8 +184,9 @@
                     <Border x:Name="MessageMore" Background="#2C2C2E" CornerRadius="10" Height="20" MinWidth="20" Padding="6,0" Margin="0,0,4,0" VerticalAlignment="Center" ToolTip="More new notifications">
                         <TextBlock x:Name="MessageMoreText" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Border>
-                    <Button x:Name="BtnMessageClose" Style="{StaticResource IconButton}" Width="26" Height="26" FontSize="11" Foreground="{StaticResource Secondary}" Content="&#xE711;" ToolTip="Hide" AutomationProperties.Name="Hide"/>
+                    <Button x:Name="BtnMessageClose" Style="{StaticResource IconButton}" Width="26" Height="26" FontSize="11" Foreground="{DynamicResource Secondary}" Content="&#xE711;" ToolTip="Hide" AutomationProperties.Name="Hide"/>
                 </StackPanel>
+            </Grid>
             </Grid>
 
             <!-- ============ Claude Code asks for permission ============ -->
@@ -178,10 +198,10 @@
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
                     <DockPanel>
-                        <TextBlock x:Name="AskCount" DockPanel.Dock="Right" FontSize="11.5" Foreground="{StaticResource Secondary}" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                        <TextBlock x:Name="AskCount" DockPanel.Dock="Right" FontSize="11.5" Foreground="{DynamicResource Secondary}" VerticalAlignment="Center" Margin="10,0,0,0"/>
                         <TextBlock Text="&#xEA18;" FontFamily="{StaticResource Icons}" FontSize="14" Foreground="{StaticResource Orange}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                         <TextBlock FontSize="13" TextTrimming="CharacterEllipsis" VerticalAlignment="Center">
-                            <Run x:Name="AskTitle" FontWeight="SemiBold"/><Run x:Name="AskProject" Foreground="{StaticResource Secondary}"/>
+                            <Run x:Name="AskTitle" FontWeight="SemiBold"/><Run x:Name="AskProject" Foreground="{DynamicResource Secondary}"/>
                         </TextBlock>
                     </DockPanel>
                     <Border Grid.Row="1" Background="#1C1C1E" CornerRadius="10" Margin="0,8,0,10" Padding="10,6">
@@ -190,7 +210,7 @@
                         </ScrollViewer>
                     </Border>
                     <DockPanel Grid.Row="2" LastChildFill="False">
-                        <Button x:Name="BtnAskLater" Style="{StaticResource PillButton}" Height="28" Background="Transparent" Foreground="{StaticResource Secondary}" Padding="0"
+                        <Button x:Name="BtnAskLater" Style="{StaticResource PillButton}" Height="28" Background="Transparent" Foreground="{DynamicResource Secondary}" Padding="0"
                                 Content="Answer in Claude" ToolTip="Close this and decide in Claude's own window"/>
                         <Button x:Name="BtnAllow" DockPanel.Dock="Right" Style="{StaticResource PillButton}" Height="28" MinWidth="84" Background="{StaticResource Green}" Foreground="Black" Content="Allow once"/>
                         <Button x:Name="BtnDeny" DockPanel.Dock="Right" Style="{StaticResource PillButton}" Height="28" MinWidth="72" Background="#3A3A3C" Content="Deny" Margin="0,0,8,0"/>
@@ -209,10 +229,10 @@
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
                     <DockPanel>
-                        <TextBlock x:Name="QCount" DockPanel.Dock="Right" FontSize="11.5" Foreground="{StaticResource Secondary}" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                        <TextBlock x:Name="QCount" DockPanel.Dock="Right" FontSize="11.5" Foreground="{DynamicResource Secondary}" VerticalAlignment="Center" Margin="10,0,0,0"/>
                         <TextBlock Text="&#xE897;" FontFamily="{StaticResource Icons}" FontSize="14" Foreground="{StaticResource Orange}" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                        <TextBlock FontSize="12" Foreground="{StaticResource Secondary}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center">
-                            <Run x:Name="QTitle"/><Run x:Name="QProject" Foreground="{StaticResource Tertiary}"/>
+                        <TextBlock FontSize="12" Foreground="{DynamicResource Secondary}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center">
+                            <Run x:Name="QTitle"/><Run x:Name="QProject" Foreground="{DynamicResource Tertiary}"/>
                         </TextBlock>
                     </DockPanel>
                     <ScrollViewer x:Name="QScroll" Grid.Row="1" Margin="0,7,0,4" VerticalScrollBarVisibility="Auto" Focusable="False">
@@ -225,11 +245,11 @@
                         <Border x:Name="QOwnBox" Style="{StaticResource FieldBorder}" CornerRadius="12" Padding="10,0,8,0" Height="32" Margin="0,0,0,9">
                             <Grid>
                                 <TextBox x:Name="QOwn" Style="{StaticResource Field}" VerticalAlignment="Center" MaxLength="2000"/>
-                                <TextBlock x:Name="QOwnHint" IsHitTestVisible="False" FontSize="12.5" Foreground="{StaticResource Secondary}" VerticalAlignment="Center" Margin="2,0,0,0" Text="Or type your own answer"/>
+                                <TextBlock x:Name="QOwnHint" IsHitTestVisible="False" FontSize="12.5" Foreground="{DynamicResource Secondary}" VerticalAlignment="Center" Margin="2,0,0,0" Text="Or type your own answer"/>
                             </Grid>
                         </Border>
                         <DockPanel LastChildFill="False">
-                            <Button x:Name="BtnQLater" Style="{StaticResource PillButton}" Height="28" Background="Transparent" Foreground="{StaticResource Secondary}" Padding="0"
+                            <Button x:Name="BtnQLater" Style="{StaticResource PillButton}" Height="28" Background="Transparent" Foreground="{DynamicResource Secondary}" Padding="0"
                                     ToolTip="Close this and answer in its own window"/>
                             <Button x:Name="BtnQSend" DockPanel.Dock="Right" Style="{StaticResource PillButton}" Height="28" MinWidth="76" Background="{StaticResource Green}" Foreground="Black"/>
                             <Button x:Name="BtnQBack" DockPanel.Dock="Right" Style="{StaticResource PillButton}" Height="28" MinWidth="64" Background="#3A3A3C" Content="Back" Margin="0,0,8,0"/>
@@ -291,10 +311,10 @@
                     <Button x:Name="BtnPrPlay" Style="{StaticResource IconButton}" Width="28" Height="28" FontSize="13" Content="&#xE769;" ToolTip="Pause or roll"/>
                     <Button x:Name="BtnPrStart" Style="{StaticResource IconButton}" Width="28" Height="28" FontSize="12" Content="&#xE892;" ToolTip="Back to the start" Margin="0,0,10,0"/>
                     <Button x:Name="BtnPrSlower" Style="{StaticResource IconButton}" Width="26" Height="26" FontSize="10" Content="&#xE738;" ToolTip="Slower"/>
-                    <TextBlock Text="Speed" FontSize="11.5" Foreground="{StaticResource Secondary}" VerticalAlignment="Center" Margin="3,0"/>
+                    <TextBlock Text="Speed" FontSize="11.5" Foreground="{DynamicResource Secondary}" VerticalAlignment="Center" Margin="3,0"/>
                     <Button x:Name="BtnPrFaster" Style="{StaticResource IconButton}" Width="26" Height="26" FontSize="10" Content="&#xE710;" ToolTip="Faster" Margin="0,0,10,0"/>
                     <Button x:Name="BtnPrSmaller" Style="{StaticResource IconButton}" Width="26" Height="26" FontSize="10" Content="&#xE738;" ToolTip="Smaller letters"/>
-                    <TextBlock Text="Size" FontSize="11.5" Foreground="{StaticResource Secondary}" VerticalAlignment="Center" Margin="3,0"/>
+                    <TextBlock Text="Size" FontSize="11.5" Foreground="{DynamicResource Secondary}" VerticalAlignment="Center" Margin="3,0"/>
                     <Button x:Name="BtnPrLarger" Style="{StaticResource IconButton}" Width="26" Height="26" FontSize="10" Content="&#xE710;" ToolTip="Larger letters"/>
                     <Button x:Name="BtnPrClose" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Width="28" Height="28" FontSize="11" Content="&#xE711;" ToolTip="Close"/>
                     <Button x:Name="BtnPrHide" DockPanel.Dock="Right" Style="{StaticResource PillButton}" Height="24" FontSize="11.5" Margin="0,0,6,0"
@@ -331,10 +351,10 @@
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                         <TextBlock x:Name="HdrFlash" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,12,0" Opacity="0" Typography.NumeralAlignment="Tabular"/>
-                        <Button x:Name="BtnEdit" Style="{StaticResource IconButton}" Width="28" Height="26" FontSize="13" Foreground="{StaticResource Secondary}" Margin="0,0,8,0" Content="&#xE70F;"/>
+                        <Button x:Name="BtnEdit" Style="{StaticResource IconButton}" Width="28" Height="26" FontSize="13" Foreground="{DynamicResource Secondary}" Margin="0,0,8,0" Content="&#xE70F;"/>
                         <StackPanel x:Name="HdrBattery" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0">
                             <TextBlock x:Name="HdrBattPct" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,6,0"
-                                       Foreground="{StaticResource Secondary}" Typography.NumeralAlignment="Tabular"/>
+                                       Foreground="{DynamicResource Secondary}" Typography.NumeralAlignment="Tabular"/>
                             <c:BatteryIcon x:Name="HdrBatt" Width="24" Height="12" VerticalAlignment="Center"/>
                         </StackPanel>
                         <RadioButton x:Name="TabSettings" Style="{StaticResource TabButton}" Width="28" Margin="0" Content="&#xE713;" ToolTip="Settings"/>
@@ -349,15 +369,15 @@
                     </Grid.RowDefinitions>
                     <Border x:Name="SearchBox" Background="Transparent" BorderThickness="0" Cursor="IBeam" Padding="9,0,12,0">
                         <DockPanel>
-                            <TextBlock DockPanel.Dock="Left" FontFamily="{StaticResource Icons}" FontSize="17" Foreground="{StaticResource Secondary}" VerticalAlignment="Center" Width="35" Text="&#xE721;"/>
+                            <TextBlock DockPanel.Dock="Left" FontFamily="{StaticResource Icons}" FontSize="17" Foreground="{DynamicResource Secondary}" VerticalAlignment="Center" Width="35" Text="&#xE721;"/>
                             <Grid VerticalAlignment="Center">
-                                <TextBlock x:Name="SearchHint" IsHitTestVisible="False" FontSize="17" Foreground="{StaticResource Tertiary}" VerticalAlignment="Center" Margin="2,0,0,0" Text="Search apps, files, settings and what you copied"/>
+                                <TextBlock x:Name="SearchHint" IsHitTestVisible="False" FontSize="17" Foreground="{DynamicResource Tertiary}" VerticalAlignment="Center" Margin="2,0,0,0" Text="Search apps, files, settings and what you copied"/>
                                 <TextBox x:Name="SearchInput" Style="{StaticResource Field}" FontSize="17" MaxLength="200" VerticalAlignment="Center"/>
                             </Grid>
                         </DockPanel>
                     </Border>
                     <StackPanel x:Name="SearchList" Grid.Row="1" Margin="0,6,0,0"/>
-                    <TextBlock x:Name="SearchNothing" Grid.Row="1" Visibility="Collapsed" FontSize="12.5" Foreground="{StaticResource Secondary}" Margin="46,0,0,0" VerticalAlignment="Top" Text="Nothing found"/>
+                    <TextBlock x:Name="SearchNothing" Grid.Row="1" Visibility="Collapsed" FontSize="12.5" Foreground="{DynamicResource Secondary}" Margin="46,0,0,0" VerticalAlignment="Top" Text="Nothing found"/>
                 </Grid>
 
                 <Grid x:Name="TabHost" Grid.Row="1" Margin="22,6,22,18">
@@ -385,7 +405,7 @@
                             </Ellipse>
                             <Border Width="104" Height="104" CornerRadius="16" VerticalAlignment="Center" Background="#2C2C2E">
                                 <Grid>
-                                    <TextBlock x:Name="EArtPlaceholder" FontFamily="{StaticResource Icons}" FontSize="34" Foreground="{StaticResource Tertiary}"
+                                    <TextBlock x:Name="EArtPlaceholder" FontFamily="{StaticResource Icons}" FontSize="34" Foreground="{DynamicResource Tertiary}"
                                                HorizontalAlignment="Center" VerticalAlignment="Center" Text="&#xE8D6;"/>
                                     <Border x:Name="EArt" CornerRadius="16"/>
                                 </Grid>
@@ -406,8 +426,8 @@
                                     <StackPanel x:Name="EBars" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Height="16"/>
                                 </Grid>
                                 <DockPanel Grid.Row="1" Margin="0,1,0,0">
-                                    <Button x:Name="BtnSource" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Width="22" Height="18" FontSize="11" Content="&#xE8AB;" Foreground="{StaticResource Secondary}" Visibility="Collapsed"/>
-                                    <TextBlock x:Name="EArtist" FontSize="12.5" Foreground="{StaticResource Secondary}" TextTrimming="CharacterEllipsis"/>
+                                    <Button x:Name="BtnSource" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Width="22" Height="18" FontSize="11" Content="&#xE8AB;" Foreground="{DynamicResource Secondary}" Visibility="Collapsed"/>
+                                    <TextBlock x:Name="EArtist" FontSize="12.5" Foreground="{DynamicResource Secondary}" TextTrimming="CharacterEllipsis"/>
                                 </DockPanel>
                                 <TextBlock x:Name="ELyric" Grid.Row="2" FontSize="12" Foreground="#E6FFFFFF" TextTrimming="CharacterEllipsis" Margin="0,3,0,0">
                                     <TextBlock.RenderTransform><TranslateTransform x:Name="ELyricShift"/></TextBlock.RenderTransform>
@@ -418,10 +438,10 @@
                                         <ColumnDefinition Width="*"/>
                                         <ColumnDefinition Width="38"/>
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock x:Name="EElapsed" FontSize="10.5" Foreground="{StaticResource Secondary}" VerticalAlignment="Center"
+                                    <TextBlock x:Name="EElapsed" FontSize="10.5" Foreground="{DynamicResource Secondary}" VerticalAlignment="Center"
                                                Typography.NumeralAlignment="Tabular" Text="0:00"/>
                                     <c:PillSlider x:Name="EProgress" Grid.Column="1" Height="14" TrackHeight="5" VerticalAlignment="Center"/>
-                                    <TextBlock x:Name="ERemain" Grid.Column="2" FontSize="10.5" Foreground="{StaticResource Secondary}" VerticalAlignment="Center"
+                                    <TextBlock x:Name="ERemain" Grid.Column="2" FontSize="10.5" Foreground="{DynamicResource Secondary}" VerticalAlignment="Center"
                                                TextAlignment="Right" Typography.NumeralAlignment="Tabular" Text="-0:00"/>
                                 </Grid>
                                 <StackPanel Grid.Row="5" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,2,0,0">
@@ -434,11 +454,11 @@
 
                         <StackPanel x:Name="NoMusicView" VerticalAlignment="Center" HorizontalAlignment="Center" Visibility="Collapsed">
                             <Border Width="52" Height="52" CornerRadius="14" Background="#1C1C1E" HorizontalAlignment="Center">
-                                <TextBlock FontFamily="{StaticResource Icons}" FontSize="22" Foreground="{StaticResource Secondary}"
+                                <TextBlock FontFamily="{StaticResource Icons}" FontSize="22" Foreground="{DynamicResource Secondary}"
                                            HorizontalAlignment="Center" VerticalAlignment="Center" Text="&#xE8D6;"/>
                             </Border>
                             <TextBlock HorizontalAlignment="Center" FontFamily="{StaticResource Display}" FontSize="14" FontWeight="SemiBold" Margin="0,10,0,2" Text="Nothing playing"/>
-                            <TextBlock HorizontalAlignment="Center" FontSize="11.5" Foreground="{StaticResource Secondary}" Text="Play something in Spotify, YouTube or any player"/>
+                            <TextBlock HorizontalAlignment="Center" FontSize="11.5" Foreground="{DynamicResource Secondary}" Text="Play something in Spotify, YouTube or any player"/>
                         </StackPanel>
 
                         <!-- Calendar + clock -->
@@ -454,7 +474,7 @@
                             <StackPanel Grid.Row="2" VerticalAlignment="Bottom" Margin="2,0,0,0">
                                 <TextBlock x:Name="CalTime" FontFamily="{StaticResource Display}" FontSize="30" FontWeight="Light"
                                            Typography.NumeralAlignment="Tabular" Margin="-1,0,0,-4"/>
-                                <TextBlock x:Name="CalDate" FontSize="11.5" Foreground="{StaticResource Secondary}"/>
+                                <TextBlock x:Name="CalDate" FontSize="11.5" Foreground="{DynamicResource Secondary}"/>
                                 <TextBlock x:Name="CalNext" FontSize="11.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,3,0,0" Visibility="Collapsed" Cursor="Hand"/>
                             </StackPanel>
                         </Grid>
@@ -463,7 +483,7 @@
                             <Viewbox Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Left" Height="62" Margin="-2,0,0,0">
                                 <TextBlock FontFamily="{StaticResource Display}" FontSize="50" FontWeight="Light" Typography.NumeralAlignment="Tabular" Text="{Binding Text, ElementName=CalTime}"/>
                             </Viewbox>
-                            <TextBlock FontSize="13" Foreground="{StaticResource Secondary}" Text="{Binding Text, ElementName=CalDate}"/>
+                            <TextBlock FontSize="13" Foreground="{DynamicResource Secondary}" Text="{Binding Text, ElementName=CalDate}"/>
                             <TextBlock FontSize="11.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,6,0,0" Text="{Binding Text, ElementName=CalNext}" Visibility="{Binding Visibility, ElementName=CalNext}" Foreground="{Binding Foreground, ElementName=CalNext}"/>
                         </StackPanel>
                         <StackPanel x:Name="SideWeather" VerticalAlignment="Center" Margin="2,0,0,0" Visibility="Collapsed" Background="Transparent" Cursor="Hand" ToolTip="{Binding ToolTip, ElementName=WeatherCard}">
@@ -472,7 +492,7 @@
                                 <TextBlock FontFamily="{StaticResource Display}" FontSize="40" FontWeight="Light" Text="{Binding Text, ElementName=WxTemp}"/>
                             </StackPanel>
                             <TextBlock FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,2,0,0" Text="{Binding Text, ElementName=WxDesc}"/>
-                            <TextBlock FontSize="12" Foreground="{StaticResource Secondary}" Margin="0,2,0,0" Text="{Binding Text, ElementName=WxRange}"/>
+                            <TextBlock FontSize="12" Foreground="{DynamicResource Secondary}" Margin="0,2,0,0" Text="{Binding Text, ElementName=WxRange}"/>
                         </StackPanel>
                         <StackPanel x:Name="SideDue" VerticalAlignment="Center" Margin="2,0,0,0" Visibility="Collapsed" Background="Transparent" Cursor="Hand">
                             <TextBlock FontFamily="{StaticResource Display}" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,7" Text="Deadlines"/>
@@ -484,7 +504,7 @@
                             <TextBlock FontSize="12.5" FontWeight="SemiBold" TextWrapping="Wrap" Typography.NumeralAlignment="Tabular" Foreground="{Binding Foreground, ElementName=PrLeft}" Text="{Binding Text, ElementName=PrLeft}"/>
                         </StackPanel>
                         </Grid>
-                        <Rectangle x:Name="SideEdge" Grid.Column="2" Margin="-10,-6,-10,-8" RadiusX="18" RadiusY="18" Stroke="{StaticResource Tertiary}" StrokeThickness="1.5" StrokeDashArray="4 3" IsHitTestVisible="False" Visibility="Collapsed"/>
+                        <Rectangle x:Name="SideEdge" Grid.Column="2" Margin="-10,-6,-10,-8" RadiusX="18" RadiusY="18" Stroke="{DynamicResource Tertiary}" StrokeThickness="1.5" StrokeDashArray="4 3" IsHitTestVisible="False" Visibility="Collapsed"/>
 
                         <!-- Choosing what sits there -->
                         <Grid x:Name="SideEdit" Visibility="Collapsed" Background="Transparent">
@@ -495,7 +515,7 @@
                                 <RowDefinition Height="Auto"/>
                             </Grid.RowDefinitions>
                             <TextBlock FontFamily="{StaticResource Display}" FontSize="16" FontWeight="SemiBold" Text="Beside your music"/>
-                            <TextBlock Grid.Row="1" FontSize="12" Foreground="{StaticResource Secondary}" Margin="0,2,0,12" Text="Drag one across, or click it."/>
+                            <TextBlock Grid.Row="1" FontSize="12" Foreground="{DynamicResource Secondary}" Margin="0,2,0,12" Text="Drag one across, or click it."/>
                             <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Left">
                                 <Button x:Name="BtnSideDone" Style="{StaticResource PillButton}" Height="30" Padding="16,0" Background="{StaticResource Accent}" Content="Done"/>
                                 <Button x:Name="BtnSideCancel" Style="{StaticResource PillButton}" Height="30" Padding="14,0" Margin="8,0,0,0" Content="Cancel"/>
@@ -518,18 +538,18 @@
 
                         <DockPanel>
                             <Button x:Name="BtnClearFiles" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Width="22" Height="22" FontSize="11"
-                                    Foreground="{StaticResource Secondary}" Content="&#xE74D;" ToolTip="Clear shelf"/>
+                                    Foreground="{DynamicResource Secondary}" Content="&#xE74D;" ToolTip="Clear shelf"/>
                             <Button x:Name="BtnPhone" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Width="22" Height="22" FontSize="11"
-                                    Foreground="{StaticResource Secondary}" Content="&#xE8EA;" ToolTip="Send to or get from your phone"/>
+                                    Foreground="{DynamicResource Secondary}" Content="&#xE8EA;" ToolTip="Send to or get from your phone"/>
                             <TextBlock Style="{StaticResource Caption}" VerticalAlignment="Center">
-                                <Run Text="SHELF"/><Run x:Name="FilesCount" Foreground="{StaticResource Tertiary}"/>
+                                <Run Text="SHELF"/><Run x:Name="FilesCount" Foreground="{DynamicResource Tertiary}"/>
                             </TextBlock>
                         </DockPanel>
                         <Grid Grid.Row="1">
                             <Rectangle x:Name="DropZone" RadiusX="14" RadiusY="14" Stroke="#3A3A3C" StrokeThickness="1.5" StrokeDashArray="4 3" Fill="#0AFFFFFF"/>
                             <StackPanel x:Name="FilesEmpty" VerticalAlignment="Center" HorizontalAlignment="Center" IsHitTestVisible="False">
-                                <TextBlock FontFamily="{StaticResource Icons}" FontSize="22" Foreground="{StaticResource Secondary}" HorizontalAlignment="Center" Text="&#xE896;"/>
-                                <TextBlock FontSize="11.5" Foreground="{StaticResource Secondary}" Margin="0,6,0,0" HorizontalAlignment="Center" Text="Drop files here"/>
+                                <TextBlock FontFamily="{StaticResource Icons}" FontSize="22" Foreground="{DynamicResource Secondary}" HorizontalAlignment="Center" Text="&#xE896;"/>
+                                <TextBlock FontSize="11.5" Foreground="{DynamicResource Secondary}" Margin="0,6,0,0" HorizontalAlignment="Center" Text="Drop files here"/>
                             </StackPanel>
                             <ScrollViewer VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled" Margin="6">
                                 <WrapPanel x:Name="FilesList"/>
@@ -559,18 +579,18 @@
 
                         <DockPanel Grid.Column="2">
                             <Button x:Name="BtnClearClip" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Width="22" Height="22" FontSize="11"
-                                    Foreground="{StaticResource Secondary}" Content="&#xE74D;" ToolTip="Clear clipboard history"/>
+                                    Foreground="{DynamicResource Secondary}" Content="&#xE74D;" ToolTip="Clear clipboard history"/>
                             <StackPanel x:Name="ClipFilters" DockPanel.Dock="Right" Orientation="Horizontal" Margin="4,0,2,0"/>
                             <Border x:Name="ClipSearchBox" Style="{StaticResource FieldBorder}" CornerRadius="10" Height="22" Padding="8,0,6,0" VerticalAlignment="Center">
                                 <Grid>
                                     <TextBox x:Name="ClipSearch" Style="{StaticResource Field}" FontSize="11.5" VerticalAlignment="Center" MaxLength="80"/>
-                                    <TextBlock x:Name="ClipSearchHint" IsHitTestVisible="False" FontSize="11.5" Foreground="{StaticResource Secondary}" VerticalAlignment="Center" Margin="2,0,0,0"
+                                    <TextBlock x:Name="ClipSearchHint" IsHitTestVisible="False" FontSize="11.5" Foreground="{DynamicResource Secondary}" VerticalAlignment="Center" Margin="2,0,0,0"
                                                Text="Search clipboard"/>
                                 </Grid>
                             </Border>
                         </DockPanel>
                         <Grid Grid.Row="1" Grid.Column="2" Margin="0,5,0,0">
-                            <TextBlock x:Name="ClipEmpty" FontSize="11.5" Foreground="{StaticResource Secondary}" HorizontalAlignment="Center"
+                            <TextBlock x:Name="ClipEmpty" FontSize="11.5" Foreground="{DynamicResource Secondary}" HorizontalAlignment="Center"
                                        VerticalAlignment="Center" TextAlignment="Center" Text="Copy something.&#x0a;It will stay here."/>
                             <ScrollViewer VerticalScrollBarVisibility="Hidden">
                                 <StackPanel x:Name="ClipList"/>
@@ -596,7 +616,7 @@
                                 </Grid.RowDefinitions>
                                 <StackPanel>
                                     <TextBlock x:Name="PhoneTitle" FontFamily="{StaticResource Display}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                                    <TextBlock x:Name="PhoneText" FontSize="12" Foreground="{StaticResource Secondary}" TextWrapping="Wrap" Margin="0,4,0,0" MaxHeight="50" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock x:Name="PhoneText" FontSize="12" Foreground="{DynamicResource Secondary}" TextWrapping="Wrap" Margin="0,4,0,0" MaxHeight="50" TextTrimming="CharacterEllipsis"/>
                                     <DockPanel x:Name="PhoneWall" Visibility="Collapsed" Margin="0,7,0,0">
                                         <Button x:Name="BtnPhoneWall" DockPanel.Dock="Right" Style="{StaticResource PillButton}" Height="24" FontSize="11.5" Margin="10,0,0,0" Content="Open"/>
                                         <TextBlock x:Name="PhoneWallText" FontSize="11.5" Foreground="{StaticResource Orange}" TextWrapping="Wrap" VerticalAlignment="Center"/>
@@ -606,8 +626,8 @@
                                 </StackPanel>
                                 <DockPanel Grid.Row="1" LastChildFill="False">
                                     <Button x:Name="BtnPhoneEnd" DockPanel.Dock="Right" Style="{StaticResource PillButton}" Height="28" Content="Done" ToolTip="Closes the link. The code stops working"/>
-                                    <Button x:Name="BtnPhoneNew" DockPanel.Dock="Right" Style="{StaticResource PillButton}" Height="28" Margin="0,0,8,0" Background="Transparent" Foreground="{StaticResource Secondary}" Visibility="Collapsed"/>
-                                    <TextBlock FontSize="11" Foreground="{StaticResource Tertiary}" VerticalAlignment="Center" Text="Encrypted, straight over your Wi-Fi"/>
+                                    <Button x:Name="BtnPhoneNew" DockPanel.Dock="Right" Style="{StaticResource PillButton}" Height="28" Margin="0,0,8,0" Background="Transparent" Foreground="{DynamicResource Secondary}" Visibility="Collapsed"/>
+                                    <TextBlock FontSize="11" Foreground="{DynamicResource Tertiary}" VerticalAlignment="Center" Text="Encrypted, straight over your Wi-Fi"/>
                                 </DockPanel>
                             </Grid>
                         </Grid>
@@ -637,7 +657,7 @@
                                 <Button x:Name="BtnTimerAdd" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Width="22" Height="22" FontSize="11" Content="&#xE710;" ToolTip="Add (Enter)"/>
                                 <Grid>
                                     <TextBox x:Name="TimerInput" Style="{StaticResource Field}" VerticalAlignment="Center" MaxLength="80"/>
-                                    <TextBlock x:Name="TimerHint" IsHitTestVisible="False" Foreground="{StaticResource Secondary}" FontSize="12.5" VerticalAlignment="Center" Margin="2,0,0,0"/>
+                                    <TextBlock x:Name="TimerHint" IsHitTestVisible="False" Foreground="{DynamicResource Secondary}" FontSize="12.5" VerticalAlignment="Center" Margin="2,0,0,0"/>
                                 </Grid>
                             </DockPanel>
                         </Border>
@@ -648,13 +668,13 @@
                             <TextBlock x:Name="TimeBig" FontFamily="{StaticResource Display}" FontSize="52" FontWeight="Light" Margin="14,-6,14,0"
                                        VerticalAlignment="Center" Typography.NumeralAlignment="Tabular" Text="5:00"/>
                             <Button x:Name="BtnPlus" Style="{StaticResource IconButton}" Width="30" Height="30" FontSize="12" Background="{StaticResource Fill2}" Content="&#xE710;"/>
-                            <TextBlock x:Name="TimerName" Visibility="Collapsed" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource Secondary}" MaxWidth="150" Margin="16,0,0,0"
+                            <TextBlock x:Name="TimerName" Visibility="Collapsed" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource Secondary}" MaxWidth="150" Margin="16,0,0,0"
                                        VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                         </StackPanel>
                         <WrapPanel x:Name="Chips" Grid.Row="2"/>
                         <StackPanel Grid.Row="2" Orientation="Horizontal">
                             <StackPanel x:Name="FocusChips" Orientation="Horizontal" Visibility="Collapsed" Margin="0,0,8,0"/>
-                            <TextBlock x:Name="FocusInfo" Visibility="Collapsed" FontSize="12" Foreground="{StaticResource Secondary}" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="FocusInfo" Visibility="Collapsed" FontSize="12" Foreground="{DynamicResource Secondary}" VerticalAlignment="Center"/>
                         </StackPanel>
                         <StackPanel x:Name="BigButtons" Grid.Column="1" Grid.RowSpan="3" Orientation="Horizontal" VerticalAlignment="Center">
                             <Button x:Name="BtnReset" Style="{StaticResource PillButton}" Width="66" Height="66" FontSize="13" Padding="0"
@@ -681,12 +701,12 @@
                             <Button x:Name="MasterIcon" Style="{StaticResource IconButton}" Width="26" Height="26" FontSize="14" Content="&#xE767;" ToolTip="Mute"/>
                             <Border x:Name="OutputPick" Grid.Column="1" Background="Transparent" CornerRadius="8" Padding="6,3,4,3" Margin="0,0,8,0" Cursor="Hand" ToolTip="Choose where the sound goes">
                                 <DockPanel>
-                                    <TextBlock x:Name="OutputArrow" DockPanel.Dock="Right" FontFamily="{StaticResource Icons}" FontSize="9" Foreground="{StaticResource Secondary}" VerticalAlignment="Center" Margin="5,1,0,0" Text="&#xE70D;"/>
+                                    <TextBlock x:Name="OutputArrow" DockPanel.Dock="Right" FontFamily="{StaticResource Icons}" FontSize="9" Foreground="{DynamicResource Secondary}" VerticalAlignment="Center" Margin="5,1,0,0" Text="&#xE70D;"/>
                                     <TextBlock x:Name="DeviceName" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                                 </DockPanel>
                             </Border>
                             <c:PillSlider x:Name="MasterSlider" Grid.Column="2" Height="18" TrackHeight="8" VerticalAlignment="Center"/>
-                            <TextBlock x:Name="MasterPct" Grid.Column="3" TextAlignment="Right" VerticalAlignment="Center" Foreground="{StaticResource Secondary}" Typography.NumeralAlignment="Tabular"/>
+                            <TextBlock x:Name="MasterPct" Grid.Column="3" TextAlignment="Right" VerticalAlignment="Center" Foreground="{DynamicResource Secondary}" Typography.NumeralAlignment="Tabular"/>
                         </Grid>
                         <Grid x:Name="BrightRow" Grid.Row="1" Margin="0,0,0,8" Visibility="Collapsed">
                             <Grid.ColumnDefinitions>
@@ -698,7 +718,7 @@
                             <TextBlock FontFamily="{StaticResource Icons}" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center" Text="&#xE706;"/>
                             <TextBlock Grid.Column="1" FontWeight="SemiBold" VerticalAlignment="Center" Margin="6,0,10,0" Text="Brightness"/>
                             <c:PillSlider x:Name="BrightSlider" Grid.Column="2" Height="18" TrackHeight="8" VerticalAlignment="Center"/>
-                            <TextBlock x:Name="BrightPct" Grid.Column="3" TextAlignment="Right" VerticalAlignment="Center" Foreground="{StaticResource Secondary}" Typography.NumeralAlignment="Tabular"/>
+                            <TextBlock x:Name="BrightPct" Grid.Column="3" TextAlignment="Right" VerticalAlignment="Center" Foreground="{DynamicResource Secondary}" Typography.NumeralAlignment="Tabular"/>
                         </Grid>
                         <Border Grid.Row="2" Background="#141416" CornerRadius="14" Padding="10,6">
                             <ScrollViewer VerticalScrollBarVisibility="Hidden">
@@ -709,7 +729,7 @@
 
                     <!-- ===== Widgets: the row is filled in your order by LayoutWidgets ===== -->
                     <Grid x:Name="WidgetsTab" Visibility="Collapsed">
-                        <TextBlock x:Name="WidgetsEmpty" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="12" Foreground="{StaticResource Secondary}" Cursor="Hand" Text="No widgets yet. Click to choose some."/>
+                        <TextBlock x:Name="WidgetsEmpty" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource Secondary}" Cursor="Hand" Text="No widgets yet. Click to choose some."/>
                         <ScrollViewer x:Name="WidgetScroll" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" Focusable="False">
                         <StackPanel x:Name="WidgetRow" Orientation="Horizontal">
                         <Border x:Name="WeatherCard" Background="{StaticResource Card}" CornerRadius="18" Padding="14,12" Cursor="Hand" ToolTip="Refresh">
@@ -725,7 +745,7 @@
                                         <TextBlock x:Name="WxTemp" FontFamily="{StaticResource Display}" FontSize="28" FontWeight="SemiBold"/>
                                     </StackPanel>
                                     <TextBlock x:Name="WxDesc" FontSize="11.5" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,2,0,0"/>
-                                    <TextBlock x:Name="WxRange" FontSize="11.5" Foreground="{StaticResource Secondary}"/>
+                                    <TextBlock x:Name="WxRange" FontSize="11.5" Foreground="{DynamicResource Secondary}"/>
                                 </StackPanel>
                                 <StackPanel x:Name="WxDays" Grid.Column="1" VerticalAlignment="Center" Margin="8,0,0,0"/>
                             </Grid>
@@ -740,16 +760,16 @@
                                 </Grid.RowDefinitions>
                                 <TextBlock Style="{StaticResource Caption}" Text="THIS PC"/>
                                 <StackPanel Grid.Row="1" VerticalAlignment="Center">
-                                    <DockPanel><TextBlock x:Name="CpuText" DockPanel.Dock="Right" FontSize="11.5" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular"/><TextBlock FontSize="11.5" Foreground="{StaticResource Secondary}" Text="Processor"/></DockPanel>
+                                    <DockPanel><TextBlock x:Name="CpuText" DockPanel.Dock="Right" FontSize="11.5" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular"/><TextBlock FontSize="11.5" Foreground="{DynamicResource Secondary}" Text="Processor"/></DockPanel>
                                     <c:PillSlider x:Name="CpuBar" Height="8" TrackHeight="4" Interactive="False"/>
                                 </StackPanel>
                                 <StackPanel Grid.Row="2" VerticalAlignment="Center">
-                                    <DockPanel><TextBlock x:Name="MemText" DockPanel.Dock="Right" FontSize="11.5" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular"/><TextBlock FontSize="11.5" Foreground="{StaticResource Secondary}" Text="Memory"/></DockPanel>
+                                    <DockPanel><TextBlock x:Name="MemText" DockPanel.Dock="Right" FontSize="11.5" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular"/><TextBlock FontSize="11.5" Foreground="{DynamicResource Secondary}" Text="Memory"/></DockPanel>
                                     <c:PillSlider x:Name="MemBar" Height="8" TrackHeight="4" Interactive="False"/>
                                 </StackPanel>
                                 <StackPanel Grid.Row="3" VerticalAlignment="Bottom">
                                     <TextBlock x:Name="NetDown" FontSize="11" Typography.NumeralAlignment="Tabular"/>
-                                    <TextBlock x:Name="NetUp" FontSize="11" Foreground="{StaticResource Secondary}" Typography.NumeralAlignment="Tabular"/>
+                                    <TextBlock x:Name="NetUp" FontSize="11" Foreground="{DynamicResource Secondary}" Typography.NumeralAlignment="Tabular"/>
                                 </StackPanel>
                             </Grid>
                         </Border>
@@ -759,7 +779,7 @@
                                 <StackPanel VerticalAlignment="Center" Margin="0,10,0,0">
                                     <c:BatteryIcon x:Name="BattIconBig" Width="34" Height="17" HorizontalAlignment="Left"/>
                                     <TextBlock x:Name="BattBig" FontFamily="{StaticResource Display}" FontSize="24" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" Margin="0,3,0,0"/>
-                                    <TextBlock x:Name="BattStatus" FontSize="11" Foreground="{StaticResource Secondary}" TextWrapping="Wrap" Margin="0,1,0,0"/>
+                                    <TextBlock x:Name="BattStatus" FontSize="11" Foreground="{DynamicResource Secondary}" TextWrapping="Wrap" Margin="0,1,0,0"/>
                                 </StackPanel>
                             </Grid>
                         </Border>
@@ -775,7 +795,7 @@
                                 </Border>
                                 <StackPanel x:Name="MirrorHint" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="10">
                                     <TextBlock FontFamily="{StaticResource Icons}" FontSize="22" HorizontalAlignment="Center" Text="&#xE722;"/>
-                                    <TextBlock x:Name="MirrorText" FontSize="11.5" Foreground="{StaticResource Secondary}" Margin="0,6,0,0"
+                                    <TextBlock x:Name="MirrorText" FontSize="11.5" Foreground="{DynamicResource Secondary}" Margin="0,6,0,0"
                                                TextAlignment="Center" TextWrapping="Wrap" Text="Mirror&#x0a;Click to check your look"/>
                                 </StackPanel>
                                 <Button x:Name="BtnMirrorSize" Style="{StaticResource IconButton}" Width="28" Height="28" FontSize="12" Background="#8C000000" Content="&#xE740;"
@@ -828,7 +848,7 @@
                                 </Grid.RowDefinitions>
                                 <TextBlock Style="{StaticResource Caption}" Text="CLAUDE CODE"/>
                                 <TextBlock x:Name="UseToday" Grid.Row="1" FontFamily="{StaticResource Display}" FontSize="26" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" Margin="0,4,0,-2"/>
-                                <TextBlock x:Name="UseNote" Grid.Row="2" FontSize="11" Foreground="{StaticResource Secondary}" TextWrapping="Wrap"/>
+                                <TextBlock x:Name="UseNote" Grid.Row="2" FontSize="11" Foreground="{DynamicResource Secondary}" TextWrapping="Wrap"/>
                                 <UniformGrid x:Name="UseBars" Grid.Row="3" Rows="1" Margin="-2,6,-2,0"/>
                             </Grid>
                         </Border>
@@ -841,7 +861,7 @@
                                 <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="*"/>
                             </Grid.RowDefinitions>
-                            <TextBlock x:Name="EditHint" Grid.Row="1" FontSize="11.5" Foreground="{StaticResource Secondary}" Margin="2,12,0,8"/>
+                            <TextBlock x:Name="EditHint" Grid.Row="1" FontSize="11.5" Foreground="{DynamicResource Secondary}" Margin="2,12,0,8"/>
                             <DockPanel Grid.Row="2">
                                 <StackPanel x:Name="EditButtons" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top" Margin="12,0,0,0">
                                     <Button x:Name="BtnEditCancel" Style="{StaticResource PillButton}" Height="30" Padding="14,0" Margin="0,0,8,0" Content="Cancel"/>
@@ -853,8 +873,8 @@
                                 <Rectangle x:Name="EditSlot" Fill="#141416" Stroke="{StaticResource Accent}" StrokeThickness="1.5" StrokeDashArray="4 3" Visibility="Collapsed" IsHitTestVisible="False"/>
                             </Canvas>
                             <Grid x:Name="EditNothing" Visibility="Collapsed" IsHitTestVisible="False">
-                                <Rectangle RadiusX="18" RadiusY="18" Stroke="{StaticResource Tertiary}" StrokeThickness="1.5" StrokeDashArray="4 3"/>
-                                <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="12" Foreground="{StaticResource Secondary}" Text="Drag a widget here"/>
+                                <Rectangle RadiusX="18" RadiusY="18" Stroke="{DynamicResource Tertiary}" StrokeThickness="1.5" StrokeDashArray="4 3"/>
+                                <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource Secondary}" Text="Drag a widget here"/>
                             </Grid>
                         </Grid>
                         <!-- Only there while more widgets wait on that side. -->
@@ -874,7 +894,7 @@
                         <Border x:Name="NotesBox" Style="{StaticResource FieldBorder}" CornerRadius="16" Padding="12,10,8,8">
                             <Grid>
                                 <TextBox x:Name="NotesText" Style="{StaticResource Field}" FontSize="13" TextWrapping="Wrap" AcceptsReturn="True" MaxLength="20000"/>
-                                <TextBlock x:Name="NotesHint" IsHitTestVisible="False" FontSize="13" Foreground="{StaticResource Secondary}" Margin="2,0,0,0" Text="Write a note. It saves by itself."/>
+                                <TextBlock x:Name="NotesHint" IsHitTestVisible="False" FontSize="13" Foreground="{DynamicResource Secondary}" Margin="2,0,0,0" Text="Write a note. It saves by itself."/>
                                 <Button x:Name="BtnPrompter" Style="{StaticResource PillButton}" Height="24" FontSize="11.5" Background="#3A3A3C" HorizontalAlignment="Right" VerticalAlignment="Bottom" Visibility="Collapsed"
                                         Content="Teleprompter" ToolTip="Rolls this note past, right under your camera"/>
                             </Grid>
@@ -890,13 +910,13 @@
                                     <Button x:Name="BtnTodoAdd" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Width="22" Height="22" FontSize="11" Content="&#xE710;" ToolTip="Add (Enter)"/>
                                     <Grid>
                                         <TextBox x:Name="TodoInput" Style="{StaticResource Field}" VerticalAlignment="Center" MaxLength="200"/>
-                                        <TextBlock x:Name="TodoHint" IsHitTestVisible="False" Foreground="{StaticResource Secondary}" FontSize="12.5" VerticalAlignment="Center" Margin="2,0,0,0" Text="Add a to-do, like “Call Sam at 5”"/>
+                                        <TextBlock x:Name="TodoHint" IsHitTestVisible="False" Foreground="{DynamicResource Secondary}" FontSize="12.5" VerticalAlignment="Center" Margin="2,0,0,0" Text="Add a to-do, like “Call Sam at 5”"/>
                                     </Grid>
                                 </DockPanel>
                             </Border>
                             <!-- What the island understood of a time in the to-do -->
                             <DockPanel x:Name="TodoWhen" Grid.Row="1" Visibility="Collapsed" Margin="11,6,4,0" Height="22">
-                                <Button x:Name="BtnWhenOff" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Width="22" Height="22" FontSize="8" Content="&#xE711;" Foreground="{StaticResource Secondary}"
+                                <Button x:Name="BtnWhenOff" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Width="22" Height="22" FontSize="8" Content="&#xE711;" Foreground="{DynamicResource Secondary}"
                                         ToolTip="No reminder, keep the words"/>
                                 <TextBlock x:Name="TodoWhenIcon" Text="&#xEA8F;" FontFamily="{StaticResource Icons}" FontSize="12" VerticalAlignment="Center" Margin="0,1,7,0"/>
                                 <TextBlock x:Name="TodoWhenText" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
@@ -906,11 +926,11 @@
                                     <RowDefinition Height="*"/>
                                     <RowDefinition Height="Auto"/>
                                 </Grid.RowDefinitions>
-                                <TextBlock x:Name="TodoEmpty" FontSize="11.5" Foreground="{StaticResource Secondary}" HorizontalAlignment="Center" VerticalAlignment="Center" Text="Nothing to do"/>
+                                <TextBlock x:Name="TodoEmpty" FontSize="11.5" Foreground="{DynamicResource Secondary}" HorizontalAlignment="Center" VerticalAlignment="Center" Text="Nothing to do"/>
                                 <ScrollViewer VerticalScrollBarVisibility="Hidden"><StackPanel x:Name="TodoList"/></ScrollViewer>
                                 <DockPanel x:Name="TodoFooter" Grid.Row="1" Margin="2,4,0,0">
-                                    <Button x:Name="BtnTodoClear" DockPanel.Dock="Right" Style="{StaticResource PillButton}" Height="20" FontSize="11" Padding="8,0" Foreground="{StaticResource Secondary}" Content="Clear done"/>
-                                    <TextBlock x:Name="TodoCount" FontSize="11" Foreground="{StaticResource Secondary}" VerticalAlignment="Center"/>
+                                    <Button x:Name="BtnTodoClear" DockPanel.Dock="Right" Style="{StaticResource PillButton}" Height="20" FontSize="11" Padding="8,0" Foreground="{DynamicResource Secondary}" Content="Clear done"/>
+                                    <TextBlock x:Name="TodoCount" FontSize="11" Foreground="{DynamicResource Secondary}" VerticalAlignment="Center"/>
                                 </DockPanel>
                             </Grid>
                         </Grid>
@@ -943,7 +963,7 @@
                             </Border>
                             <DockPanel Grid.Row="4" VerticalAlignment="Bottom" LastChildFill="False">
                                 <Button x:Name="BtnRemSet" DockPanel.Dock="Right" Style="{StaticResource PillButton}" Background="White" Foreground="Black" Content="Set reminder"/>
-                                <Button x:Name="BtnRemOff" Style="{StaticResource PillButton}" Background="Transparent" Foreground="{StaticResource Secondary}" Padding="4,0" Margin="0,0,10,0" Content="Remove"/>
+                                <Button x:Name="BtnRemOff" Style="{StaticResource PillButton}" Background="Transparent" Foreground="{DynamicResource Secondary}" Padding="4,0" Margin="0,0,10,0" Content="Remove"/>
                                 <TextBlock x:Name="RemProblem" FontSize="11.5" Foreground="{StaticResource Orange}" VerticalAlignment="Center"/>
                             </DockPanel>
                         </Grid>
@@ -961,7 +981,7 @@
                                 <Button x:Name="BtnShortcutAdd" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Width="34" Height="34" Background="{StaticResource Fill2}" FontSize="13" Content="&#xE710;"
                                         ToolTip="Add an app, file, folder or link" VerticalAlignment="Center"/>
                                 <Grid>
-                                    <TextBlock x:Name="ShortcutEmpty" FontSize="11.5" Foreground="{StaticResource Secondary}" VerticalAlignment="Center" Margin="4,0,0,0" Text="Add the apps, folders and links you open most"/>
+                                    <TextBlock x:Name="ShortcutEmpty" FontSize="11.5" Foreground="{DynamicResource Secondary}" VerticalAlignment="Center" Margin="4,0,0,0" Text="Add the apps, folders and links you open most"/>
                                     <ScrollViewer x:Name="ShortcutScroll" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" Focusable="False">
                                         <StackPanel x:Name="ShortcutList" Orientation="Horizontal"/>
                                     </ScrollViewer>
@@ -974,7 +994,7 @@
                                 <Border x:Name="ShortcutBox" Style="{StaticResource FieldBorder}" CornerRadius="12" Height="30" Padding="10,0">
                                     <Grid>
                                         <TextBox x:Name="ShortcutInput" Style="{StaticResource Field}" VerticalAlignment="Center" MaxLength="1000"/>
-                                        <TextBlock x:Name="ShortcutHint" IsHitTestVisible="False" FontSize="12.5" Foreground="{StaticResource Secondary}" VerticalAlignment="Center" Margin="2,0,0,0" Text="Paste a link or a path"/>
+                                        <TextBlock x:Name="ShortcutHint" IsHitTestVisible="False" FontSize="12.5" Foreground="{DynamicResource Secondary}" VerticalAlignment="Center" Margin="2,0,0,0" Text="Paste a link or a path"/>
                                     </Grid>
                                 </Border>
                             </DockPanel>
@@ -988,7 +1008,7 @@
                             <RowDefinition Height="*"/>
                         </Grid.RowDefinitions>
                         <DockPanel>
-                            <Button x:Name="BtnAgentsSetup" DockPanel.Dock="Right" Style="{StaticResource PillButton}" Height="24" FontSize="11.5" Foreground="{StaticResource Secondary}" Content="Connections"/>
+                            <Button x:Name="BtnAgentsSetup" DockPanel.Dock="Right" Style="{StaticResource PillButton}" Height="24" FontSize="11.5" Foreground="{DynamicResource Secondary}" Content="Connections"/>
                             <TextBlock Style="{StaticResource Caption}" VerticalAlignment="Center" Text="CODING AGENTS"/>
                         </DockPanel>
                         <ScrollViewer x:Name="AgentsSetup" Grid.Row="1" Margin="0,6,0,0" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Focusable="False">
@@ -1004,7 +1024,7 @@
                                                 <Button x:Name="BtnConnectClaude" DockPanel.Dock="Right" Style="{StaticResource PillButton}" Height="24" FontSize="11.5"/>
                                                 <TextBlock FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center" Text="Claude Code"/>
                                             </DockPanel>
-                                            <TextBlock x:Name="ClaudeState" FontSize="11.5" Foreground="{StaticResource Secondary}" TextWrapping="Wrap" Margin="0,3,0,3"/>
+                                            <TextBlock x:Name="ClaudeState" FontSize="11.5" Foreground="{DynamicResource Secondary}" TextWrapping="Wrap" Margin="0,3,0,3"/>
                                             <DockPanel x:Name="QuestionsRow" Margin="0,5,0,0">
                                                 <Button x:Name="BtnQuestions" DockPanel.Dock="Right" Style="{StaticResource PillButton}" Height="24" MinWidth="46" FontSize="11.5"/>
                                                 <TextBlock FontSize="12.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="Answer its questions here"/>
@@ -1021,7 +1041,7 @@
                                                 <Button x:Name="BtnConnectCodex" DockPanel.Dock="Right" Style="{StaticResource PillButton}" Height="24" FontSize="11.5"/>
                                                 <TextBlock FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center" Text="Codex"/>
                                             </DockPanel>
-                                            <TextBlock x:Name="CodexState" FontSize="11.5" Foreground="{StaticResource Secondary}" TextWrapping="Wrap" Margin="0,3,0,3"/>
+                                            <TextBlock x:Name="CodexState" FontSize="11.5" Foreground="{DynamicResource Secondary}" TextWrapping="Wrap" Margin="0,3,0,3"/>
                                             <DockPanel x:Name="CodexApprovalsRow" Margin="0,5,0,0">
                                                 <Button x:Name="BtnCodexApprovals" DockPanel.Dock="Right" Style="{StaticResource PillButton}" Height="24" MinWidth="46" FontSize="11.5"/>
                                                 <TextBlock FontSize="12.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="Allow or deny here"/>
@@ -1036,7 +1056,7 @@
                             <StackPanel x:Name="AgentsEmpty" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="440">
                                 <TextBlock FontFamily="Segoe UI Symbol" FontSize="22" Foreground="{StaticResource Orange}" HorizontalAlignment="Center" Text="✳"/>
                                 <TextBlock FontFamily="{StaticResource Display}" FontSize="14" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,6,0,3" Text="No agents running"/>
-                                <TextBlock x:Name="AgentsHint" FontSize="11.5" Foreground="{StaticResource Secondary}" TextAlignment="Center" TextWrapping="Wrap"/>
+                                <TextBlock x:Name="AgentsHint" FontSize="11.5" Foreground="{DynamicResource Secondary}" TextAlignment="Center" TextWrapping="Wrap"/>
                             </StackPanel>
                             <ScrollViewer VerticalScrollBarVisibility="Hidden">
                                 <StackPanel x:Name="AgentsList"/>
@@ -1056,9 +1076,9 @@
                         </DockPanel>
                         <Grid Grid.Row="1" Margin="0,6,0,0">
                             <StackPanel x:Name="FeedEmpty" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="440" Background="Transparent">
-                                <TextBlock FontFamily="{StaticResource Icons}" FontSize="22" Foreground="{StaticResource Secondary}" HorizontalAlignment="Center" Text="&#xEA8F;"/>
+                                <TextBlock FontFamily="{StaticResource Icons}" FontSize="22" Foreground="{DynamicResource Secondary}" HorizontalAlignment="Center" Text="&#xEA8F;"/>
                                 <TextBlock x:Name="FeedEmptyTitle" FontFamily="{StaticResource Display}" FontSize="14" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,6,0,3"/>
-                                <TextBlock x:Name="FeedEmptyText" FontSize="11.5" Foreground="{StaticResource Secondary}" TextAlignment="Center" TextWrapping="Wrap"/>
+                                <TextBlock x:Name="FeedEmptyText" FontSize="11.5" Foreground="{DynamicResource Secondary}" TextAlignment="Center" TextWrapping="Wrap"/>
                             </StackPanel>
                             <ScrollViewer VerticalScrollBarVisibility="Hidden" Focusable="False">
                                 <StackPanel x:Name="FeedList"/>
@@ -1095,9 +1115,9 @@
                                     <TextBox x:Name="TrInput" Background="Transparent" BorderThickness="0" Foreground="White" CaretBrush="White"
                                              FontSize="14" TextWrapping="Wrap" AcceptsReturn="False" MaxLength="480" Padding="0" Margin="0,0,0,28"
                                              VerticalScrollBarVisibility="Hidden" SelectionBrush="{StaticResource Blue}" FocusVisualStyle="{x:Null}"/>
-                                    <TextBlock x:Name="TrPlaceholder" IsHitTestVisible="False" Foreground="{StaticResource Tertiary}" FontSize="14" Margin="2,0,0,0" Text="Type or paste text…"/>
+                                    <TextBlock x:Name="TrPlaceholder" IsHitTestVisible="False" Foreground="{DynamicResource Tertiary}" FontSize="14" Margin="2,0,0,0" Text="Type or paste text…"/>
                                     <Button x:Name="BtnTrPaste" Style="{StaticResource IconButton}" Width="26" Height="26" FontSize="12" HorizontalAlignment="Right" VerticalAlignment="Bottom"
-                                            Foreground="{StaticResource Secondary}" Content="&#xE77F;" ToolTip="Paste and translate"/>
+                                            Foreground="{DynamicResource Secondary}" Content="&#xE77F;" ToolTip="Paste and translate"/>
                                 </Grid>
                             </Border>
                             <Border Grid.Column="2" Background="#141416" CornerRadius="16" Padding="12,10,8,6">
@@ -1107,9 +1127,9 @@
                                         <TextBlock x:Name="TrOutput" FontSize="14" TextWrapping="Wrap"/>
                                     </ScrollViewer>
                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom">
-                                        <Button x:Name="BtnTrSwap" Style="{StaticResource IconButton}" Width="26" Height="26" FontSize="12" Foreground="{StaticResource Secondary}"
+                                        <Button x:Name="BtnTrSwap" Style="{StaticResource IconButton}" Width="26" Height="26" FontSize="12" Foreground="{DynamicResource Secondary}"
                                                 Content="&#xE8AB;" ToolTip="Swap languages"/>
-                                        <Button x:Name="BtnTrCopy" Style="{StaticResource IconButton}" Width="26" Height="26" FontSize="12" Foreground="{StaticResource Secondary}"
+                                        <Button x:Name="BtnTrCopy" Style="{StaticResource IconButton}" Width="26" Height="26" FontSize="12" Foreground="{DynamicResource Secondary}"
                                                 Content="&#xE8C8;" ToolTip="Copy translation"/>
                                     </StackPanel>
                                 </Grid>
@@ -1137,6 +1157,17 @@
                     </Grid>
                 </Grid>
             </Grid>
+        </Grid>
+
+        <!-- The fabric curves away at the island's edge: the same outline, drawn softly inside it. -->
+        <Grid x:Name="SuitEdge" Visibility="Collapsed" IsHitTestVisible="False">
+            <Path Stroke="#0C000000" StrokeThickness="14"/>
+            <Path Stroke="#10000000" StrokeThickness="11"/>
+            <Path Stroke="#16000000" StrokeThickness="8.5"/>
+            <Path Stroke="#1E000000" StrokeThickness="6.5"/>
+            <Path Stroke="#28000000" StrokeThickness="4.5"/>
+            <Path Stroke="#34000000" StrokeThickness="3"/>
+            <Path Stroke="#48000000" StrokeThickness="1.6"/>
         </Grid>
 
         <!-- The second bubble: a second thing going on, or an app using the microphone or camera. -->

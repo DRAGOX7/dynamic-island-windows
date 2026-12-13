@@ -134,7 +134,7 @@
 
         <!-- Header tab: icon in a pill that lights up when selected. -->
         <Style x:Key="TabButton" TargetType="RadioButton">
-            <Setter Property="Foreground" Value="{StaticResource Secondary}"/>
+            <Setter Property="Foreground" Value="{DynamicResource Secondary}"/>
             <Setter Property="FontFamily" Value="{StaticResource Icons}"/>
             <Setter Property="FontSize" Value="13"/>
             <Setter Property="Width" Value="34"/>
@@ -166,7 +166,7 @@
 
         <!-- Segmented control item. -->
         <Style x:Key="Segment" TargetType="RadioButton">
-            <Setter Property="Foreground" Value="{StaticResource Secondary}"/>
+            <Setter Property="Foreground" Value="{DynamicResource Secondary}"/>
             <Setter Property="FontFamily" Value="{StaticResource UI}"/>
             <Setter Property="FontSize" Value="11.5"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
@@ -321,7 +321,7 @@
             <Setter Property="FontFamily" Value="{StaticResource UI}"/>
             <Setter Property="FontSize" Value="11"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Foreground" Value="{StaticResource Secondary}"/>
+            <Setter Property="Foreground" Value="{DynamicResource Secondary}"/>
         </Style>
     </Application.Resources>
 </Application>
