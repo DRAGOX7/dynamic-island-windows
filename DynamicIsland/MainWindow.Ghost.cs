@@ -49,7 +49,7 @@ namespace DynamicIsland
         void ApplyGhostSetting()
         {
             if (_settings.GhostOverApps) _ghostPoll.Start();
-            else { _ghostPoll.Stop(); _appBelow = false; SetGhost(false); SetClickThrough(false); }
+            else { _ghostPoll.Stop(); _appBelow = _ghostable = false; SetGhost(false); SetClickThrough(false); }
             UpdateThin();
         }
 
@@ -199,7 +199,8 @@ namespace DynamicIsland
             bool canGhost = _settings.GhostOverApps && !_expanded && !_hiddenForFullscreen && !_typing
                             && !Asking && _appBelow && !(_dragFromOutside && down);
 
-            SetClickThrough(canGhost);
+            _ghostable = canGhost;
+            SetClickThrough(canGhost || InkUnderPointer());
             SetGhost(canGhost && inside && !line); // the line is thin enough to see around
 
             // Open from the top edge: the one place a click-through island can still be reached by pointer.

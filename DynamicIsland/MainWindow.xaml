@@ -17,9 +17,6 @@
             </Path.Effect>
         </Path>
 
-        <!-- The Ink look: its drops, strands and shine. Under the words, and not cut off at the island's edge. -->
-        <Canvas x:Name="InkLayer" IsHitTestVisible="False"/>
-
         <!-- The thread a message hangs on, in the Suit look. -->
         <Line x:Name="SuitThread" Visibility="Collapsed" Stroke="#E4E7EE" StrokeThickness="1.2" IsHitTestVisible="False" SnapsToDevicePixels="False"/>
 
@@ -413,11 +410,6 @@
                                     <Border x:Name="EArt" CornerRadius="16"/>
                                 </Grid>
                             </Border>
-
-                            <!-- The Ink look takes hold of the cover. Placed from the page's own corner. -->
-                            <Canvas Grid.ColumnSpan="2" IsHitTestVisible="False" Width="0" Height="0" HorizontalAlignment="Left" VerticalAlignment="Top">
-                                <Image x:Name="InkGrip" Canvas.Left="-22" Canvas.Top="-46" Stretch="Fill" Opacity="0"/>
-                            </Canvas>
 
                             <Grid Grid.Column="1" Margin="16,2,0,0">
                                 <Grid.RowDefinitions>
@@ -1179,6 +1171,9 @@
         </Grid>
 
         <!-- The second bubble: a second thing going on, or an app using the microphone or camera. -->
+        <!-- The Ink look: one picture over everything, see-through except where the liquid is. -->
+        <Canvas x:Name="InkLayer" IsHitTestVisible="False"><Image x:Name="InkPicture" Stretch="None"/></Canvas>
+
         <Border x:Name="Bubble" Visibility="Collapsed" Opacity="0" Background="Black" BorderBrush="Black" HorizontalAlignment="Left" VerticalAlignment="Top" Cursor="Hand">
             <Border.RenderTransform><TranslateTransform x:Name="BubbleShift"/></Border.RenderTransform>
             <Grid x:Name="BubbleInside">

@@ -159,7 +159,6 @@ namespace DynamicIsland
             SuitThread.Y2 = Math.Max(tied, y + 1);
             SuitThread.RenderTransform = turn;
             var both = new CombinedGeometry(GeometryCombineMode.Union, island, body);
-            if (InkOn && Neck(cx, tied, y, k) is { } neck) both = new CombinedGeometry(GeometryCombineMode.Union, both, neck);
             both.Freeze();
             return both;
         }

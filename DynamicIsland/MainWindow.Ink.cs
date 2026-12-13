@@ -1,133 +1,153 @@
 using System;
-using System.Collections.Generic;
-using System.Threading.Tasks;
+using System.Diagnostics;
 using System.Windows;
-using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Media.Animation;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
 using DynamicIsland.Services;
 
 namespace DynamicIsland
 {
     /// <summary>
-    /// The Ink look. The island stays black, and wet pieces sit at its corners and go wherever they go: they stretch while it moves and
-    /// are still pictures once it rests. Messages pull out of the closed island like a drop.
+    /// The Ink look. The island stays black and a living liquid sits on its edge: it drips, holds the cover, and takes hold of the pointer
+    /// when that leaves. It moves while the island is open or the pointer is near, and comes to rest when nobody does anything with it.
     /// </summary>
     public partial class MainWindow
     {
-        Dictionary<Ink.Piece, Image> _ink;
-        (double scale, bool floating, int size) _inkPainted;
-        int _inkTurn;
-        bool? _inkLarge; // which set is out: the open island's, the closed one's, or none
+        readonly Ink _ink = new();
+        DispatcherTimer _inkWatch;
+        double _inkDue, _inkUntil, _inkMoved;  // since the last picture; how long it stays awake; when the pointer last moved
+        double _inkSpent;                      // how long the pictures took, and how many there were: for the tests
+        int _inkDrawn;
+        Point _inkPointer;
+        bool _inkOut, _ghostable;
+        (Mode, FrameworkElement, bool, bool, int, int, double) _inkSeen;
 
         bool InkOn => _settings.Look == "ink";
+        bool InkOpen => _mode is Mode.Expanded or Mode.Approve or Mode.Question or Mode.Prompter or Mode.Alert;
 
         void InitInk()
         {
-            _ink = new();
-            foreach (Ink.Piece p in Enum.GetValues<Ink.Piece>())
+            // While everything rests, only this looks whether the pointer comes near.
+            _inkWatch = new DispatcherTimer(DispatcherPriority.Input) { Interval = TimeSpan.FromMilliseconds(100) };
+            _inkWatch.Tick += (_, _) =>
             {
-                var (w, h, x, y) = Ink.Frame(p);
-                var image = p == Ink.Piece.Grip ? InkGrip : new Image { Opacity = 0, Stretch = Stretch.Fill };
-                image.Width = w; image.Height = h;
-                _ink[p] = image;
-                if (p == Ink.Piece.Grip) continue;
-                // It stretches from the edge it hangs on.
-                image.RenderTransform = new TransformGroup { Children = { new ScaleTransform(1, 1, x, y), new TranslateTransform() } };
-                InkLayer.Children.Add(image);
-            }
+                if (_hiddenForFullscreen || InkPointer() is not { } p) return;
+                InkClicks();
+                if (!_rendering && !_ghostable && (p - _inkPointer).Length > 1.5 && InkNear(p)) WakeInk(1.5);
+            };
+            Root.PreviewMouseDown += (_, e) => { if (InkOn && !ReducedMotion) { _ink.Touch(e.GetPosition(Root)); WakeInk(2); } };
         }
 
-        /// <summary>Which pieces are out now. Called after every change of state.</summary>
+        /// <summary>Called after every change of state.</summary>
         void UpdateInk()
         {
-            if (_ink == null) return;
+            if (_inkWatch == null) return;
             if (!InkOn)
             {
-                if (_inkPainted == default) return;
-                _inkTurn++;
-                _inkPainted = default;
-                _inkLarge = null;
-                foreach (var image in _ink.Values) { image.BeginAnimation(OpacityProperty, null); image.Opacity = 0; image.Source = null; }
+                if (!_inkOut) return;
+                _inkOut = false;
+                _inkWatch.Stop();
+                InkPicture.Source = null;
+                _ink.Reset();
+                if (!_settings.GhostOverApps) SetClickThrough(false);
                 return;
             }
-            if (_inkPainted != (Dpi, Floating, _settings.ClosedSize)) PaintInk();
-            bool? large = Thin(_mode) ? null : _mode is Mode.Expanded or Mode.Approve or Mode.Question or Mode.Prompter or Mode.Alert;
-            if (large == _inkLarge) return;
-            _inkLarge = large;
-            void Show(bool on, params Ink.Piece[] pieces)
-            {
-                foreach (var p in pieces) _ink[p].BeginAnimation(OpacityProperty, new DoubleAnimation(on ? 1 : 0, TimeSpan.FromMilliseconds(ReducedMotion ? 0 : on ? 260 : 120)));
-            }
-            Show(large == true, Ink.Piece.LowLeft, Ink.Piece.LowRight);
-            Show(large == false, Ink.Piece.SmallLowLeft, Ink.Piece.SmallLowRight);
-            Show(large == true && !Floating, Ink.Piece.TopLeft, Ink.Piece.TopRight);
-            Show(large == false && !Floating, Ink.Piece.SmallTopLeft, Ink.Piece.SmallTopRight);
-            InkGrip.Opacity = 1; // it is part of the music page and comes and goes with that
+            if (!_inkOut) { _inkOut = true; _inkSeen = default; _ink.Reset(); _inkWatch.Start(); }
+            var now = (_mode, _tabPanel, Thin(_mode), Floating, _settings.ClosedSize, _motion, Dpi);
+            if (now == _inkSeen) return; // asked many times a minute
+            _inkSeen = now;
+            WakeInk(InkOpen ? 9 : 1.2);
         }
 
-        async void PaintInk()
+        void WakeInk(double seconds)
         {
-            _inkPainted = (Dpi, Floating, _settings.ClosedSize);
-            _inkLarge = null;
-            double scale = _inkPainted.scale, open = RadiusFor(Mode.Expanded, 228), h = FullSize(Mode.Idle).h, closed = Floating ? h / 2 : h / 2 - 1;
-            int turn = ++_inkTurn;
-            foreach (var p in new[] { Ink.Piece.SmallTopLeft, Ink.Piece.SmallTopRight, Ink.Piece.SmallLowLeft, Ink.Piece.SmallLowRight, Ink.Piece.DropTop, Ink.Piece.DropLow, Ink.Piece.TopLeft, Ink.Piece.TopRight, Ink.Piece.Grip, Ink.Piece.LowLeft, Ink.Piece.LowRight })
-            {
-                double r = p is Ink.Piece.DropTop or Ink.Piece.DropLow ? 30 : p is Ink.Piece.SmallLowLeft or Ink.Piece.SmallLowRight ? closed : open;
-                var pic = await Task.Run(() => Ink.Paint(p, scale, r));
-                if (turn != _inkTurn) return; // another look, size or display since
-                _ink[p].Source = pic;
-            }
+            _inkUntil = Math.Max(_inkUntil, _clock.Elapsed.TotalSeconds + seconds);
+            StartRendering();
         }
 
-        /// <summary>Every frame while the island moves: each piece goes to its corner, and what hangs stretches with the speed.</summary>
-        void PlaceInk()
-        {
-            if (!InkOn || _ink == null) return;
-            double cx = WinW / 2, w = Math.Max(0, _w.Value), top = _top.Value, low = top + Math.Max(0, _h.Value);
-            double pull = ReducedMotion ? 1 : 1 + Math.Clamp(Math.Abs(_h.Velocity) / 2600, 0, 0.6);
-            void Put(Ink.Piece p, double x, double y, double sx = 1, double sy = 1)
-            {
-                var (_, _, ax, ay) = Ink.Frame(p);
-                var g = (TransformGroup)_ink[p].RenderTransform;
-                ((ScaleTransform)g.Children[0]).ScaleX = sx;
-                ((ScaleTransform)g.Children[0]).ScaleY = sy;
-                ((TranslateTransform)g.Children[1]).X = x - ax;
-                ((TranslateTransform)g.Children[1]).Y = y - ay;
-            }
-            double x0 = cx - w / 2, x1 = cx + w / 2, room = Math.Clamp((x0 - 2) / 100, 0.15, 1); // a wide page leaves less room beside it
-            Put(Ink.Piece.TopLeft, x0, top, room); Put(Ink.Piece.TopRight, x1, top, room);
-            Put(Ink.Piece.SmallTopLeft, x0, top); Put(Ink.Piece.SmallTopRight, x1, top);
-            Put(Ink.Piece.LowLeft, x0, low, 1, pull); Put(Ink.Piece.LowRight, x1, low, 1, pull);
-            Put(Ink.Piece.SmallLowLeft, x0, low, 1, pull); Put(Ink.Piece.SmallLowRight, x1, low, 1, pull);
+        /// <summary>The pointer in the window's own units.</summary>
+        Point? InkPointer() => ReadCursor(out var p) ? new Point(p.X / Dpi - Left, p.Y / Dpi - Top) : null;
 
-            // the message's own, once it is nearly its full width
-            double t = _hang.Value, k = Math.Clamp(t, 0, 1), seen = Math.Clamp((t - 0.85) / 0.15, 0, 1), body = 14 + (_hangH.Value - 14) * k, y = low - body + (ThreadLength + body) * t;
-            _ink[Ink.Piece.DropTop].Opacity = _ink[Ink.Piece.DropLow].Opacity = seen;
-            if (seen <= 0) return;
-            double wide = (40 + (_hangW - 40) * k) / _hangW, tug = ReducedMotion ? 1 : 1 + Math.Clamp(Math.Abs(_hang.Velocity) / 9, 0, 0.6);
-            Put(Ink.Piece.DropTop, cx, y, wide);
-            Put(Ink.Piece.DropLow, cx, y + body, wide, tug);
+        bool InkNear(Point p)
+        {
+            double far = InkOpen ? 130 : 62, half = _w.Value / 2;
+            return Math.Abs(p.X - WinW / 2) < half + far && p.Y < _top.Value + _h.Value + far;
         }
 
-        /// <summary>What joins the message to the island: thick when it leaves, a thread when it hangs.</summary>
-        static Geometry Neck(double cx, double from, double to, double k)
+        /// <summary>Whether the pointer is over ink beside the island. A click there belongs to the window below.</summary>
+        bool InkUnderPointer()
         {
-            if (to - from < 1) return null;
-            double thin = 10 + (2.4 - 10) * k, mid = (from + to) / 2, q = (to - from) / 4;
-            var g = new StreamGeometry();
-            using (var c = g.Open())
+            if (!InkOn || Mouse.Captured != null || InkPointer() is not { } p || !InkNear(p)) return false;
+            double half = _w.Value / 2 + 1, right = half + (_bubbleTab != null ? BubbleGap + Bubble.Width : 0), x = p.X - WinW / 2, low = _top.Value + _h.Value;
+            if (x >= -half && x <= right && p.Y >= _top.Value - 1 && p.Y <= low + 1) return false;
+            return !(_hang.Value > 0.01 && Math.Abs(x) <= _hangW / 2 + 1 && p.Y <= low + ThreadLength + _hangH.Value + 1);
+        }
+
+        void InkClicks() { if (!_settings.GhostOverApps) SetClickThrough(InkUnderPointer()); else PollGhost(); }
+
+        /// <summary>Once per frame. Returns false when the ink has come to rest.</summary>
+        bool StepInk(double dt)
+        {
+            if (!InkOn || !_inkOut || _hiddenForFullscreen) return false;
+            double now = _clock.Elapsed.TotalSeconds;
+            bool rest = now > _inkUntil;
+            // Smooth while something happens, half as often while it only drips.
+            bool shape = !_w.IsSettled || !_h.IsSettled || !_top.IsSettled || !_hang.IsSettled || !_hangH.IsSettled, busy = now - _inkMoved < 1.2;
+            _inkDue += dt;
+            // It must never be behind the island's own outline.
+            if (!shape && _inkDue < (busy ? 0.012 : 0.028)) return true;
+            double step = Math.Min(_inkDue, 0.05);
+            _inkDue = 0;
+
+            Point? pointer = ReducedMotion ? null : InkPointer();
+            if (pointer is { } p)
             {
-                c.BeginFigure(new Point(cx - 18, from - 1), true, true);
-                c.BezierTo(new Point(cx - 7, from), new Point(cx - thin, mid - q), new Point(cx - thin, mid), true, true);
-                c.BezierTo(new Point(cx - thin, mid + q), new Point(cx - 8, to - 1), new Point(cx - 22, to + 1.5), true, true);
-                c.LineTo(new Point(cx + 22, to + 1.5), true, true);
-                c.BezierTo(new Point(cx + 8, to - 1), new Point(cx + thin, mid + q), new Point(cx + thin, mid), true, true);
-                c.BezierTo(new Point(cx + thin, mid - q), new Point(cx + 7, from), new Point(cx + 18, from - 1), true, true);
+                bool near = InkNear(p) && !_ghostable;
+                if ((p - _inkPointer).Length > 0.8 && near) { _inkMoved = now; _inkUntil = Math.Max(_inkUntil, now + (InkOpen ? 9 : 1.2)); rest = false; }
+                _inkPointer = p;
+                if (!near) pointer = null;
+                InkClicks();
             }
-            g.Freeze();
-            return g;
+
+            double wide = Math.Max(0, _w.Value), low = _top.Value + Math.Max(0, _h.Value);
+            var s = new Ink.Scene
+            {
+                X0 = (WinW - wide) / 2, X1 = (WinW + wide) / 2, Top = _top.Value, Low = low, Radius = Math.Max(1, _r.Value),
+                Floating = Floating, Open = InkOpen, Line = Thin(_mode), Alive = !rest, Still = ReducedMotion, Pointer = pointer,
+                Message = Rect.Empty, Cover = InkCover(), Hang = _hang.Value, HangSpeed = _hang.Velocity,
+                Beat = InkOpen && _media.IsPlaying ? Math.Clamp((_barLevels[0] + _barLevels[1]) / 2, 0, 1) : 0,
+            };
+            if (_hang.Value > 0.01)
+            {
+                double k = Math.Clamp(_hang.Value, 0, 1), w = 40 + (_hangW - 40) * k, h = 14 + (_hangH.Value - 14) * k;
+                s.Message = new Rect(WinW / 2 - w / 2, low - h + (ThreadLength + h) * _hang.Value, w, h);
+            }
+
+            long started = Stopwatch.GetTimestamp();
+            bool moving = _ink.Step(step, s);
+            double scale = Dpi;
+            int pw = (int)Math.Ceiling(WinW * scale), ph = (int)Math.Ceiling(Math.Max(WinH, Height) * scale);
+            if (InkPicture.Source is not WriteableBitmap pic || pic.PixelWidth != pw || pic.PixelHeight < ph)
+            {
+                InkPicture.Source = pic = new WriteableBitmap(pw, ph, 96 * scale, 96 * scale, PixelFormats.Pbgra32, null);
+                _ink.Renew();
+            }
+            _ink.Draw(pic, scale);
+            _inkSpent += Stopwatch.GetElapsedTime(started).TotalMilliseconds;
+            _inkDrawn++;
+            return moving || (!rest && !ReducedMotion);
+        }
+
+        /// <summary>Where the cover is, while the music page shows one.</summary>
+        Rect InkCover()
+        {
+            if (_mode != Mode.Expanded || _tabPanel != HomeTab || EArt.ActualWidth < 60 || !MusicView.IsVisible || Editing) return Rect.Empty;
+            // Without the page's own little zoom on the way in, or the fingers would shake with it.
+            double x = 0, y = 0;
+            for (DependencyObject e = EArt; e is Visual v && e != Root; e = VisualTreeHelper.GetParent(e)) { var o = VisualTreeHelper.GetOffset(v); x += o.X; y += o.Y; }
+            return new Rect(x, y, EArt.ActualWidth, EArt.ActualHeight);
         }
     }
 }

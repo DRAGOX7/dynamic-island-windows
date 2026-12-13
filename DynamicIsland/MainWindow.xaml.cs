@@ -562,11 +562,12 @@ namespace DynamicIsland
             bool moving = _w.Step(dt) | _h.Step(dt) | _r.Step(dt) | _ear.Step(dt) | _top.Step(dt) | _hang.Step(dt) | _swing.Step(dt) | _hangH.Step(dt);
             if (moving) UpdateShape();
             bool bars = AnimateBars(dt);
+            bool ink = StepInk(dt);
 
             // Shrink the window back only once the collapse has fully settled, so nothing is cut off mid-spring.
             if (!moving && Height > HeightFor(_mode)) Height = HeightFor(_mode);
 
-            if (!moving && !bars)
+            if (!moving && !bars && !ink)
             {
                 CompositionTarget.Rendering -= OnRendering;
                 _rendering = false;
@@ -584,7 +585,6 @@ namespace DynamicIsland
                 SuitEdge.Clip = g;
                 foreach (System.Windows.Shapes.Path edge in SuitEdge.Children) edge.Data = g;
             }
-            PlaceInk();
             PlaceBubble();
         }
 

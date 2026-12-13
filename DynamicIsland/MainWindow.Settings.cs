@@ -368,7 +368,7 @@ namespace DynamicIsland
         void BuildLook()
         {
             Card(null,
-                Choice("look", "Look", _settings.Look switch { "suit" => "Red and navy fabric with a raised web", "ink" => "Wet black ink that drips and takes hold", _ => null }, _settings.Look, v =>
+                Choice("look", "Look", _settings.Look switch { "suit" => "Red and navy fabric with a raised web", "ink" => "Living black ink that drips and grabs your pointer", _ => null }, _settings.Look, v =>
                 {
                     _settings.Look = v;
                     ApplyLook();

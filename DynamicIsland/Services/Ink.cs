@@ -2,327 +2,451 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using System.Windows;
-using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using DynamicIsland.Animation;
 
 namespace DynamicIsland.Services
 {
     /// <summary>
-    /// The Ink look: glossy black liquid. The island itself stays black; these are the wet parts of it, as see-through pictures that sit at
-    /// its corners: light caught on the surface, drops, and strands that creep along the top of the screen. Each is worked out once.
+    /// The Ink look: a black liquid that lives on the island. The island, its drips, the tendrils and a hanging message are one surface that
+    /// melts together, worked out again for every frame while it moves. Only the wet edge is drawn; further in the island is black already.
+    /// All measures are the window's own units. This half is the movement; the light is in Ink.Light.cs.
     /// </summary>
-    public static class Ink
+    public sealed partial class Ink
     {
-        public enum Piece { TopLeft, TopRight, LowLeft, LowRight, SmallTopLeft, SmallTopRight, SmallLowLeft, SmallLowRight, DropTop, DropLow, Grip }
-
-        /// <summary>Size of a piece, and the point in it that sits on the island's corner, in the window's own units.</summary>
-        public static (double w, double h, double x, double y) Frame(Piece p) => p switch
+        /// <summary>What the island is doing at this moment.</summary>
+        public struct Scene
         {
-            Piece.TopLeft => (112, 26, 100, 0),
-            Piece.TopRight => (112, 26, 12, 0),
-            Piece.LowLeft => (330, 226, 22, 176),
-            Piece.LowRight => (290, 234, 268, 176),
-            Piece.SmallTopLeft => (64, 16, 54, 0),
-            Piece.SmallTopRight => (64, 16, 10, 0),
-            Piece.SmallLowLeft => (64, 48, 4, 26),
-            Piece.SmallLowRight => (64, 54, 60, 26),
-            Piece.DropTop => (420, 30, 210, 0),
-            Piece.DropLow => (420, 50, 210, 24),
-            _ => (250, 228, 0, 0),
+            public double X0, X1, Top, Low, Radius;
+            public bool Floating, Open, Line;      // Line: shrunk to a thin line, with no ink at all
+            public bool Alive;                     // may move by itself
+            public bool Still;                     // "Still" in Settings: no movement of its own, ever
+            public Rect Message, Cover;            // empty when there is none
+            public double Hang, HangSpeed;         // how far a message has come down
+            public Point? Pointer;
+            public double Beat;                    // how loud the low notes are, 0 to 1
+        }
+
+        sealed class Drip
+        {
+            public double At, SmallAt, Length, SmallLength, Thick, Period, Phase;
+            public readonly Spring Len = new(0, 0.05), Sway = new(0, 0.05);
+        }
+
+        sealed class Finger
+        {
+            public double[] Path, Radii;
+            public double Wait;                    // they do not all move at once
+            public readonly Spring Grown = new(0, 0.004);
+        }
+
+        /// <summary>A rope from the island's edge to the pointer.</summary>
+        sealed class Arm
+        {
+            public double At, Wait, Round;         // where along the edge, how late it starts, where on the pointer it holds
+            public readonly Spring Grown = new(0, 0.004);
+            public double Torn, RootX, RootY, MidX, MidY, EndX, EndY; // since it broke, and how it lay at that moment
+            public readonly Spring Back = new(0, 0.004);
+        }
+
+        sealed class Fall { public double X, Y, R, V; }
+        sealed class Wave { public double X, Y, Age; }
+
+        // Distances are from the nearer side: minus means from the right.
+        readonly Drip[] _drips =
+        {
+            new() { At = 46, SmallAt = 27, Length = 30, SmallLength = 8, Thick = 1.0, Period = 7.5, Phase = 0.35 },
+            new() { At = 78, SmallAt = 44, Length = 9, SmallLength = 0, Thick = 0.75, Period = 99 },
+            new() { At = -42, SmallAt = -25, Length = 44, SmallLength = 13, Thick = 1.1, Period = 10.5 },
+            new() { At = -74, SmallAt = -44, Length = 12, SmallLength = 0, Thick = 0.8, Period = 99 },
+            new() { At = -232, SmallAt = -60, Length = 7, SmallLength = 0, Thick = 0.7, Period = 99 },
         };
 
-        // Everything below is in half units, with the island's corner at 0,0 and y pointing down.
-
-        sealed class Strand { public double[] X, Y, R; }
-
-        /// <summary>A curved thread that gets thinner, as a row of points.</summary>
-        static Strand Thread(double[] at, double[] thick)
+        // Over the cover, from its lower left corner. Each is a curve of four points and how thick it is along the way.
+        readonly Finger[] _fingers =
         {
-            const int n = 26;
-            var s = new Strand { X = new double[n], Y = new double[n], R = new double[n] };
-            int m = at.Length / 2;
+            new() { Path = new double[] { -11, 26, -5, -8, -9, -36, 10, -70 }, Radii = new[] { 13, 8.5, 5.5, 1.2 }, Wait = 0.10 },
+            new() { Path = new double[] { -8, 24, 8, -6, 14, -26, 36, -50 }, Radii = new[] { 13, 8, 5, 1.2 }, Wait = 0.02 },
+            new() { Path = new double[] { -2, 26, 20, 4, 34, -6, 64, -24 }, Radii = new[] { 13, 8, 5, 1.2 }, Wait = 0.06 },
+            new() { Path = new double[] { 0, 30, 30, 22, 52, 14, 86, 12 }, Radii = new[] { 12, 7.5, 4.5, 1.0 }, Wait = 0.14 },
+        };
+
+        readonly Arm[] _arms =
+        {
+            new() { At = -1.00, Wait = 0.07, Round = 3.6 }, new() { At = -0.56, Wait = 0.02, Round = 2.7 }, new() { At = -0.17, Wait = 0.00, Round = 1.9 },
+            new() { At = 0.22, Wait = 0.03, Round = 1.1 }, new() { At = 0.62, Wait = 0.05, Round = 0.3 }, new() { At = 1.00, Wait = 0.09, Round = -0.7 },
+        };
+
+        readonly Spring _open = new(0, 0.004), _there = new(0, 0.004), _swell = new(0, 0.01);
+        readonly Spring _handX = new(0, 0.05), _handY = new(0, 0.05), _rootX = new(0, 0.05), _rootY = new(0, 0.05);
+        readonly Spring[] _creep = { new(0, 0.05), new(0, 0.05), new(0, 0.05), new(0, 0.05) };
+        readonly List<Fall> _falls = new();
+        readonly List<Wave> _waves = new();
+        readonly Spring[] _all;
+        double _time = 11, _pace, _stir, _lastX0, _lastLow, _beat, _hold;
+        double _grabbed;                           // since it took hold of the pointer
+        bool _wasOpen, _held, _started, _grab, _flat;
+        Rect _cover;
+        Scene _s;
+
+        public Ink()
+        {
+            var all = new List<Spring> { _open, _there, _swell, _handX, _handY, _rootX, _rootY };
+            all.AddRange(_creep);
+            foreach (var d in _drips) { all.Add(d.Len); all.Add(d.Sway); }
+            foreach (var f in _fingers) all.Add(f.Grown);
+            foreach (var a in _arms) { all.Add(a.Grown); all.Add(a.Back); }
+            _all = all.ToArray();
+        }
+
+        /// <summary>Something touched it here: a ring runs through it, and what hangs jumps.</summary>
+        public void Touch(Point p)
+        {
+            if (_s.Still) return;
+            if (_waves.Count > 3) _waves.RemoveAt(0);
+            _waves.Add(new Wave { X = p.X, Y = p.Y });
+            foreach (var d in _drips) d.Len.Velocity += 90 * d.Thick;
+        }
+
+        /// <summary>Forget everything: the next step starts from a dry island.</summary>
+        public void Reset() { _started = false; _falls.Clear(); _waves.Clear(); Renew(); }
+
+        void Start(Scene s)
+        {
+            _started = true;
+            (_lastX0, _lastLow, _wasOpen, _held) = (s.X0, s.Low, s.Open, false);
+            foreach (var spring in _all) spring.Snap(0);
+            _open.Snap(s.Open ? 1 : 0);
+            foreach (var d in _drips) { d.Len.Configure(0.6, 0.40); d.Sway.Configure(0.8, 0.30); }
+            foreach (var c in _creep) c.Configure(0.55, 0.62);
+            foreach (var f in _fingers) f.Grown.Configure(0.62, 0.62);
+            _open.Configure(0.42, 1); _there.Configure(0.40, 1); _swell.Configure(0.34, 0.62);
+            _handX.Configure(0.15, 0.74); _handY.Configure(0.15, 0.74); _rootX.Configure(0.34, 0.85); _rootY.Configure(0.34, 0.85);
+            foreach (var a in _arms) { a.Grown.Configure(0.26, 0.8); a.Back.Configure(0.34, 0.42); a.Torn = 9; }
+            _grab = false;
+        }
+
+        /// <summary>Moves everything on. Returns false once there is nothing left to move.</summary>
+        public bool Step(double dt, Scene s)
+        {
+            _s = s;
+            if (!_started) Start(s);
+            if (!s.Cover.IsEmpty) _cover = s.Cover;
+            bool alive = s.Alive && !s.Still;
+            _pace += ((alive ? 1 : 0) - _pace) * (1 - Math.Exp(-dt * 3));
+            if (s.Still || (!alive && _pace < 0.02)) _pace = 0;
+            _time += dt * _pace;
+            _beat += ((alive ? s.Beat : 0) - _beat) * (1 - Math.Exp(-dt * 14));
+            if (!alive && _beat < 0.01) _beat = 0;
+
+            // How fast the island itself moves: what hangs on it stays behind for a moment, and the surface gets restless.
+            double vx = dt > 0 ? (s.X0 - _lastX0) / dt : 0, vy = dt > 0 ? (s.Low - _lastLow) / dt : 0;
+            if (_flat && Math.Abs(_rootY.Target - _lastLow) < 2) { _rootY.Value += s.Low - _lastLow; _rootY.Target = s.Low; }
+            else if (!_flat) { double by = (s.X0 - _lastX0) * (_rootX.Target < (s.X0 + s.X1) / 2 ? 1 : -1); _rootX.Value += by; _rootX.Target += by; }
+            (_lastX0, _lastLow) = (s.X0, s.Low);
+            _stir = Math.Max(s.Still ? 0 : Math.Min(1, (Math.Abs(vx) + Math.Abs(vy)) / 900), _stir * Math.Exp(-dt * 3.2));
+            if (_stir < 0.01) _stir = 0;
+
+            _open.Target = s.Open ? 1 : 0;
+            _there.Target = s.Line ? 0 : 1;
+            bool changed = s.Open != _wasOpen;
+            _wasOpen = s.Open;
+
+            Hang(dt, alive, vx, vy);
+
+            // Along the top of the screen. They draw back a little before they go out.
+            double room = Math.Max(0, Math.Min(s.X0, 880 - s.X1) - 6);
+            for (int i = 0; i < 4; i++)
+            {
+                bool lower = i % 2 == 1;
+                double want = s.Floating || s.Line ? 0 : Math.Min(room, (s.Open ? lower ? 52 : 98 : lower ? 26 : 52) * (i < 2 ? 1 : 1.08));
+                if (changed && !s.Still) _creep[i].Velocity = s.Open ? -260 - 70 * i : 160;
+                _creep[i].Target = want * (1 + 0.07 * Math.Sin(_time * 0.6 + i * 1.7));
+            }
+
+            // Fingers on the cover. They let go of it while the pointer is there.
+            bool holds = !s.Cover.IsEmpty && s.Open;
+            if (holds != _held) { _held = holds; _hold = 0; }
+            _hold += dt;
+            bool near = holds && !s.Still && s.Pointer is { } q && new Rect(s.Cover.X - 6, s.Cover.Y - 6, s.Cover.Width + 12, s.Cover.Height + 12).Contains(q);
+            for (int i = 0; i < _fingers.Length; i++)
+            {
+                var f = _fingers[i];
+                double want = !holds ? 0 : near ? 0.30 : 1 + 0.035 * Math.Sin(_time * 1.1 + i * 1.9);
+                if (want > 0 && f.Grown.Target == 0 && !s.Still)
+                {
+                    if (_hold < 0.18 + f.Wait) continue;
+                    f.Grown.Velocity = -1.4;
+                }
+                f.Grown.Target = want;
+            }
+
+            Reach(dt);
+
+            for (int i = _falls.Count - 1; i >= 0; i--)
+            {
+                var f = _falls[i];
+                f.V += 760 * dt; f.Y += f.V * dt; f.R -= dt * 5.5;
+                if (f.R < 0.5 || s.Still) _falls.RemoveAt(i);
+            }
+            for (int i = _waves.Count - 1; i >= 0; i--) { _waves[i].Age += dt; if (_waves[i].Age > 1.3) _waves.RemoveAt(i); }
+
+            bool moving = false;
+            foreach (var a in _arms) { a.Torn = Math.Min(9, a.Torn + dt); moving |= a.Torn < 0.5; }
+            foreach (var spring in _all)
+                if (s.Still) spring.Snap(spring.Target);
+                else moving |= spring.Step(dt);
+            return moving || _pace > 0 || _stir > 0 || _beat > 0 || _falls.Count > 0 || _waves.Count > 0 || (holds && _hold < 0.5 && !s.Still);
+        }
+
+        /// <summary>The drips: they fill slowly until the neck gives way, lag behind the island, and lean towards the pointer.</summary>
+        void Hang(double dt, bool alive, double vx, double vy)
+        {
+            var s = _s;
+            double open = Math.Clamp(_open.Value, 0, 1);
+            for (int i = 0; i < _drips.Length; i++)
+            {
+                var d = _drips[i];
+                double length = s.Line ? 0 : s.Open ? d.Length : s.Message.IsEmpty ? d.SmallLength : d.SmallLength * 0.4;
+                double x = DripX(d, open), tip = s.Low + d.Len.Value, aim = 0.9 * Math.Sin(_time * 0.9 + i * 2.1) * _pace;
+                if (alive && length > 20)
+                {
+                    d.Phase += dt / d.Period;
+                    double full = Math.Clamp((d.Phase - 0.35) / 0.65, 0, 1);
+                    length *= 1 + 0.55 * full * full;
+                    if (d.Phase >= 1)
+                    {
+                        _falls.Add(new Fall { X = x + d.Sway.Value, Y = tip, R = 3.5 * d.Thick, V = 30 });
+                        d.Phase = 0;
+                        d.Len.Value *= 0.72;
+                        d.Len.Velocity = -260;
+                    }
+                }
+                if (!s.Still)
+                {
+                    d.Len.Value = Math.Clamp(d.Len.Value - vy * dt * 0.30, 0, 90);
+                    d.Sway.Value = Math.Clamp(d.Sway.Value - vx * dt * 0.30 * (d.At > 0 ? 1 : -1), -18, 18);
+                    if (_flat && length < 20) length *= 1 - Math.Clamp(_swell.Value, 0, 1) * Smooth(64, 40, Math.Abs(x - _rootX.Value)); // out of the way of the ropes
+                    if (s.Pointer is { } p && length > 4)
+                    {
+                        double pull = Smooth(100, 18, Dist(p.X - x, p.Y - tip));
+                        aim += Math.Clamp((p.X - x) * 0.55, -15, 15) * pull;
+                        length += Math.Clamp(p.Y - tip, -6, 20) * pull * (s.Open ? 1 : 0.4);
+                    }
+                }
+                d.Len.Target = length;
+                d.Sway.Target = aim;
+            }
+        }
+
+        /// <summary>
+        /// Near the pointer the edge swells. Once the pointer is beyond it, ropes from along the edge take hold of it and stretch, until it has
+        /// gone too far: then each one breaks, one half springs back and the other dries up on the pointer.
+        /// </summary>
+        void Reach(double dt)
+        {
+            var s = _s;
+            if (s.Pointer is not { } p || s.Still || s.Line)
+            {
+                _swell.Target = 0;
+                if (_grab) Tear();
+                return;
+            }
+            double x = Math.Clamp(p.X, s.X0, s.X1), y = Math.Clamp(p.Y, s.Top, s.Low), size = s.Open ? 1 : 0.5;
+            bool outside = x != p.X || y != p.Y;
+            double left = x - s.X0, right = s.X1 - x, low = s.Low - y, up = s.Floating ? y - s.Top : 1e3;
+            double d = outside ? Dist(p.X - x, p.Y - y) : Math.Min(Math.Min(left, right), Math.Min(low, up));
+            if (outside) _flat = Math.Abs(p.Y - y) >= Math.Abs(p.X - x);
+            else
+            {
+                _flat = d == low || d == up;
+                if (d == low) y = s.Low; else if (d == up) y = s.Top; else x = d == left ? s.X0 : s.X1;
+            }
+            // Not out of the round corners, where there is nothing to hold on to.
+            double spread = 40 * size, middle = (s.X0 + s.X1) / 2;
+            if (_flat) x = Math.Clamp(x, Math.Min(s.X0 + spread * 0.8, middle), Math.Max(s.X1 - spread * 0.8, middle));
+            else y = Math.Clamp(y, Math.Min(s.Top + spread * 0.9, s.Low), Math.Max(s.Top, s.Low - s.Radius * 0.6 - spread * 0.5));
+
+            if (_swell.Value < 0.03 && !_grab) { _rootX.Snap(x); _rootY.Snap(y); }
+            _rootX.Target = x; _rootY.Target = y;
+            double far = Limit;
+            if (!_grab && outside && d < far * 0.72)
+            {
+                _grab = true;
+                _grabbed = 0;
+                _handX.Snap(p.X); _handY.Snap(p.Y);
+                foreach (var a in _arms) a.Grown.Snap(0);
+            }
+            else if (_grab && d > far) Tear();
+            else if (_grab && !outside) _grab = false; // back inside: they just let go
+
+            _grabbed += dt;
+            foreach (var a in _arms) a.Grown.Target = _grab && _grabbed > a.Wait ? 1 : _grab ? a.Grown.Target : 0;
+            _handX.Target = p.X; _handY.Target = p.Y;
+            _swell.Target = outside ? _grab ? 1 : Smooth(far * 1.5, far * 0.7, d) * 0.7 : Smooth(44, 8, d) * 0.75;
+        }
+
+        /// <summary>How far a rope stretches.</summary>
+        double Limit => _s.Open ? 80 : 36;
+
+        void Tear()
+        {
+            _grab = false;
+            for (int i = 0; i < _arms.Length; i++)
+            {
+                var a = _arms[i];
+                if (a.Grown.Value > 0.4)
+                {
+                    (a.RootX, a.RootY, a.EndX, a.EndY) = Ends(a);
+                    double at = 0.42 + 0.16 * Math.Sin(i * 2.4);
+                    a.MidX = a.RootX + (a.EndX - a.RootX) * at - _rootX.Value; a.MidY = a.RootY + (a.EndY - a.RootY) * at - _rootY.Value;
+                    a.RootX -= _rootX.Value; a.RootY -= _rootY.Value;
+                    a.Torn = 0;
+                    a.Back.Snap(1);
+                    a.Back.Velocity = -9;
+                    a.Back.Target = 0;
+                }
+                a.Grown.Snap(0);
+            }
+        }
+
+        /// <summary>Where a rope starts on the edge, and where it holds the pointer.</summary>
+        (double rx, double ry, double ex, double ey) Ends(Arm a)
+        {
+            double spread = (_s.Open ? 40 : 20) * a.At, rx = _rootX.Value, ry = _rootY.Value;
+            if (_flat) rx = Math.Clamp(rx + spread, Math.Min(_s.X0 + 9, rx), Math.Max(_s.X1 - 9, rx)); else ry += spread * 0.8;
+            double hold = _s.Open ? 7 : 4;
+            return (rx, ry, _handX.Value + Math.Cos(a.Round) * hold, _handY.Value + Math.Sin(a.Round) * hold);
+        }
+
+        static double Dist(double x, double y) => Math.Sqrt(x * x + y * y);
+
+        double DripX(Drip d, double open)
+        {
+            double at = d.SmallAt + (d.At - d.SmallAt) * open, half = (_s.X1 - _s.X0) / 2;
+            return at > 0 ? _s.X0 + Math.Min(at, half) : _s.X1 + Math.Max(at, -half);
+        }
+
+        // ------------------------------------------------------------------ shape
+
+        /// <summary>A row of circles that get thicker and thinner: a drip, a tendril, a neck.</summary>
+        sealed class Strand
+        {
+            public float[] X, Y, R, Short;         // Short: one over the square of each part's length
+            public float Blend, Left, Top, Right, Low;
+        }
+
+        readonly List<Strand> _under = new(), _over = new(); // part of the island's own surface, and on top of it
+
+        static Strand Curve(double x0, double y0, double x1, double y1, double x2, double y2, double x3, double y3, double[] radii, double blend, double until = 1, double size = 1, int n = 14)
+        {
+            var s = new Strand { X = new float[n], Y = new float[n], R = new float[n], Short = new float[n], Blend = (float)blend, Left = float.MaxValue, Top = float.MaxValue, Right = float.MinValue, Low = float.MinValue };
             for (int i = 0; i < n; i++)
             {
-                double u = i / (n - 1.0);
-                var q = (double[])at.Clone();
-                for (int k = m - 1; k > 0; k--)
-                    for (int j = 0; j < k * 2; j++) q[j] = q[j] * (1 - u) + q[j + 2] * u;
-                s.X[i] = q[0]; s.Y[i] = q[1];
-                double v = u * (thick.Length - 1);
-                int a = Math.Min((int)v, thick.Length - 2);
-                s.R[i] = thick[a] + (thick[a + 1] - thick[a]) * (v - a);
+                double v = i / (n - 1.0), u = v * until, o = 1 - u;
+                double a = o * o * o, b = 3 * o * o * u, c = 3 * o * u * u, d = u * u * u;
+                s.X[i] = (float)(a * x0 + b * x1 + c * x2 + d * x3);
+                s.Y[i] = (float)(a * y0 + b * y1 + c * y2 + d * y3);
+                double w = v * (radii.Length - 1);
+                int k = Math.Min((int)w, radii.Length - 2);
+                w -= k; w = w * w * (3 - 2 * w);
+                s.R[i] = (float)((radii[k] + (radii[k + 1] - radii[k]) * w) * size);
+                s.Left = Math.Min(s.Left, s.X[i] - s.R[i]); s.Right = Math.Max(s.Right, s.X[i] + s.R[i]);
+                s.Top = Math.Min(s.Top, s.Y[i] - s.R[i]); s.Low = Math.Max(s.Low, s.Y[i] + s.R[i]);
+                if (i > 0) { float vx = s.X[i] - s.X[i - 1], vy = s.Y[i] - s.Y[i - 1]; s.Short[i - 1] = 1 / Math.Max(vx * vx + vy * vy, 1e-5f); }
             }
             return s;
         }
 
-        static double Bell(Random r) => Math.Sqrt(-2 * Math.Log(1 - r.NextDouble())) * Math.Cos(2 * Math.PI * r.NextDouble());
-
-        /// <summary>A raised strand under the surface, with one or two branches.</summary>
-        static void Vein(List<Strand> into, Random rnd, double x, double y, double angle, double length, double r, double bend, int branches)
+        void Shape()
         {
-            const int n = 5;
-            var at = new double[(n + 1) * 2];
-            at[0] = x; at[1] = y;
-            double a = angle;
-            for (int i = 1; i <= n; i++)
+            _under.Clear(); _over.Clear();
+            var s = _s;
+            double open = Math.Clamp(_open.Value, 0, 1), there = Math.Clamp(_there.Value, 0, 1);
+            if (there < 0.02) return;
+
+            foreach (var d in _drips)
             {
-                a += bend + Bell(rnd) * 0.07;
-                at[i * 2] = at[i * 2 - 2] + Math.Cos(a) * length / n;
-                at[i * 2 + 1] = at[i * 2 - 1] + Math.Sin(a) * length / n;
+                double len = Math.Max(0, d.Len.Value) * there;
+                if (len < 0.6) continue;
+                double x = DripX(d, open), size = (0.62 + 0.38 * open) * d.Thick, bead = Math.Min(3.7 * size, 0.8 + len * 0.22), neck = Math.Min(bead, Math.Clamp(3.2 - len * 0.032, 1.15, 3) * size);
+                double sway = d.Sway.Value * Math.Min(1, len / 24), root = Math.Min(8.5 * size, 2 + len * 0.5);
+                _under.Add(Curve(x, s.Low - root * 0.7, x, s.Low + len * 0.3, x + sway * 0.3, s.Low + len * 0.6, x + sway, s.Low + len, new[] { root, neck * 1.25, neck, bead }, 11 * size));
             }
-            var s = Thread(at, new[] { r, r * 0.8, r * 0.5, r * 0.12 });
-            into.Add(s);
-            for (int i = 0; i < branches; i++)
+            foreach (var f in _falls)
             {
-                int j = rnd.Next(1, 4), k = j * 5;
-                Vein(into, rnd, s.X[k], s.Y[k], angle + bend * j + (rnd.Next(2) == 0 ? -1 : 1) * (0.22 + rnd.NextDouble() * 0.2), length * (0.4 + rnd.NextDouble() * 0.2), r * 0.6, bend, branches - 1);
+                double tail = Math.Min(16, f.V * 0.035);
+                _under.Add(Curve(f.X, f.Y - tail, f.X, f.Y - tail * 0.6, f.X, f.Y - tail * 0.3, f.X, f.Y, new[] { 0.4, f.R * 0.6, f.R }, 3, n: 7));
             }
-        }
-
-        static double Smooth(double a, double b, double x)
-        {
-            double t = Math.Clamp((x - a) / (b - a), 0, 1);
-            return t * t * (3 - 2 * t);
-        }
-
-        /// <summary>Along the side and the bottom of a page there is never anything to read.</summary>
-        static double Margin(double x, double y) => Math.Max(Smooth(42, 30, x), Smooth(-38, -28, y));
-
-        /// <summary>How deep inside a box with round corners a point is.</summary>
-        static double Box(double x, double y, double x0, double y0, double x1, double y1, double r)
-        {
-            double dx = Math.Max(x0 + r - x, x - (x1 - r)), dy = Math.Max(y0 + r - y, y - (y1 - r));
-            return r - Math.Sqrt(Math.Pow(Math.Max(dx, 0), 2) + Math.Pow(Math.Max(dy, 0), 2)) - Math.Min(Math.Max(dx, dy), 0);
-        }
-
-        sealed class Sheet
-        {
-            public int W, H;
-            public double Step, X0, Y0;
-            public double X(int i) => X0 + (i + 0.5) * Step;
-            public double Y(int j) => Y0 + (j + 0.5) * Step;
-        }
-
-        /// <summary>Melts the threads into what is already there, so they grow out of it and don't just lie on top.</summary>
-        static void Melt(Sheet s, float[] depth, List<Strand> strands, double soft)
-        {
-            var sum = new double[depth.Length];
-            for (int i = 0; i < sum.Length; i++) sum[i] = Math.Exp(Math.Clamp(depth[i] / soft, -30, 8));
-            foreach (var t in strands)
+            for (int i = 0; i < 4; i++)
             {
-                double lx = double.MaxValue, hx = double.MinValue, ly = lx, hy = hx;
-                for (int i = 0; i < t.X.Length; i++) { lx = Math.Min(lx, t.X[i]); hx = Math.Max(hx, t.X[i]); ly = Math.Min(ly, t.Y[i]); hy = Math.Max(hy, t.Y[i]); }
-                const double pad = 46;
-                int i0 = Math.Max(0, (int)((lx - pad - s.X0) / s.Step)), i1 = Math.Min(s.W, (int)((hx + pad - s.X0) / s.Step)), j0 = Math.Max(0, (int)((ly - pad - s.Y0) / s.Step)), j1 = Math.Min(s.H, (int)((hy + pad - s.Y0) / s.Step));
-                for (int j = j0; j < j1; j++)
-                    for (int i = i0; i < i1; i++)
-                    {
-                        double x = s.X(i), y = s.Y(j), best = -1e3;
-                        for (int k = 0; k < t.X.Length - 1; k++)
-                        {
-                            double vx = t.X[k + 1] - t.X[k], vy = t.Y[k + 1] - t.Y[k], px = x - t.X[k], py = y - t.Y[k];
-                            double u = Math.Clamp((px * vx + py * vy) / Math.Max(vx * vx + vy * vy, 1e-6), 0, 1);
-                            double ex = px - u * vx, ey = py - u * vy;
-                            best = Math.Max(best, t.R[k] + (t.R[k + 1] - t.R[k]) * u - Math.Sqrt(ex * ex + ey * ey));
-                        }
-                        sum[j * s.W + i] += Math.Exp(Math.Clamp(best / soft, -30, 8)) * Math.Clamp(1 + best / pad, 0, 1);
-                    }
+                double len = _creep[i].Value, thick = (0.62 + 0.38 * open) * there;
+                if (len < 2) continue;
+                bool left = i < 2, lower = i % 2 == 1;
+                double x = left ? s.X0 : s.X1, way = left ? -1 : 1, sag = Math.Sin(_time * 0.7 + i) * 1.2;
+                if (lower) _under.Add(Curve(x - way * 5, 8 * thick, x + way * len * 0.3, 12 * thick, x + way * len * 0.6, 3 + sag, x + way * len, 8 + sag, new[] { 9.0, 4.4, 2.4, 0.9 }, 12, 1, thick));
+                else _under.Add(Curve(x - way * 8, 0, x + way * len * 0.3, 3.5 + sag, x + way * len * 0.65, -0.5, x + way * len, 1.5, new[] { 13.0, 6, 3.2, 0.8 }, 14, 1, thick));
             }
-            for (int i = 0; i < sum.Length; i++) depth[i] = (float)(soft * Math.Log(sum[i] + 1e-9));
-        }
 
-        static void Blur(float[] v, int w, int h, double sigma)
-        {
-            int n = Math.Max(1, (int)Math.Ceiling(sigma * 2.6));
-            var k = new double[n + 1];
-            double all = 0;
-            for (int i = 0; i <= n; i++) { k[i] = Math.Exp(-i * i / (2 * sigma * sigma)); all += i == 0 ? k[i] : 2 * k[i]; }
-            var t = new float[v.Length];
-            for (int j = 0; j < h; j++)
-                for (int i = 0; i < w; i++)
+            double build = 0.55 + 0.45 * open;
+            foreach (var a in _arms)
+            {
+                double g = Math.Min(1, a.Grown.Value);
+                if (g > 0.03)
                 {
-                    double s = 0;
-                    for (int d = -n; d <= n; d++) s += v[j * w + Math.Clamp(i + d, 0, w - 1)] * k[Math.Abs(d)];
-                    t[j * w + i] = (float)(s / all);
+                    var (rx, ry, ex, ey) = Ends(a);
+                    double len = Dist(ex - rx, ey - ry), thin = Math.Clamp(1.32 - 0.62 * len / (Limit + 20), 0.55, 1.2) * build, bow = Math.Sin(_time * 2.1 + a.At * 5) * 2.2 + a.At * len * 0.10;
+                    // Away from the edge first, then round to the pointer.
+                    double nx = _flat ? 0 : Math.Sign(ex - rx), ny = _flat ? Math.Sign(ey - ry) : 0;
+                    _under.Add(Curve(rx, ry, rx + nx * len * 0.38 + (_flat ? bow : 0), ry + ny * len * 0.38 + (_flat ? 0 : bow), ex + (rx - ex) * 0.34, ey + (ry - ey) * 0.34, ex, ey,
+                        new[] { 5.4 * thin, 2.7 * thin, 1.9 * thin, 1.8 * thin, 2.1 * build }, 12 * build, g));
                 }
-            for (int j = 0; j < h; j++)
-                for (int i = 0; i < w; i++)
+                if (a.Torn < 0.45)
                 {
-                    double s = 0;
-                    for (int d = -n; d <= n; d++) s += t[Math.Clamp(j + d, 0, h - 1) * w + i] * k[Math.Abs(d)];
-                    v[j * w + i] = (float)(s / all);
+                    // the half on the pointer
+                    double left = 1 - a.Torn / 0.45, hx = _handX.Value + Math.Cos(a.Round) * 4, hy = _handY.Value + Math.Sin(a.Round) * 4;
+                    double wx = (_rootX.Value + a.MidX - hx) * left * left, wy = (_rootY.Value + a.MidY - hy) * left * left, cap = Math.Min(1, 34 / Math.Max(1, Dist(wx, wy)));
+                    _under.Add(Curve(hx + wx * cap, hy + wy * cap, hx + wx * cap * 0.6, hy + wy * cap * 0.6, hx + wx * cap * 0.3, hy + wy * cap * 0.3, hx, hy, new[] { 1.9 * left, 1.1 * left, 1.5 * left, 2.2 * left }, 4, n: 8));
                 }
-        }
-
-        /// <summary>What the liquid reflects: a dark room with one long window overhead, and a little cold light from below and the side.</summary>
-        static (double r, double g, double b) Room(double nx, double ny, double nz)
-        {
-            double rx = 2 * nz * nx, ry = 2 * nz * ny;
-            double top = Smooth(-0.50, -0.62, ry) * Smooth(-0.97, -0.88, ry) * Smooth(-0.85, -0.25, rx) * Smooth(1.0, 0.5, rx) * 1.15;
-            double low = Smooth(0.72, 0.84, ry) * Smooth(0.995, 0.93, ry) * 0.10, left = Smooth(-0.80, -0.9, rx) * Smooth(0.5, 0.1, Math.Abs(ry)) * 0.10;
-            double haze = Math.Pow(Math.Clamp(-ry, 0, 1), 2) * 0.045, rim = Math.Pow(Math.Clamp(1 - nz, 0, 1), 3) * 0.10;
-            return (top * 0.858 + low * 0.254 + left * 0.493 + haze * 0.280 + rim * 0.114,
-                    top * 0.896 + low * 0.363 + left * 0.563 + haze * 0.389 + rim * 0.160,
-                    top * 1.000 + low * 0.688 + left * 0.825 + haze * 0.741 + rim * 0.333);
-        }
-
-        /// <summary>Paints one piece. The radius is that of the island's lower corners.</summary>
-        public static BitmapSource Paint(Piece piece, double scale, double radius)
-        {
-            var (w, h, ax, ay) = Frame(piece);
-            int pw = (int)Math.Round(w * scale), ph = (int)Math.Round(h * scale), fine = scale < 1.6 ? 3 : 2;
-            var s = new Sheet { W = pw * fine, H = ph * fine, Step = 2 / (scale * fine), X0 = -ax * 2, Y0 = -ay * 2 };
-            var rnd = new Random(piece is Piece.LowRight or Piece.SmallLowRight ? 5 : 11);
-            double r = radius * 2, fat = 30, far = 4000;
-            var drops = new List<Strand>();
-            var veins = new List<Strand>();
-            Func<double, double, double> inside = (_, _) => -60, calm = (_, _) => 1;
-
-            switch (piece)
-            {
-                case Piece.TopLeft:
-                    inside = (x, y) => x;
-                    drops.Add(Thread(new double[] { -2, 0, -46, 5, -92, 3, -182, 1 }, new[] { 15, 8, 4, 0.8 }));
-                    drops.Add(Thread(new double[] { -10, 8, -46, 20, -66, 12, -92, 20 }, new[] { 9, 5, 2.6, 0.7 }));
-                    break;
-                case Piece.TopRight:
-                    inside = (x, y) => -x;
-                    drops.Add(Thread(new double[] { 2, 0, 46, 6, 100, 3, 190, 1 }, new[] { 15, 8, 4, 0.8 }));
-                    drops.Add(Thread(new double[] { 12, 8, 46, 22, 70, 12, 102, 22 }, new[] { 9, 5, 2.6, 0.7 }));
-                    break;
-                case Piece.SmallTopLeft:
-                    inside = (x, y) => x;
-                    drops.Add(Thread(new double[] { 2, 0, -24, 4, -50, 3, -96, 1 }, new[] { 12, 6, 3, 0.7 }));
-                    drops.Add(Thread(new double[] { -4, 6, -26, 14, -38, 8, -54, 13 }, new[] { 7, 4, 2, 0.6 }));
-                    break;
-                case Piece.SmallTopRight:
-                    inside = (x, y) => -x;
-                    drops.Add(Thread(new double[] { -2, 0, 24, 4, 54, 3, 100, 1 }, new[] { 12, 6, 3, 0.7 }));
-                    drops.Add(Thread(new double[] { 4, 6, 24, 15, 40, 8, 58, 14 }, new[] { 7, 4, 2, 0.6 }));
-                    break;
-                case Piece.LowLeft:
-                    inside = (x, y) => Box(x, y, 0, -far, far, 0, r);
-                    drops.Add(Thread(new double[] { 77, -8, 80, 20, 76, 42, 78, 64 }, new[] { 22, 5, 2.4, 5.2 }));
-                    drops.Add(Thread(new double[] { 131, -4, 133, 8, 132, 16 }, new[] { 18, 7, 3.4 }));
-                    Vein(veins, rnd, 21, -18, 0.01, 380, 11, 0, 0);
-                    Vein(veins, rnd, 12, -56, -1.52, 250, 9, 0.004, 1);
-                    Vein(veins, rnd, 14, -130, -1.50, 190, 6, 0.004, 0);
-                    Vein(veins, rnd, 59, -7, -0.005, 560, 7, -0.004, 0);
-                    calm = (x, y) => Smooth(620, 480, x) * Smooth(-350, -290, y) * Margin(x, y);
-                    break;
-                case Piece.LowRight:
-                    inside = (x, y) => Box(x, y, -far, -far, 0, 0, r);
-                    drops.Add(Thread(new double[] { -68, -16, -64, 30, -68, 56, -66, 92 }, new[] { 24, 5, 2, 4.6 }));
-                    drops.Add(Thread(new double[] { -116, -4, -114, 10, -116, 22 }, new[] { 18, 6, 3.6 }));
-                    Vein(veins, rnd, -18, -18, 3.135, 330, 11, 0, 0);
-                    Vein(veins, rnd, -12, -41, -1.60, 250, 9, -0.004, 1);
-                    Vein(veins, rnd, -22, -7, 3.145, 480, 6, 0.003, 0);
-                    calm = (x, y) => Smooth(-530, -400, x) * Smooth(-350, -290, y) * Margin(-x, y);
-                    break;
-                case Piece.SmallLowLeft:
-                    inside = (x, y) => Box(x, y, 0, -far, far, 0, r);
-                    fat = 20;
-                    drops.Add(Thread(new double[] { 60, -6, 62, 10, 60, 24 }, new[] { 14, 4, 4.2 }));
-                    Vein(veins, rnd, 12, -15, 0.02, 108, 6, 0, 0);
-                    calm = (x, y) => Smooth(120, 84, x) * Smooth(-24, -16, y);
-                    break;
-                case Piece.SmallLowRight:
-                    inside = (x, y) => Box(x, y, -far, -far, 0, 0, r);
-                    fat = 20;
-                    drops.Add(Thread(new double[] { -58, -6, -56, 18, -59, 40 }, new[] { 14, 3.4, 4.4 }));
-                    Vein(veins, rnd, -10, -14, 3.14, 104, 6, 0, 0);
-                    calm = (x, y) => Smooth(-112, -80, x) * Smooth(-24, -16, y);
-                    break;
-                case Piece.DropTop:
-                    inside = (x, y) => Box(x, y, -420, 0, 420, far, r);
-                    fat = 20;
-                    drops.Add(Thread(new double[] { 0, -40, 0, -10, 0, 14 }, new double[] { 5, 8, 26 }));
-                    // the window is seen mostly on one side of it
-                    calm = (x, y) => Smooth(34, 18, y) * (0.10 + 0.80 * Math.Exp(-Math.Pow((x + 270) / 85, 2)) + 0.40 * Math.Exp(-Math.Pow((x - 320) / 45, 2)));
-                    break;
-                case Piece.DropLow:
-                    inside = (x, y) => Box(x, y, -420, -far, 420, 0, r);
-                    fat = 20;
-                    drops.Add(Thread(new double[] { 50, -8, 52, 16, 50, 36 }, new[] { 18, 4, 4.4 }));
-                    drops.Add(Thread(new double[] { -214, -6, -213, 4, -214, 10 }, new double[] { 16, 6, 3 }));
-                    Vein(veins, rnd, 385, -22, 3.10, 190, 6, 0.01, 0);
-                    Vein(veins, rnd, -372, -16, 0.02, 200, 6, 0, 0);
-                    calm = (x, y) => Smooth(-30, -18, y);
-                    break;
-                case Piece.Grip:
-                    // Five fingers of it, over the corner of the cover, and what runs along under them. Nothing is written there.
-                    Vein(veins, rnd, 21, 436, -0.06, 300, 12, 0.004, 1);
-                    Vein(veins, rnd, 29, 420, -0.13, 200, 9, 0.05, 1);
-                    calm = (x, y) => y > 366 ? Smooth(262, 200, x) : 1;
-                    inside = (x, y) => -60;
-                    fat = 17;
-                    drops.Add(Thread(new double[] { 9, 400, 35, 380, 59, 366 }, new double[] { 34, 30, 12 }));
-                    drops.Add(Thread(new double[] { 21, 385, 42, 340, 35, 280, 59, 236, 55, 196 }, new[] { 26, 17, 11, 7, 1.5 }));
-                    drops.Add(Thread(new double[] { 39, 372, 69, 318, 89, 300, 97, 262 }, new[] { 20, 11, 6, 1.4 }));
-                    drops.Add(Thread(new double[] { 44, 378, 99, 338, 131, 326, 163, 296 }, new[] { 22, 12, 7, 1.4 }));
-                    drops.Add(Thread(new double[] { 44, 385, 109, 366, 179, 372, 229, 346 }, new[] { 24, 15, 9, 1.6 }));
-                    break;
-            }
-
-            int n = s.W * s.H;
-            double spot = 1 / s.Step;                              // spots in half a unit
-            var own = new float[n];
-            for (int j = 0; j < s.H; j++) for (int i = 0; i < s.W; i++) own[j * s.W + i] = (float)inside(s.X(i), s.Y(j));
-            var depth = new float[n];
-            for (int i = 0; i < n; i++) depth[i] = Math.Min(own[i], 60);
-            Melt(s, depth, drops, 7);
-            // Where a drop leaves the island it is solid for a little way inside too, or the edge between them would show.
-            var joint = new float[n];
-            for (int i = 0; i < n; i++) joint[i] = own[i] > 0 && own[i] < 8 ? (float)(Smooth(0.15, 0.8, depth[i] - own[i]) * Smooth(8, 4, own[i])) : 0;
-            Blur(depth, s.W, s.H, 0.6 * spot);
-
-            var high = new float[n];
-            for (int i = 0; i < n; i++) { double e = Math.Clamp(depth[i], 0, fat) / fat; high[i] = (float)(fat * 0.85 * Math.Sqrt(Math.Clamp(1 - (1 - e) * (1 - e), 0, 1))); }
-            if (veins.Count > 0)
-            {
-                var v = new float[n];
-                Array.Fill(v, -40f);
-                Melt(s, v, veins, 3);
-                for (int i = 0; i < n; i++)
+                double back = a.Back.Value;
+                if (a.Torn < 9 && back > 0.02)
                 {
-                    double q = Math.Clamp(v[i], 0, 9) / 9, skirt = Math.Exp(-Math.Clamp(-v[i], 0, 60) / 9) * 3;
-                    high[i] += (float)(v[i] > 0 ? Math.Sqrt(q * (2 - q)) * 9 + 3 : skirt);
+                    // and the one that springs back
+                    double rx = _rootX.Value + a.RootX, ry = _rootY.Value + a.RootY, tx = rx + (a.MidX - a.RootX) * back, ty = ry + (a.MidY - a.RootY) * back, curl = (1 - back) * a.At * 9;
+                    double size = build * Math.Min(1, back * 2.2);
+                    _under.Add(Curve(rx, ry, rx + (tx - rx) * 0.4, ry + (ty - ry) * 0.4, tx - (tx - rx) * 0.25 + curl, ty - (ty - ry) * 0.25, tx, ty, new[] { 4.6 * size, 2 * size, 1.5 * size, 2.6 * size }, 10 * size + 0.5, n: 10));
                 }
             }
-            Blur(high, s.W, s.H, 0.9 * spot);
 
-            var px = new byte[pw * ph * 4];
-            Parallel.For(0, ph, new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount / 2) }, y =>
+            if (!s.Message.IsEmpty)
             {
-                for (int x = 0; x < pw; x++)
+                double cx = (s.X0 + s.X1) / 2, k = Math.Clamp(s.Hang, 0, 1), gap = s.Message.Y - s.Low, pull = Math.Clamp(s.HangSpeed * 1.6, -5, 16);
+                if (gap > 0) _under.Add(Curve(cx, s.Low - 2, cx, s.Low + gap * 0.3, cx, s.Low + gap * 0.7, cx, s.Message.Y + 3, new[] { 9 - 2 * k, 10 - 7.4 * k, 10 - 7.4 * k, 9 - k }, 13));
+                foreach (var (at, len) in new[] { (0.56, 13.0), (0.24, 5.0), (0.80, 4.0) })
                 {
-                    double R = 0, G = 0, B = 0, A = 0;
-                    for (int v = 0; v < fine; v++)
-                        for (int u = 0; u < fine; u++)
-                        {
-                            int i = x * fine + u, j = y * fine + v, at = j * s.W + i;
-                            int l = Math.Max(i - 1, 0), m = Math.Min(i + 1, s.W - 1), t = Math.Max(j - 1, 0), d = Math.Min(j + 1, s.H - 1);
-                            double nx = -(high[j * s.W + m] - high[j * s.W + l]) / ((m - l) * s.Step), ny = -(high[d * s.W + i] - high[t * s.W + i]) / ((d - t) * s.Step), q = 1 / Math.Sqrt(nx * nx + ny * ny + 1);
-                            var (cr, cg, cb) = Room(nx * q, ny * q, q);
-                            double X = s.X(i), Y = s.Y(j), solid = own[at] > 0 ? joint[at] : Smooth(-0.8, 0.8, depth[at]);
-                            bool onGrip = piece == Piece.Grip;
-                            double lit = calm(X, Y) * (onGrip ? Math.Max(solid, Smooth(364, 376, Y)) : own[at] > 0 ? Math.Max(joint[at], Smooth(0.5, 5, own[at])) : solid);
-                            if (piece is Piece.TopLeft or Piece.TopRight or Piece.SmallTopLeft or Piece.SmallTopRight) lit *= own[at] > 0 ? 0 : Smooth(0, 8, Y);
-                            if (piece == Piece.Grip) { double page = Smooth(-0.5, 0.5, Box(X, Y, 0, -far, far, 456, r)); lit *= page; solid *= page; }
-                            R += cr * lit; G += cg * lit; B += cb * lit; A += solid;
-                        }
-                    int k = fine * fine, o = (y * pw + x) * 4;
-                    byte b = Level(B / k), g = Level(G / k), e = Level(R / k);
-                    px[o] = b; px[o + 1] = g; px[o + 2] = e;
-                    // Inside the island only the light is drawn: it is black there already, whatever shape it has at that moment.
-                    px[o + 3] = (byte)Math.Max(Math.Round(Math.Min(1, A / k) * 255), Math.Max(b, Math.Max(g, e)));
+                    double l = (len + pull * len / 13) * k, x = s.Message.X + s.Message.Width * at, y = s.Message.Bottom;
+                    if (l > 1) _under.Add(Curve(x, y - 3, x, y + l * 0.4, x, y + l * 0.7, x, y + l, new[] { Math.Min(6.5, 2 + l * 0.4), 2, 1.5, Math.Min(2.7, 1 + l * 0.15) }, 9));
                 }
-            });
-            var bmp = BitmapSource.Create(pw, ph, 96 * scale, 96 * scale, PixelFormats.Pbgra32, null, px, pw * 4);
-            bmp.Freeze();
-            return bmp;
+            }
+
+            double hold = 0, left0 = _cover.X, under = _cover.Bottom;
+            foreach (var f in _fingers)
+            {
+                double g = f.Grown.Value;
+                hold = Math.Max(hold, g);
+                if (g < 0.02) continue;
+                var p = f.Path;
+                _over.Add(Curve(left0 + p[0], under + p[1], left0 + p[2], under + p[3], left0 + p[4], under + p[5], left0 + p[6], under + p[7], f.Radii, 9, Math.Min(g, 1.12), Math.Min(1, 0.35 + g * 0.65) * (1 + 0.14 * _beat), 18));
+            }
+            if (hold > 0.02)
+            {
+                // the pool they come out of, and what runs along under the cover
+                double g = Math.Min(1, hold), low = s.Low - 4;
+                _over.Add(Curve(s.X0 + 9, under - 14, s.X0 + 11, under + 8, left0 - 4, under + 22, left0 + 18, under + 33, new[] { 0.5, 8, 13, 9 }, 10, 1, g));
+                _over.Add(Curve(left0, under + 32, left0 + 40, low - 6, left0 + 80, low - 4, left0 + 136, low + 1, new[] { 11, 7.5, 5, 1 }, 10, 1, g));
+            }
         }
 
-        static byte Level(double v) => v < 0.0004 ? (byte)0 : (byte)Math.Clamp(Math.Round(Math.Pow(Math.Clamp(v, 0, 1), 1 / 2.2) * 255), 0, 255);
+        static double Smooth(double a, double b, double x) { double t = Math.Clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
     }
 }
