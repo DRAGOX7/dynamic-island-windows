@@ -200,6 +200,9 @@ namespace DynamicIsland.Services
         public bool SearchKeyGiven { get; set; }
 
         /// <summary>Where settings live. DI_DATA_DIR lets tests use their own folder.</summary>
+        /// <summary>Pictures of the person's own for the look buttons: black.png, suit.png and so on.</summary>
+        public static string LooksDir => Path.Combine(Dir, "looks");
+
         static string Dir => Environment.GetEnvironmentVariable("DI_DATA_DIR") is { Length: > 0 } d ? d
             : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "DynamicIsland");
         static string FilePath => Path.Combine(Dir, "settings.json");

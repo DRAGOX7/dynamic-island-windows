@@ -160,6 +160,70 @@ namespace DynamicIsland
             return Row(name, detail, new Border { Background = new SolidColorBrush(Color.FromRgb(0x24, 0x24, 0x26)), CornerRadius = new CornerRadius(14), Padding = new Thickness(2), Child = strip });
         }
 
+        /// <summary>A picture the person has put there for this look, if there is one that opens.</summary>
+        static ImageSource OwnPicture(string look)
+        {
+            try
+            {
+                var file = System.IO.Path.Combine(Services.Settings.LooksDir, look + ".png");
+                if (!System.IO.File.Exists(file)) return null;
+                var pic = new System.Windows.Media.Imaging.BitmapImage();
+                pic.BeginInit();
+                pic.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad; // the file is left free
+                pic.CreateOptions = System.Windows.Media.Imaging.BitmapCreateOptions.IgnoreImageCache; // a changed picture shows
+                pic.DecodePixelWidth = 144;
+                pic.UriSource = new Uri(file);
+                pic.EndInit();
+                pic.Freeze();
+                return pic;
+            }
+            catch { return null; } // not a picture: the drawn one does
+        }
+
+        /// <summary>The looks as round buttons, each with a small drawing of its own. The name of the one picked is written above.</summary>
+        FrameworkElement LookChoice(Action<string> set)
+        {
+            // id, name, what it is, the circle, the drawing inside it (in a 36 by 36 box), and whether that is filled or drawn in lines
+            var looks = new (string id, string name, string detail, string circle, string draw, string ink, bool filled)[]
+            {
+                ("black", "Black", "Plain black", "#000000", null, null, true),
+                ("suit", "Suit", "Red and navy fabric with a raised web", "#A61B29",
+                    "M18,3 V33 M3,18 H33 M7.4,7.4 L28.6,28.6 M28.6,7.4 L7.4,28.6 M18,13 Q19.5,15 21.5,14.5 Q21,16.5 23,18 Q21,19.5 21.5,21.5 Q19.5,21 18,23 Q16.5,21 14.5,21.5 Q15,19.5 13,18 Q15,16.5 14.5,14.5 Q16.5,15 18,13 M18,8 Q21,11.5 25,11 Q24.5,15 28,18 Q24.5,21 25,25 Q21,24.5 18,28 Q15,24.5 11,25 Q11.5,21 8,18 Q11.5,15 11,11 Q15,11.5 18,8", "#F4E9EA", false),
+                ("spark", "Spark", "A black suit with a red web, and sparks that crackle on the beat", "#0B0B0D", "M21,5 L10,20 H17 L14,31 L26,15 H19 Z", "#E8283F", true),
+                ("sketch", "Sketch", "Black, drawn in pencil: strokes fan out on the beat", "#19191B", "M9,27 L11.5,20 L23,8.5 L27.5,13 L16,24.5 Z M11.5,20 L16,24.5 M20,11.5 L24.5,16 M19,28 C22,26 24,29 28,26", "#F2F2F2", false),
+                ("colony", "Colony", "Dark armour with a hanging bat; bats fly out when it opens, and a thrown blade brings each message", "#202125",
+                    "M18,16.5 L19.2,16.2 L20.3,13 L21.5,16.8 L23.8,16.2 L27,14 L32.5,10.8 L31.2,15 L31.5,19 L28,18.8 L25.8,21.7 L22.9,20.8 L20.3,22.8 L18,26 L15.7,22.8 L13.1,20.8 L10.2,21.7 L8,18.8 L4.5,19 L4.8,15 L3.5,10.8 L9,14 L12.2,16.2 L14.5,16.8 L15.7,13 L16.8,16.2 Z", "#E09A5C", true),
+                ("ink", "Ink", "Living black ink that drips and grabs your pointer", "#ECECEF", "M18,6 C21,13 26.5,17 26.5,22.5 C26.5,27.2 22.7,30.5 18,30.5 C13.3,30.5 9.5,27.2 9.5,22.5 C9.5,17 15,13 18,6 Z", "#0B0B0D", true),
+            };
+            static Brush Paint(string hex) => new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));
+            var strip = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 7, 0, 3) };
+            var now = looks[0];
+            foreach (var look in looks)
+            {
+                if (look.id == _settings.Look) now = look;
+                var art = new Grid { Width = 36, Height = 36 };
+                art.Children.Add(new System.Windows.Shapes.Ellipse { Fill = Paint(look.circle), Stroke = Paint("#4A4A4E"), StrokeThickness = 1 });
+                var own = OwnPicture(look.id);
+                if (own != null) art.Children.Add(new System.Windows.Shapes.Ellipse { Fill = new ImageBrush(own) { Stretch = Stretch.UniformToFill } });
+                else if (look.draw != null)
+                {
+                    var shape = new System.Windows.Shapes.Path { Data = Geometry.Parse(look.draw), StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, StrokeLineJoin = PenLineJoin.Round };
+                    if (look.filled) shape.Fill = Paint(look.ink); else { shape.Stroke = Paint(look.ink); shape.StrokeThickness = 1.1; }
+                    art.Children.Add(shape);
+                }
+                var b = new RadioButton { Style = (Style)FindResource("LookDot"), GroupName = "Set_look", Content = art, Tag = "look=" + look.id, ToolTip = look.name, IsChecked = look.id == _settings.Look };
+                System.Windows.Automation.AutomationProperties.SetName(b, look.name);
+                var id = look.id;
+                b.Checked += (_, _) => { set(id); _settings.Save(); };
+                strip.Children.Add(b);
+            }
+            var text = new StackPanel { Margin = new Thickness(12, 8, 12, 8) };
+            text.Children.Add(Words("Look"));
+            text.Children.Add(Words(now.name + ": " + now.detail, 11, "Secondary"));
+            text.Children.Add(strip);
+            return new Border { Child = text };
+        }
+
         Button SetPill(string text, Action run, bool strong = false)
         {
             var b = new Button { Style = (Style)FindResource("PillButton"), Height = 26, Content = text, FontSize = 12 };
@@ -368,14 +432,14 @@ namespace DynamicIsland
         void BuildLook()
         {
             Card(null,
-                Choice("look", "Look", _settings.Look switch { "suit" => "Red and navy fabric with a raised web", "ink" => "Living black ink that drips and grabs your pointer", "spark" => "A black suit with a red web, and sparks that crackle on the beat", "sketch" => "Black, drawn in pencil: strokes fan out on the beat", "colony" => "Dark armour with a hanging bat; bats fly out when it opens, and a thrown blade brings each message", _ => null }, _settings.Look, v =>
+                LookChoice(v =>
                 {
                     _settings.Look = v;
                     ApplyLook();
                     ApplyAccent(); // the greys, the bars and the glow follow
                     ApplyMode(_mode, force: true);
                     RebuildSettingsPage();
-                }, ("Black", "black"), ("Suit", "suit"), ("Spark", "spark"), ("Sketch", "sketch"), ("Colony", "colony"), ("Ink", "ink")),
+                }),
                 Choice("style", "Shape", null, _settings.Floating, v => { _settings.Floating = v; Restyle(); }, ("Notch", false), ("Floating pill", true)),
                 Choice("size", "Size when closed", null, _settings.ClosedSize, v => { _settings.ClosedSize = v; Restyle(); }, ("Slim", 0), ("Normal", 1), ("Large", 2)),
                 Choice("idle", "With nothing going on, show", null, _settings.IdleShows, v => { _settings.IdleShows = v; UpdateIdleText(); }, PrayersOn ? new[] { ("Nothing", "nothing"), ("Clock", "clock"), ("Battery", "battery"), ("What's next", "event"), ("Prayer", "prayer") }
