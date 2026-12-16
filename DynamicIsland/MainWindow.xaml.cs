@@ -376,6 +376,9 @@ namespace DynamicIsland
         void ApplyMode(Mode m, bool force = false)
         {
             if (m == _mode && !force) return;
+            // Spark: opening, closing and a message coming all send a jolt round the edge.
+            bool big = m is Mode.Expanded or Mode.Message or Mode.Alert or Mode.Approve or Mode.Question;
+            if (m != _mode && SparkOn && (big || _mode == Mode.Expanded)) Dispatcher.BeginInvoke(DispatcherPriority.Render, () => Jolt(null, big ? 4 : 2));
             _mode = m;
             var (w, h) = SizeFor(m);
             double r = RadiusFor(m, h);
@@ -515,6 +518,7 @@ namespace DynamicIsland
         {
             _tickCount++;
             TickMusic();
+            TickSpark();
             TickTimer();
             TickAgents();
             TickLive();
@@ -568,7 +572,7 @@ namespace DynamicIsland
             bool moving = _w.Step(dt) | _h.Step(dt) | _r.Step(dt) | _ear.Step(dt) | _top.Step(dt) | _hang.Step(dt) | _swing.Step(dt) | _hangH.Step(dt);
             if (moving) UpdateShape();
             bool bars = AnimateBars(dt);
-            bool ink = StepInk(dt);
+            bool ink = StepInk(dt) | StepSpark(dt);
 
             // Shrink the window back only once the collapse has fully settled, so nothing is cut off mid-spring.
             if (!moving && Height > HeightFor(_mode)) Height = HeightFor(_mode);

@@ -28,7 +28,15 @@ namespace DynamicIsland.Services
             public double LampX, LampY, LampZ;
             public int Spokes;
             public bool Seam;                                      // red on the left, navy on the right
+            public bool Spark;                                     // the black suit: black knit, a thin red web
             public (Rect at, double most)[] Quiet = Array.Empty<(Rect, double)>();
+        }
+
+        static Pattern For(Cut cut, bool floating, bool spark)
+        {
+            var p = For(cut, floating);
+            if (spark) { p.Spark = true; p.Seam = false; p.Cord *= 0.6; }
+            return p;
         }
 
         static Pattern For(Cut cut, bool floating) => cut switch
@@ -77,6 +85,8 @@ namespace DynamicIsland.Services
         static double Round(double x) => Math.Sqrt(Math.Clamp(1 - x * x, 0, 1));
         static (double r, double g, double b) Lin(int hex) => (Math.Pow((hex >> 16 & 255) / 255.0, 2.2), Math.Pow((hex >> 8 & 255) / 255.0, 2.2), Math.Pow((hex & 255) / 255.0, 2.2));
         static readonly (double r, double g, double b) RedDeep = Lin(0x3A060B), RedLit = Lin(0xE0141F), NavyDeep = Lin(0x0A1226), NavyLit = Lin(0x24467F), CordColour = Lin(0x15161B), Shine = Lin(0xF2F4FF), Warm = Lin(0xFF6A5E);
+        // The black suit: the knit is the dark part and the web is the colour.
+        static readonly (double r, double g, double b) BlackDeep = Lin(0x030304), BlackLit = Lin(0x16171B), WebRed = Lin(0x5A0C16), RedSheen = Lin(0xC81E32), DimShine = Lin(0x8A8E9C);
 
         /// <summary>How far each side of the seam a point is. It bows out around the words, as the panel on a suit does.</summary>
         static double SeamAt(double y) => 919 - 150 * Math.Pow(Math.Abs((y - 215) / 240), 3);
@@ -145,9 +155,9 @@ namespace DynamicIsland.Services
 
         static double Pow(double v, int n) { double r = 1; while (n > 0) { if ((n & 1) == 1) r *= v; v *= v; n >>= 1; } return r; }
 
-        public static BitmapSource Paint(Cut cut, double scale, bool floating)
+        public static BitmapSource Paint(Cut cut, double scale, bool floating, bool spark = false)
         {
-            var p = For(cut, floating);
+            var p = For(cut, floating, spark);
             int w = (int)Math.Round(p.W * scale), h = (int)Math.Round(p.H * scale);
             int fine = scale < 1.6 ? 2 : 1;                       // the cords are thin: on an ordinary display they need smoothing
             int W = w * fine, H = h * fine;
@@ -216,9 +226,19 @@ namespace DynamicIsland.Services
 
             double One(double nd, double nt, double rd, double rt, double c, double w, double o) =>
                 (Mix(Mix(Mix(nd, nt, kn), Mix(rd, rt, kr), red) * knit * shade, c, cover) * lit + white * w + warm * o) * top;
-            r = One(NavyDeep.r, NavyLit.r, RedDeep.r, RedLit.r, CordColour.r, Shine.r, Warm.r);
-            g = One(NavyDeep.g, NavyLit.g, RedDeep.g, RedLit.g, CordColour.g, Shine.g, Warm.g);
-            b = One(NavyDeep.b, NavyLit.b, RedDeep.b, RedLit.b, CordColour.b, Shine.b, Warm.b);
+            if (p.Spark)
+            {
+                // Mostly black: the web is a dark red that only shows where the light catches it.
+                r = One(BlackDeep.r, BlackLit.r, BlackDeep.r, BlackLit.r, WebRed.r, DimShine.r, RedSheen.r);
+                g = One(BlackDeep.g, BlackLit.g, BlackDeep.g, BlackLit.g, WebRed.g, DimShine.g, RedSheen.g);
+                b = One(BlackDeep.b, BlackLit.b, BlackDeep.b, BlackLit.b, WebRed.b, DimShine.b, RedSheen.b);
+            }
+            else
+            {
+                r = One(NavyDeep.r, NavyLit.r, RedDeep.r, RedLit.r, CordColour.r, Shine.r, Warm.r);
+                g = One(NavyDeep.g, NavyLit.g, RedDeep.g, RedLit.g, CordColour.g, Shine.g, Warm.g);
+                b = One(NavyDeep.b, NavyLit.b, RedDeep.b, RedLit.b, CordColour.b, Shine.b, Warm.b);
+            }
 
             // Never brighter than the words on it allow. It levels off slowly, so the web can still be seen.
             double bright = 0.2126 * r + 0.7152 * g + 0.0722 * b;

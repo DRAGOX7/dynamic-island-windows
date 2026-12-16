@@ -20,7 +20,7 @@ namespace DynamicIsland
 
         Dictionary<Suit.Cut, Image> _cloth;
         Suit.Cut? _clothShown;
-        (double scale, bool floating) _clothPainted;
+        (double scale, bool floating, bool spark) _clothPainted;
         int _clothTurn;
 
         /// <summary>How far a message has come down: 0 inside the island, 1 at the end of its thread. And its swing, in degrees.</summary>
@@ -28,7 +28,8 @@ namespace DynamicIsland
         double _hangW, _hangFrom;
         FrameworkElement _kept; // the song stays in the closed island while a message hangs under it
 
-        bool SuitOn => _settings.Look == "suit";
+        /// <summary>The fabric looks: the Suit, and Spark, which is the same fabric in black with a red web.</summary>
+        bool SuitOn => _settings.Look is "suit" or "spark";
         bool Hangs(Mode m) => (SuitOn || InkOn) && m == Mode.Message;
 
         void InitSuit()
@@ -36,6 +37,7 @@ namespace DynamicIsland
             _cloth = new() { [Suit.Cut.Small] = ClothSmall, [Suit.Cut.Words] = ClothWords, [Suit.Cut.Message] = ClothMessage, [Suit.Cut.Home] = ClothHome, [Suit.Cut.Page] = ClothPage };
             foreach (var (cut, image) in _cloth) { var s = Suit.SizeOf(cut); image.Width = s.Width; image.Height = s.Height; }
             InitInk();
+            InitSpark();
             ApplyLook();
         }
 
@@ -47,14 +49,17 @@ namespace DynamicIsland
             app["Secondary"] = Frozen(SuitOn ? Suit.Secondary : Color.FromRgb(0x8E, 0x8E, 0x93));
             app["Tertiary"] = Frozen(SuitOn ? Suit.Tertiary : Color.FromRgb(0x63, 0x63, 0x66));
             SuitEdge.Visibility = SuitOn ? Visibility.Visible : Visibility.Collapsed;
-            if (!SuitOn)
+            if (!SuitOn || _clothPainted.spark != SparkOn)
             {
                 _clothTurn++;
                 _clothPainted = default;
                 _clothShown = null;
                 foreach (var image in _cloth.Values) { image.BeginAnimation(OpacityProperty, null); image.Opacity = 0; image.Source = null; }
-                _swing.Snap(0);
-                if (!InkOn) { _hang.Snap(0); DropKept(); }
+                if (!SuitOn)
+                {
+                    _swing.Snap(0);
+                    if (!InkOn) { _hang.Snap(0); DropKept(); }
+                }
             }
             ClothMessage.Opacity = 1; // shown and hidden with the thread
             UpdateSuit();
@@ -81,7 +86,7 @@ namespace DynamicIsland
         {
             if (_cloth == null) return;
             UpdateInk();
-            if (SuitOn && _clothPainted != (Dpi, Floating)) PaintCloth();
+            if (SuitOn && _clothPainted != (Dpi, Floating, SparkOn)) PaintCloth();
             var now = ClothWanted();
             if (now == _clothShown) return;
             bool first = _clothShown == null;
@@ -94,12 +99,12 @@ namespace DynamicIsland
         /// <summary>All five pieces, the smallest first. Until one is ready the island is black there, as it usually is.</summary>
         async void PaintCloth()
         {
-            _clothPainted = (Dpi, Floating);
-            var (scale, floating) = _clothPainted;
+            _clothPainted = (Dpi, Floating, SparkOn);
+            var (scale, floating, spark) = _clothPainted;
             int turn = ++_clothTurn;
             foreach (var (cut, image) in _cloth)
             {
-                var pic = await Task.Run(() => Suit.Paint(cut, scale, floating));
+                var pic = await Task.Run(() => Suit.Paint(cut, scale, floating, spark));
                 if (turn != _clothTurn) return; // another look or display since
                 image.Source = pic;
                 if (cut == Suit.Cut.Words) StyleBubble();

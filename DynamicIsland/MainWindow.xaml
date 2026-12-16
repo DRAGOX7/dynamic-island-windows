@@ -1178,6 +1178,13 @@
         <!-- The Ink look: one picture over everything, see-through except where the liquid is. -->
         <Canvas x:Name="InkLayer" IsHitTestVisible="False"><Image x:Name="InkPicture" Stretch="None"/></Canvas>
 
+        <!-- The Spark look: electricity along the edge, only while a spark lives. -->
+        <Canvas x:Name="SparkLayer" IsHitTestVisible="False">
+            <Path x:Name="SparkHalo" Stroke="#3A7FE3FF" StrokeThickness="7" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+            <Path x:Name="SparkGlow" Stroke="#C07FE3FF" StrokeThickness="3" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+            <Path x:Name="SparkCore" Stroke="#FFF6FEFF" StrokeThickness="1.4" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+        </Canvas>
+
         <Border x:Name="Bubble" Visibility="Collapsed" Opacity="0" Background="Black" BorderBrush="Black" HorizontalAlignment="Left" VerticalAlignment="Top" Cursor="Hand">
             <Border.RenderTransform><TranslateTransform x:Name="BubbleShift"/></Border.RenderTransform>
             <Grid x:Name="BubbleInside">

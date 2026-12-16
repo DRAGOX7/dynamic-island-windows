@@ -532,19 +532,25 @@ namespace DynamicIsland
         void RenderSideDeadlines(List<Deadline> rows, DateTime now)
         {
             SideDueList.Children.Clear();
-            void Line(string s, double size, Brush b, bool bold, double top) => SideDueList.Children.Add(new TextBlock
+            // Colours by name, so that they follow when another look is chosen while this is on screen.
+            void Line(string s, double size, string colour, bool bold, double top)
             {
-                Text = s, FontSize = size, Foreground = b, FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal, TextTrimming = TextTrimming.CharacterEllipsis, TextWrapping = rows.Count == 0 ? TextWrapping.Wrap : TextWrapping.NoWrap, Margin = new Thickness(0, top, 0, 0),
-            });
+                var t = new TextBlock
+                {
+                    Text = s, FontSize = size, FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal, TextTrimming = TextTrimming.CharacterEllipsis, TextWrapping = rows.Count == 0 ? TextWrapping.Wrap : TextWrapping.NoWrap, Margin = new Thickness(0, top, 0, 0),
+                };
+                if (colour == null) t.Foreground = Brushes.White; else t.SetResourceReference(TextBlock.ForegroundProperty, colour);
+                SideDueList.Children.Add(t);
+            }
             if (rows.Count == 0)
             {
-                Line(!DeadlinesOn ? "Click to connect your university's Moodle" : _moodle.Error ?? (_moodle.Loaded ? "Nothing to hand in" : "Loading…"), 12, Res("Secondary"), false, 0);
+                Line(!DeadlinesOn ? "Click to connect your university's Moodle" : _moodle.Error ?? (_moodle.Loaded ? "Nothing to hand in" : "Loading…"), 12, "Secondary", false, 0);
                 return;
             }
             foreach (var d in rows.Take(3))
             {
-                Line(d.Title, 12.5, Brushes.White, true, SideDueList.Children.Count == 0 ? 0 : 7);
-                Line(DueText(d, now), 11, d.Due <= now ? Res("Secondary") : Res(DueColour(d, now)), false, 0);
+                Line(d.Title, 12.5, null, true, SideDueList.Children.Count == 0 ? 0 : 7);
+                Line(DueText(d, now), 11, d.Due <= now ? "Secondary" : DueColour(d, now), false, 0);
             }
         }
     }

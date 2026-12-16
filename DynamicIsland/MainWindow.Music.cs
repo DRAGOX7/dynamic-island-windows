@@ -128,7 +128,7 @@ namespace DynamicIsland
             SetGlowColours(c, second, art != null);
             var dur = TimeSpan.FromMilliseconds(600);
             // On red fabric the cover's own colour can vanish, so the bars are silver there.
-            _accent.BeginAnimation(SolidColorBrush.ColorProperty, new ColorAnimation(SuitOn && _settings.Accent == null ? Color.FromRgb(0xEC, 0xEA, 0xEC) : c, dur));
+            _accent.BeginAnimation(SolidColorBrush.ColorProperty, new ColorAnimation(SuitOn && _settings.Accent == null ? SparkOn ? Color.FromRgb(0x7F, 0xE3, 0xFF) : Color.FromRgb(0xEC, 0xEA, 0xEC) : c, dur));
             GlowStop.BeginAnimation(GradientStop.ColorProperty,
                 new ColorAnimation(Color.FromArgb(art == null ? (byte)0 : (byte)0xA0, c.R, c.G, c.B), dur));
         }
