@@ -40,6 +40,7 @@ namespace DynamicIsland
             foreach (var (cut, image) in _cloth) { var s = Suit.SizeOf(cut); image.Width = s.Width; image.Height = s.Height; }
             InitInk();
             InitSpark();
+            InitColony();
             ApplyLook();
         }
 
@@ -66,6 +67,7 @@ namespace DynamicIsland
             }
             ClothMessage.Opacity = 1; // shown and hidden with the thread
             StyleEdge();
+            ApplyColony();
             UpdateSuit();
             StyleBubble();
             PlaceHang();

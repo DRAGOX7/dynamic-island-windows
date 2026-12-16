@@ -368,14 +368,14 @@ namespace DynamicIsland
         void BuildLook()
         {
             Card(null,
-                Choice("look", "Look", _settings.Look switch { "suit" => "Red and navy fabric with a raised web", "ink" => "Living black ink that drips and grabs your pointer", "spark" => "A black suit with a red web, and sparks that crackle on the beat", "sketch" => "Black, drawn in pencil: strokes fan out on the beat", _ => null }, _settings.Look, v =>
+                Choice("look", "Look", _settings.Look switch { "suit" => "Red and navy fabric with a raised web", "ink" => "Living black ink that drips and grabs your pointer", "spark" => "A black suit with a red web, and sparks that crackle on the beat", "sketch" => "Black, drawn in pencil: strokes fan out on the beat", "colony" => "A bat hangs from the island; bats fly out when it opens, and a thrown blade brings each message", _ => null }, _settings.Look, v =>
                 {
                     _settings.Look = v;
                     ApplyLook();
                     ApplyAccent(); // the greys, the bars and the glow follow
                     ApplyMode(_mode, force: true);
                     RebuildSettingsPage();
-                }, ("Black", "black"), ("Suit", "suit"), ("Spark", "spark"), ("Sketch", "sketch"), ("Ink", "ink")),
+                }, ("Black", "black"), ("Suit", "suit"), ("Spark", "spark"), ("Sketch", "sketch"), ("Colony", "colony"), ("Ink", "ink")),
                 Choice("style", "Shape", null, _settings.Floating, v => { _settings.Floating = v; Restyle(); }, ("Notch", false), ("Floating pill", true)),
                 Choice("size", "Size when closed", null, _settings.ClosedSize, v => { _settings.ClosedSize = v; Restyle(); }, ("Slim", 0), ("Normal", 1), ("Large", 2)),
                 Choice("idle", "With nothing going on, show", null, _settings.IdleShows, v => { _settings.IdleShows = v; UpdateIdleText(); }, PrayersOn ? new[] { ("Nothing", "nothing"), ("Clock", "clock"), ("Battery", "battery"), ("What's next", "event"), ("Prayer", "prayer") }
