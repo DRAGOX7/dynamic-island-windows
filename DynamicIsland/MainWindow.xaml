@@ -1178,7 +1178,10 @@
         <!-- The Ink look: one picture over everything, see-through except where the liquid is. -->
         <Canvas x:Name="InkLayer" IsHitTestVisible="False"><Image x:Name="InkPicture" Stretch="None"/></Canvas>
 
-        <!-- The Spark look: electricity along the edge, only while a spark lives. -->
+        <!-- The Sketch look: the island outlined in pencil. -->
+        <Canvas x:Name="SketchLayer" IsHitTestVisible="False"><Path x:Name="SketchLine" Stroke="#D9FFFFFF" StrokeThickness="0.9" StrokeLineJoin="Round"/></Canvas>
+
+        <!-- The Spark look: electricity along the edge, only while a spark lives (the Sketch look's strokes too). -->
         <Canvas x:Name="SparkLayer" IsHitTestVisible="False">
             <Path x:Name="SparkHalo" Stroke="#507FE3FF" StrokeThickness="13" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
             <Path x:Name="SparkGlow" Stroke="#E07FE3FF" StrokeThickness="5" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>

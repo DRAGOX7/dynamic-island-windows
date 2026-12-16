@@ -62,6 +62,7 @@ namespace DynamicIsland
                 }
             }
             ClothMessage.Opacity = 1; // shown and hidden with the thread
+            StyleEdge();
             UpdateSuit();
             StyleBubble();
             PlaceHang();

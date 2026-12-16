@@ -261,6 +261,7 @@ namespace DynamicIsland
             IslandShape.BeginAnimation(OpacityProperty, anim);
             ContentHost.BeginAnimation(OpacityProperty, anim);
             InkLayer.BeginAnimation(OpacityProperty, anim);
+            SketchLayer.BeginAnimation(OpacityProperty, anim);
             if (_bubbleTab != null) Bubble.BeginAnimation(OpacityProperty, anim);
         }
     }

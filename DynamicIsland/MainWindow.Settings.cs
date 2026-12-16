@@ -368,14 +368,14 @@ namespace DynamicIsland
         void BuildLook()
         {
             Card(null,
-                Choice("look", "Look", _settings.Look switch { "suit" => "Red and navy fabric with a raised web", "ink" => "Living black ink that drips and grabs your pointer", "spark" => "A black suit with a red web, and sparks that crackle on the beat", _ => null }, _settings.Look, v =>
+                Choice("look", "Look", _settings.Look switch { "suit" => "Red and navy fabric with a raised web", "ink" => "Living black ink that drips and grabs your pointer", "spark" => "A black suit with a red web, and sparks that crackle on the beat", "sketch" => "Black, drawn in pencil: strokes fan out on the beat", _ => null }, _settings.Look, v =>
                 {
                     _settings.Look = v;
                     ApplyLook();
                     ApplyAccent(); // the greys, the bars and the glow follow
                     ApplyMode(_mode, force: true);
                     RebuildSettingsPage();
-                }, ("Black", "black"), ("Suit", "suit"), ("Spark", "spark"), ("Ink", "ink")),
+                }, ("Black", "black"), ("Suit", "suit"), ("Spark", "spark"), ("Sketch", "sketch"), ("Ink", "ink")),
                 Choice("style", "Shape", null, _settings.Floating, v => { _settings.Floating = v; Restyle(); }, ("Notch", false), ("Floating pill", true)),
                 Choice("size", "Size when closed", null, _settings.ClosedSize, v => { _settings.ClosedSize = v; Restyle(); }, ("Slim", 0), ("Normal", 1), ("Large", 2)),
                 Choice("idle", "With nothing going on, show", null, _settings.IdleShows, v => { _settings.IdleShows = v; UpdateIdleText(); }, PrayersOn ? new[] { ("Nothing", "nothing"), ("Clock", "clock"), ("Battery", "battery"), ("What's next", "event"), ("Prayer", "prayer") }
@@ -405,7 +405,7 @@ namespace DynamicIsland
             foreach (var (name, hex) in Accents) Dot(name, hex);
             Card("Colour", Row(_settings.Accent == null ? "From the music" : Accents.FirstOrDefault(a => a.hex == _settings.Accent).name ?? "Your own",
                 _settings.Accent == null ? "Takes the colour of the cover" : "Used everywhere on the island", dots),
-                Toggle("glow", "Glow on the music page", SuitOn ? "Rests while the island wears the suit" : "A soft light in the colours of the cover", _settings.MusicGlow, v => { _settings.MusicGlow = v; UpdateGlow(); }));
+                Toggle("glow", "Glow on the music page", SuitOn ? "Rests while the island wears the suit" : SketchOn ? "Rests with the Sketch look, which is black and white" : "A soft light in the colours of the cover", _settings.MusicGlow, v => { _settings.MusicGlow = v; UpdateGlow(); }));
         }
 
         /// <summary>After the shape or size of the closed island changed.</summary>
