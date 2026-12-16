@@ -41,14 +41,14 @@ namespace DynamicIsland
             bool on = GlowOn;
             ArtGlow.Visibility = on || SuitOn || SketchOn || ColonyOn ? Visibility.Collapsed : Visibility.Visible; // the small one it replaces
             var slow = TimeSpan.FromMilliseconds(ReducedMotion ? 0 : 900);
-            if (_glowWriting != (on, _glowNear, SuitOn))
+            if (_glowWriting != (on, _glowNear, SuitOn || ColonyOn))
             {
-                _glowWriting = (on, _glowNear, SuitOn);
+                _glowWriting = (on, _glowNear, SuitOn || ColonyOn);
                 void To(SolidColorBrush b, Color c) => b.BeginAnimation(SolidColorBrush.ColorProperty, new ColorAnimation(c, slow));
                 var song = Glow.Readable(_glowNear);
-                var grey = SuitOn ? Suit.Secondary : Color.FromRgb(0x8E, 0x8E, 0x93);
-                To(_songColour, on ? song : Colors.White);
-                To(_songTimes, on ? song : grey);
+                var grey = SuitOn ? Suit.Secondary : ColonyOn ? Color.FromRgb(0xB0, 0xAE, 0xAC) : Color.FromRgb(0x8E, 0x8E, 0x93);
+                To(_songColour, on ? song : ColonyOn ? Color.FromRgb(0xE0, 0x9A, 0x5C) : Colors.White); // amber on the armour
+                To(_songTimes, on ? song : ColonyOn ? Color.FromRgb(0xE0, 0x9A, 0x5C) : grey);
                 To(_songArtist, on ? Color.FromRgb(0xC7, 0xC7, 0xCC) : grey);
             }
 

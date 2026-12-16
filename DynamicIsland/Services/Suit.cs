@@ -72,102 +72,162 @@ namespace DynamicIsland.Services
 
         public static Size SizeOf(Cut cut) { var p = For(cut, false); return new Size(p.W, p.H); }
 
-        /// <summary>The Colony look's sky: a moonlit night, deep blue, with a moon, a few stars, three far bats and a low line of rooftops.
-        /// Where words sit it stays dark. A still picture, one spot per pixel of the screen.</summary>
-        public static BitmapSource Night(Cut cut, double scale)
+        /// <summary>The Colony look's armour: a dark bar across the top with a notch hanging from it, a soft charcoal plate with a
+        /// lighter chest piece, a wide bat of our own drawing pressed faintly into it, thin seams, hatched panels in the lower corners,
+        /// a small tab at each side and a thin light rim. A still picture, one spot per pixel of the screen. Everything behind words
+        /// is kept dim, so that they stay easy to read.</summary>
+        public static BitmapSource Armor(Cut cut, double scale, bool floating)
         {
-            var size = SizeOf(cut);
+            // The words picture is made taller than usual: a message lies on it too.
+            var size = cut == Cut.Words ? new Size(SizeOf(cut).Width, 150) : SizeOf(cut);
             int w = (int)Math.Round(size.Width * scale), h = (int)Math.Round(size.Height * scale);
-            double mid = size.Width / 2;
-            bool home = cut == Cut.Home, strip = cut is Cut.Small or Cut.Words;
-            // The moon: in the gap beside the tabs on an open island, a small one right of the middle on the closed one.
-            (double x, double y, double r, double light) moon = cut switch
+            double W = size.Width, H = size.Height, mid = W / 2;
+            bool home = cut == Cut.Home, page = cut == Cut.Page, open = home || page;
+            var recessed = new System.Collections.Generic.List<(double x, double y)[]>();
+            var hatched = new System.Collections.Generic.List<(double x, double y)[]>();
+            var seams = new System.Collections.Generic.List<(double ax, double ay, double bx, double by)>();
+            (double x, double y)[] chest = null, notch = null, bat = null;
+            void Both(System.Collections.Generic.List<(double x, double y)[]> list, params (double x, double y)[] p)
+            { list.Add(p); var m = new (double x, double y)[p.Length]; for (int i = 0; i < p.Length; i++) m[i] = (W - p[i].x, p[i].y); list.Add(m); }
+            void Seam(double ax, double ay, double bx, double by) { seams.Add((ax, ay, bx, by)); seams.Add((W - ax, ay, W - bx, by)); }
+
+            // The right half of the bat, from the top of the head round to the tail; the left is its mirror.
+            var half = new (double x, double y)[] { (0, -2.5), (2, -3), (4, -8.5), (6, -2), (9.5, -3), (15, -8), (25, -13.5), (23, -6), (23.5, 1), (17.5, 0.5), (13.5, 5.5), (8.5, 4), (4, 7.5), (0, 13) };
+            (double x, double y)[] Bat(double cx, double cy, double s)
             {
-                Cut.Home => (mid + 122, 25, 14, 1.0),
-                // No moon on the other pages or a message: there can be words anywhere on them.
-                Cut.Small => (mid + 46, 12, 7, 0.85),
-                _ => (0, -100, 1, 0),
-            };
-            // Rooftops: where the ground line is, and how high the buildings stand above it.
-            double ground = home ? size.Height : strip ? 30 : size.Height;
-            double tall = home ? 30 : strip ? 7 : cut == Cut.Message ? 14 : 0;
-            var seed = new Random(5151);
-            var roofs = new System.Collections.Generic.List<(double left, double right, double top, bool mast)>();
-            for (double at = -4; at < size.Width; )
-            {
-                double wide = (strip ? 8 : 18) + seed.NextDouble() * (strip ? 12 : 30);
-                roofs.Add((at, at + wide, ground - tall * (0.3 + 0.7 * seed.NextDouble()), seed.NextDouble() < 0.18));
-                at += wide;
+                var p = new (double x, double y)[half.Length * 2 - 2];
+                for (int i = 0; i < half.Length; i++) p[i] = (cx + half[i].x * s, cy + half[i].y * s);
+                for (int i = 1; i < half.Length - 1; i++) p[p.Length - i] = (cx - half[i].x * s, cy + half[i].y * s);
+                return p;
             }
-            var stars = new (double x, double y, double a)[cut == Cut.Page ? 60 : home ? 34 : 14];
-            for (int i = 0; i < stars.Length; i++) stars[i] = (seed.NextDouble() * size.Width, seed.NextDouble() * (strip ? 24 : size.Height * 0.55), cut == Cut.Page ? 0.06 + 0.14 * seed.NextDouble() : 0.25 + 0.6 * seed.NextDouble());
-            var bats = home ? new (double x, double y, double s)[] { (moon.x - 2, moon.y - 3, 7), (moon.x + 26, moon.y + 6, 5), (moon.x - 30, moon.y - 6, 4) } : Array.Empty<(double, double, double)>();
-            var wing = new (double x, double y)[] { (0, -0.20), (-0.08, -0.36), (-0.22, -0.16), (-0.72, -0.50), (-1.0, -0.40), (-0.72, 0.00), (-0.45, 0.06), (-0.17, 0.15), (0, 0.28) };
-            var outline = new (double x, double y)[wing.Length * 2 - 2];
-            for (int i = 0; i < wing.Length; i++) outline[i] = wing[i];
-            for (int i = 1; i < wing.Length - 1; i++) outline[wing.Length - 1 + i] = (-wing[wing.Length - 1 - i].x, wing[wing.Length - 1 - i].y);
-            bool InBat(double x, double y)
+
+            if (open)
             {
-                bool inside = false;
-                for (int i = 0, j = outline.Length - 1; i < outline.Length; j = i++)
-                    if (outline[i].y > y != outline[j].y > y && x < (outline[j].x - outline[i].x) * (y - outline[i].y) / (outline[j].y - outline[i].y) + outline[i].x) inside = !inside;
-                return inside;
+                double cy = home ? 128 : 205, s = home ? 6 : 8.5;
+                chest = home ? new (double, double)[] { (mid - 116, 50), (mid + 116, 50), (mid + 62, 134), (mid - 62, 134) }
+                             : new (double, double)[] { (mid - 160, 50), (mid + 160, 50), (mid + 86, 214), (mid - 86, 214) };
+                notch = new (double, double)[] { (mid - 80, 39), (mid + 80, 39), (mid + 70, 50), (mid - 70, 50) };
+                bat = Bat(mid, cy, s);
+            }
+            if (home)
+            {
+                Both(recessed, (-4, 94), (13, 108), (13, 142), (-4, 156));
+                Both(hatched, (-4, 100), (8, 111), (8, 139), (-4, 150));
+                Both(hatched, (48, 212), (146, 212), (166, 232), (68, 232));
+                Seam(28, 40, 6, 96); Seam(27, 196, 48, 212); Seam(48, 212, 4, 150);
+                Seam(146, 212, 196, 212); Seam(196, 212, 216, 220); Seam(216, 220, 320, 220);
+                Seam(mid - 116, 50, mid - 190, 92);
+                Seam(mid + 292, 42, mid + 304, 62); Seam(mid + 304, 62, mid + 284, 196); Seam(mid + 284, 196, mid + 262, 232);
+            }
+            else if (page)
+            {
+                Both(hatched, (mid - 290, 340), (mid - 180, 340), (mid - 146, 424), (mid - 262, 424));
+                Seam(mid - 180, 340, mid - 110, 340); Seam(mid - 110, 340, mid - 70, 366); Seam(mid - 70, 366, mid, 366);
+                Seam(mid - 160, 50, mid - 270, 110);
+            }
+            else if (cut == Cut.Message)
+            {
+                Both(hatched, (-4, 56), (34, 56), (52, 84), (-4, 84));
+                Seam(34, 56, 4, 14); Seam(96, 76, 124, 68); Seam(124, 68, W / 2, 68);
+            }
+            else if (cut == Cut.Words)
+            {
+                Both(hatched, (mid - 214, 60), (mid - 180, 60), (mid - 162, 86), (mid - 214, 86));
+                Seam(mid - 162, 76, mid - 120, 70); Seam(mid - 120, 70, mid, 70);
+            }
+            else
+            {
+                bat = Bat(mid, 17, 1.15);
+                Both(hatched, (mid - 128, -4), (mid - 100, -4), (mid - 72, 34), (mid - 100, 34));
+                Seam(mid - 66, -4, mid - 46, 24); Seam(mid - 46, 24, mid - 20, 34);
+            }
+
+            static double ToSegment(double x, double y, double ax, double ay, double bx, double by)
+            {
+                double dx = bx - ax, dy = by - ay, len = dx * dx + dy * dy, t = len > 0 ? Math.Clamp(((x - ax) * dx + (y - ay) * dy) / len, 0, 1) : 0;
+                return Math.Sqrt((x - ax - dx * t) * (x - ax - dx * t) + (y - ay - dy * t) * (y - ay - dy * t));
+            }
+            // How far a spot is from the edge of a shape: positive inside it.
+            static double Depth((double x, double y)[] p, double x, double y)
+            {
+                bool inside = false; double best = 1e9;
+                for (int i = 0, j = p.Length - 1; i < p.Length; j = i++)
+                {
+                    if (p[i].y > y != p[j].y > y && x < (p[j].x - p[i].x) * (y - p[i].y) / (p[j].y - p[i].y) + p[i].x) inside = !inside;
+                    best = Math.Min(best, ToSegment(x, y, p[i].x, p[i].y, p[j].x, p[j].y));
+                }
+                return inside ? best : -best;
+            }
+
+            // The island's own outline, for the rim: rounded at the bottom, and at the top too when it floats.
+            double corner = floating ? 42 : 30, topEdge = floating ? 0 : -80;
+            double Rim(double x, double y)
+            {
+                double qx = Math.Abs(x - mid) - (mid - corner), qy = Math.Abs(y - (topEdge + H) / 2) - ((H - topEdge) / 2 - corner);
+                return corner - Math.Sqrt(Math.Pow(Math.Max(qx, 0), 2) + Math.Pow(Math.Max(qy, 0), 2)) - Math.Min(Math.Max(qx, qy), 0);
             }
 
             var px = new byte[w * h * 4];
-            var half = new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount / 2) };
-            Parallel.For(0, h, half, py =>
+            var cores = new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount / 2) };
+            Parallel.For(0, h, cores, py =>
             {
                 var noise = new Random(py * 7919 + (int)cut * 31 + 3);
+                double brushed = new Random(py * 31 + 5).NextDouble() - 0.5;      // the grain of the metal runs sideways
                 for (int qx = 0; qx < w; qx++)
                 {
-                    double R = 0, G = 0, B = 0;
+                    double sum = 0;
                     for (int j = 0; j < 2; j++)
                         for (int i = 0; i < 2; i++)
                         {
                             double x = (qx + 0.25 + i * 0.5) / scale, y = (py + 0.25 + j * 0.5) / scale;
-                            // the sky: nearly black at the edge of the screen, deep blue towards the rooftops
-                            double down = Math.Clamp(y / (strip ? 34 : home ? size.Height : 300), 0, 1);
-                            double r = 2 + 11 * down, g = 3 + 19 * down, b = 8 + 38 * down;
-                            double cloud = Math.Max(0, Math.Sin(x * 0.019 + y * 0.052) + Math.Sin(x * 0.043 - y * 0.031 + 2.0)) * 4 * down;
-                            r += cloud * 0.7; g += cloud * 0.9; b += cloud * 1.3;
-                            double dx = x - moon.x, dy = y - moon.y, d = Math.Sqrt(dx * dx + dy * dy);
-                            if (moon.light > 0)
+                            double v = 29 - 7 * Math.Clamp((y - 40) / (H - 40), 0, 1) + 9 * Math.Exp(-Math.Pow((x - mid) / (W * 0.27), 2) - Math.Pow((y - 66) / 90.0, 2));
+                            if (chest != null)
                             {
-                                double halo = Math.Exp(-Math.Max(0, d - moon.r) / (moon.r * 1.5)) * moon.light;
-                                r += 22 * halo; g += 30 * halo; b += 52 * halo;
-                                if (d < moon.r)
-                                {
-                                    double edge = 1 - 0.22 * Math.Pow(d / moon.r, 3), sea = 0;
-                                    foreach (var (cx, cy, cr) in new[] { (-0.35, -0.2, 0.34), (0.25, 0.1, 0.26), (-0.05, 0.45, 0.2) })
-                                        sea = Math.Max(sea, Math.Clamp(1 - Math.Sqrt(Math.Pow(dx / moon.r - cx, 2) + Math.Pow(dy / moon.r - cy, 2)) / cr, 0, 1));
-                                    double v = edge * (1 - 0.18 * Math.Min(1, sea * 2)) * moon.light;
-                                    r = r * (1 - moon.light) + 228 * v; g = g * (1 - moon.light) + 232 * v; b = b * (1 - moon.light) + 240 * v;
-                                }
+                                double d = Depth(chest, x, y);
+                                if (d > 0) v += 7 * Math.Clamp(1 - (y - 50) / (chest[2].y - 50), 0, 1) + (d < 1.2 ? 4 : 0);
                             }
-                            foreach (var (sx, sy, a) in stars)
-                                if (Math.Abs(x - sx) < 0.7 && Math.Abs(y - sy) < 0.7) { r += 90 * a; g += 100 * a; b += 120 * a; }
-                            foreach (var (bx, by, s) in bats)
-                                if (Math.Abs(x - bx) <= s && Math.Abs(y - by) <= s && InBat((x - bx) / s, (y - by) / s)) { r = 4; g = 5; b = 10; }
-                            if (tall > 0)
-                                for (int k = 0; k < roofs.Count; k++)
-                                {
-                                    var (left, right, top, mast) = roofs[k];
-                                    if (x < left || x >= right) continue;
-                                    if (y >= top || mast && y >= top - tall * 0.35 && Math.Abs(x - (left + right) / 2) < 0.8)
-                                    {
-                                        r = 1; g = 2; b = 6;
-                                        // a few lit windows
-                                        if (home && y > top + 4 && x - left > 3 && right - x > 3 && (int)((x - left) / 5) * 7 % 3 == k % 3 && (int)((y - top) / 6) % 2 == 0 && (x - left) % 5 < 2 && (y - top) % 6 < 2.4 && (k + (int)((y - top) / 6)) % 3 == 0)
-                                        { r = 96; g = 76; b = 34; }
-                                    }
-                                    break;
-                                }
-                            R += r; G += g; B += b;
+                            if (bat != null)
+                            {
+                                double d = Depth(bat, x, y);
+                                if (d > 0) v = v - (page ? 3 : 8) + 3 * Math.Exp(-d / 6);
+                                if (Math.Abs(d) < 0.8) v += page ? 4 : 8; else if (d is <= -0.8 and > -5) v -= 3 * (1 + d / 5);
+                            }
+                            foreach (var p in recessed)
+                            {
+                                double d = Depth(p, x, y);
+                                if (d > 0) v = 17; if (Math.Abs(d) < 0.8) v = 52;
+                            }
+                            foreach (var p in hatched)
+                            {
+                                double d = Depth(p, x, y);
+                                if (d > 0) v = ((x + (x < mid ? y : -y) + 4000) % 5.4) < 2.4 ? 33 : 16;
+                                if (Math.Abs(d) < 0.8) v = 54; else if (d is <= -0.8 and > -4) v *= 0.75;
+                            }
+                            foreach (var (ax, ay, bx, by) in seams)
+                            {
+                                double d = ToSegment(x, y, ax, ay, bx, by);
+                                if (d < 0.7) v = 10; else if (d < 1.7) v += 11;          // a groove with a lit lip
+                            }
+                            if (open)
+                            {
+                                // the bar along the top, its lit lower edge, and the notch under it
+                                if (y < 40) v = 17 - 3 * (y / 40);
+                                else if (y < 48) v *= 0.72 + 0.28 * (y - 40) / 8;
+                                if (y is >= 39.4 and < 40.6) v = 54;
+                                double d = Depth(notch, x, y);
+                                if (d > 0 && y >= 40.6) v = 19;
+                                if (Math.Abs(d) < 0.8 && y >= 40.6) v = 56;
+                            }
+                            if (home)
+                            {
+                                double d = Rim(x, y);
+                                if (d < 1.5) v = 66 - 20 * Math.Clamp(y / H, 0, 1); else if (d < 9) v *= 0.8 + 0.2 * (d - 1.5) / 7.5;
+                            }
+                            sum += v;
                         }
+                    double g = Math.Clamp(sum / 4 + brushed * 1.4 + (noise.NextDouble() - 0.5) * 2.2, 0, 72);
                     int o = (py * w + qx) * 4;
-                    double n = noise.NextDouble() - 0.5;
-                    px[o] = (byte)Math.Clamp(B / 4 + n + 0.5, 0, 255); px[o + 1] = (byte)Math.Clamp(G / 4 + n + 0.5, 0, 255); px[o + 2] = (byte)Math.Clamp(R / 4 + n + 0.5, 0, 255); px[o + 3] = 255;
+                    px[o] = (byte)Math.Clamp(g * 1.07 + 0.5, 0, 255); px[o + 1] = (byte)Math.Clamp(g * 1.01 + 0.5, 0, 255); px[o + 2] = (byte)Math.Clamp(g * 0.98 + 0.5, 0, 255); px[o + 3] = 255;
                 }
             });
             var bmp = BitmapSource.Create(w, h, 96 * scale, 96 * scale, PixelFormats.Pbgra32, null, px, w * 4);
