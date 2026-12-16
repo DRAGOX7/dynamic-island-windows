@@ -72,6 +72,109 @@ namespace DynamicIsland.Services
 
         public static Size SizeOf(Cut cut) { var p = For(cut, false); return new Size(p.W, p.H); }
 
+        /// <summary>The Colony look's sky: a moonlit night, deep blue, with a moon, a few stars, three far bats and a low line of rooftops.
+        /// Where words sit it stays dark. A still picture, one spot per pixel of the screen.</summary>
+        public static BitmapSource Night(Cut cut, double scale)
+        {
+            var size = SizeOf(cut);
+            int w = (int)Math.Round(size.Width * scale), h = (int)Math.Round(size.Height * scale);
+            double mid = size.Width / 2;
+            bool home = cut == Cut.Home, strip = cut is Cut.Small or Cut.Words;
+            // The moon: in the gap beside the tabs on an open island, a small one right of the middle on the closed one.
+            (double x, double y, double r, double light) moon = cut switch
+            {
+                Cut.Home => (mid + 122, 25, 14, 1.0),
+                // No moon on the other pages or a message: there can be words anywhere on them.
+                Cut.Small => (mid + 46, 12, 7, 0.85),
+                _ => (0, -100, 1, 0),
+            };
+            // Rooftops: where the ground line is, and how high the buildings stand above it.
+            double ground = home ? size.Height : strip ? 30 : size.Height;
+            double tall = home ? 30 : strip ? 7 : cut == Cut.Message ? 14 : 0;
+            var seed = new Random(5151);
+            var roofs = new System.Collections.Generic.List<(double left, double right, double top, bool mast)>();
+            for (double at = -4; at < size.Width; )
+            {
+                double wide = (strip ? 8 : 18) + seed.NextDouble() * (strip ? 12 : 30);
+                roofs.Add((at, at + wide, ground - tall * (0.3 + 0.7 * seed.NextDouble()), seed.NextDouble() < 0.18));
+                at += wide;
+            }
+            var stars = new (double x, double y, double a)[cut == Cut.Page ? 60 : home ? 34 : 14];
+            for (int i = 0; i < stars.Length; i++) stars[i] = (seed.NextDouble() * size.Width, seed.NextDouble() * (strip ? 24 : size.Height * 0.55), cut == Cut.Page ? 0.06 + 0.14 * seed.NextDouble() : 0.25 + 0.6 * seed.NextDouble());
+            var bats = home ? new (double x, double y, double s)[] { (moon.x - 2, moon.y - 3, 7), (moon.x + 26, moon.y + 6, 5), (moon.x - 30, moon.y - 6, 4) } : Array.Empty<(double, double, double)>();
+            var wing = new (double x, double y)[] { (0, -0.20), (-0.08, -0.36), (-0.22, -0.16), (-0.72, -0.50), (-1.0, -0.40), (-0.72, 0.00), (-0.45, 0.06), (-0.17, 0.15), (0, 0.28) };
+            var outline = new (double x, double y)[wing.Length * 2 - 2];
+            for (int i = 0; i < wing.Length; i++) outline[i] = wing[i];
+            for (int i = 1; i < wing.Length - 1; i++) outline[wing.Length - 1 + i] = (-wing[wing.Length - 1 - i].x, wing[wing.Length - 1 - i].y);
+            bool InBat(double x, double y)
+            {
+                bool inside = false;
+                for (int i = 0, j = outline.Length - 1; i < outline.Length; j = i++)
+                    if (outline[i].y > y != outline[j].y > y && x < (outline[j].x - outline[i].x) * (y - outline[i].y) / (outline[j].y - outline[i].y) + outline[i].x) inside = !inside;
+                return inside;
+            }
+
+            var px = new byte[w * h * 4];
+            var half = new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount / 2) };
+            Parallel.For(0, h, half, py =>
+            {
+                var noise = new Random(py * 7919 + (int)cut * 31 + 3);
+                for (int qx = 0; qx < w; qx++)
+                {
+                    double R = 0, G = 0, B = 0;
+                    for (int j = 0; j < 2; j++)
+                        for (int i = 0; i < 2; i++)
+                        {
+                            double x = (qx + 0.25 + i * 0.5) / scale, y = (py + 0.25 + j * 0.5) / scale;
+                            // the sky: nearly black at the edge of the screen, deep blue towards the rooftops
+                            double down = Math.Clamp(y / (strip ? 34 : home ? size.Height : 300), 0, 1);
+                            double r = 2 + 11 * down, g = 3 + 19 * down, b = 8 + 38 * down;
+                            double cloud = Math.Max(0, Math.Sin(x * 0.019 + y * 0.052) + Math.Sin(x * 0.043 - y * 0.031 + 2.0)) * 4 * down;
+                            r += cloud * 0.7; g += cloud * 0.9; b += cloud * 1.3;
+                            double dx = x - moon.x, dy = y - moon.y, d = Math.Sqrt(dx * dx + dy * dy);
+                            if (moon.light > 0)
+                            {
+                                double halo = Math.Exp(-Math.Max(0, d - moon.r) / (moon.r * 1.5)) * moon.light;
+                                r += 22 * halo; g += 30 * halo; b += 52 * halo;
+                                if (d < moon.r)
+                                {
+                                    double edge = 1 - 0.22 * Math.Pow(d / moon.r, 3), sea = 0;
+                                    foreach (var (cx, cy, cr) in new[] { (-0.35, -0.2, 0.34), (0.25, 0.1, 0.26), (-0.05, 0.45, 0.2) })
+                                        sea = Math.Max(sea, Math.Clamp(1 - Math.Sqrt(Math.Pow(dx / moon.r - cx, 2) + Math.Pow(dy / moon.r - cy, 2)) / cr, 0, 1));
+                                    double v = edge * (1 - 0.18 * Math.Min(1, sea * 2)) * moon.light;
+                                    r = r * (1 - moon.light) + 228 * v; g = g * (1 - moon.light) + 232 * v; b = b * (1 - moon.light) + 240 * v;
+                                }
+                            }
+                            foreach (var (sx, sy, a) in stars)
+                                if (Math.Abs(x - sx) < 0.7 && Math.Abs(y - sy) < 0.7) { r += 90 * a; g += 100 * a; b += 120 * a; }
+                            foreach (var (bx, by, s) in bats)
+                                if (Math.Abs(x - bx) <= s && Math.Abs(y - by) <= s && InBat((x - bx) / s, (y - by) / s)) { r = 4; g = 5; b = 10; }
+                            if (tall > 0)
+                                for (int k = 0; k < roofs.Count; k++)
+                                {
+                                    var (left, right, top, mast) = roofs[k];
+                                    if (x < left || x >= right) continue;
+                                    if (y >= top || mast && y >= top - tall * 0.35 && Math.Abs(x - (left + right) / 2) < 0.8)
+                                    {
+                                        r = 1; g = 2; b = 6;
+                                        // a few lit windows
+                                        if (home && y > top + 4 && x - left > 3 && right - x > 3 && (int)((x - left) / 5) * 7 % 3 == k % 3 && (int)((y - top) / 6) % 2 == 0 && (x - left) % 5 < 2 && (y - top) % 6 < 2.4 && (k + (int)((y - top) / 6)) % 3 == 0)
+                                        { r = 96; g = 76; b = 34; }
+                                    }
+                                    break;
+                                }
+                            R += r; G += g; B += b;
+                        }
+                    int o = (py * w + qx) * 4;
+                    double n = noise.NextDouble() - 0.5;
+                    px[o] = (byte)Math.Clamp(B / 4 + n + 0.5, 0, 255); px[o + 1] = (byte)Math.Clamp(G / 4 + n + 0.5, 0, 255); px[o + 2] = (byte)Math.Clamp(R / 4 + n + 0.5, 0, 255); px[o + 3] = 255;
+                }
+            });
+            var bmp = BitmapSource.Create(w, h, 96 * scale, 96 * scale, PixelFormats.Pbgra32, null, px, w * 4);
+            bmp.Freeze();
+            return bmp;
+        }
+
         /// <summary>The Sketch look's paper: near-black with a fine grain, a little cloudy, and now and then a pale fleck. One spot per
         /// pixel of the screen, so the grain stays sharp. It never gets brighter than #262626, so every word on it stays easy to read.</summary>
         public static BitmapSource Grain(Cut cut, double scale)

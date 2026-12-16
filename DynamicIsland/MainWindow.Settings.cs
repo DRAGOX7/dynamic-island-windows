@@ -368,7 +368,7 @@ namespace DynamicIsland
         void BuildLook()
         {
             Card(null,
-                Choice("look", "Look", _settings.Look switch { "suit" => "Red and navy fabric with a raised web", "ink" => "Living black ink that drips and grabs your pointer", "spark" => "A black suit with a red web, and sparks that crackle on the beat", "sketch" => "Black, drawn in pencil: strokes fan out on the beat", "colony" => "A bat hangs from the island; bats fly out when it opens, and a thrown blade brings each message", _ => null }, _settings.Look, v =>
+                Choice("look", "Look", _settings.Look switch { "suit" => "Red and navy fabric with a raised web", "ink" => "Living black ink that drips and grabs your pointer", "spark" => "A black suit with a red web, and sparks that crackle on the beat", "sketch" => "Black, drawn in pencil: strokes fan out on the beat", "colony" => "A moonlit night with a hanging bat; bats fly out when it opens, and a thrown blade brings each message", _ => null }, _settings.Look, v =>
                 {
                     _settings.Look = v;
                     ApplyLook();
@@ -405,7 +405,7 @@ namespace DynamicIsland
             foreach (var (name, hex) in Accents) Dot(name, hex);
             Card("Colour", Row(_settings.Accent == null ? "From the music" : Accents.FirstOrDefault(a => a.hex == _settings.Accent).name ?? "Your own",
                 _settings.Accent == null ? "Takes the colour of the cover" : "Used everywhere on the island", dots),
-                Toggle("glow", "Glow on the music page", SuitOn ? "Rests while the island wears the suit" : SketchOn ? "Rests with the Sketch look, which is black and white" : "A soft light in the colours of the cover", _settings.MusicGlow, v => { _settings.MusicGlow = v; UpdateGlow(); }));
+                Toggle("glow", "Glow on the music page", SuitOn ? "Rests while the island wears the suit" : SketchOn ? "Rests with the Sketch look, which is black and white" : ColonyOn ? "Rests under the Colony look's night sky" : "A soft light in the colours of the cover", _settings.MusicGlow, v => { _settings.MusicGlow = v; UpdateGlow(); }));
         }
 
         /// <summary>After the shape or size of the closed island changed.</summary>

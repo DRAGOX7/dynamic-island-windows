@@ -18,7 +18,7 @@ namespace DynamicIsland
         int _glowTurn;
         readonly SolidColorBrush _songColour = new(Colors.White), _songTimes = new(Color.FromRgb(0x8E, 0x8E, 0x93)), _songArtist = new(Color.FromRgb(0x8E, 0x8E, 0x93));
 
-        bool GlowOn => _settings.MusicGlow && !SuitOn && !SketchOn && _hasGlow && _media is { HasSession: true };
+        bool GlowOn => _settings.MusicGlow && !SuitOn && !SketchOn && !ColonyOn && _hasGlow && _media is { HasSession: true };
 
         void InitGlow()
         {
@@ -39,7 +39,7 @@ namespace DynamicIsland
         {
             if (_media == null) return;
             bool on = GlowOn;
-            ArtGlow.Visibility = on || SuitOn || SketchOn ? Visibility.Collapsed : Visibility.Visible; // the small one it replaces
+            ArtGlow.Visibility = on || SuitOn || SketchOn || ColonyOn ? Visibility.Collapsed : Visibility.Visible; // the small one it replaces
             var slow = TimeSpan.FromMilliseconds(ReducedMotion ? 0 : 900);
             if (_glowWriting != (on, _glowNear, SuitOn))
             {

@@ -30,8 +30,8 @@ namespace DynamicIsland
 
         /// <summary>The fabric looks: the Suit, and Spark, which is the same fabric in black with a red web.</summary>
         bool SuitOn => _settings.Look is "suit" or "spark";
-        /// <summary>The looks drawn as still pictures under the words: the fabric, and the Sketch look's paper grain.</summary>
-        bool Clothed => SuitOn || SketchOn;
+        /// <summary>The looks drawn as still pictures under the words: the fabric, the Sketch look's paper grain and Colony's night sky.</summary>
+        bool Clothed => SuitOn || SketchOn || ColonyOn;
         bool Hangs(Mode m) => (SuitOn || InkOn) && m == Mode.Message;
 
         void InitSuit()
@@ -49,9 +49,9 @@ namespace DynamicIsland
         {
             static Brush Frozen(Color c) { var b = new SolidColorBrush(c); b.Freeze(); return b; }
             var app = Application.Current.Resources;
-            app["Secondary"] = Frozen(SuitOn ? Suit.Secondary : Color.FromRgb(0x8E, 0x8E, 0x93));
+            app["Secondary"] = Frozen(SuitOn ? Suit.Secondary : ColonyOn ? Color.FromRgb(0xAC, 0xB3, 0xC6) : Color.FromRgb(0x8E, 0x8E, 0x93));
             // On the Sketch look's paper grain the dimmest grey is lifted a little, so it stays readable.
-            app["Tertiary"] = Frozen(SuitOn ? Suit.Tertiary : SketchOn ? Color.FromRgb(0x80, 0x80, 0x85) : Color.FromRgb(0x63, 0x63, 0x66));
+            app["Tertiary"] = Frozen(SuitOn ? Suit.Tertiary : SketchOn ? Color.FromRgb(0x80, 0x80, 0x85) : ColonyOn ? Color.FromRgb(0x93, 0x9A, 0xAE) : Color.FromRgb(0x63, 0x63, 0x66));
             SuitEdge.Visibility = SuitOn ? Visibility.Visible : Visibility.Collapsed;
             if (!Clothed || _clothPainted.look != _settings.Look)
             {
@@ -81,7 +81,7 @@ namespace DynamicIsland
             {
                 Mode.Expanded => _tabPanel == HomeTab ? Suit.Cut.Home : Suit.Cut.Page,
                 Mode.Approve or Mode.Question or Mode.Prompter or Mode.Alert => Suit.Cut.Page,
-                Mode.Message => Suit.Cut.Small,
+                Mode.Message => ColonyOn ? Suit.Cut.Page : Suit.Cut.Small, // the night sky fills a tall message too
                 Mode.Music => ShowsPillLyrics ? Suit.Cut.Words : Suit.Cut.Small,
                 Mode.Idle => IdleText.Text.Length > 0 ? Suit.Cut.Words : Suit.Cut.Small,
                 _ => Suit.Cut.Words,
@@ -110,7 +110,7 @@ namespace DynamicIsland
             int turn = ++_clothTurn;
             foreach (var (cut, image) in _cloth)
             {
-                var pic = await Task.Run(() => look == "sketch" ? Suit.Grain(cut, scale) : Suit.Paint(cut, scale, floating, look == "spark"));
+                var pic = await Task.Run(() => look == "sketch" ? Suit.Grain(cut, scale) : look == "colony" ? Suit.Night(cut, scale) : Suit.Paint(cut, scale, floating, look == "spark"));
                 if (turn != _clothTurn) return; // another look or display since
                 image.Source = pic;
                 if (cut == Suit.Cut.Words) StyleBubble();
