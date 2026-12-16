@@ -72,6 +72,36 @@ namespace DynamicIsland.Services
 
         public static Size SizeOf(Cut cut) { var p = For(cut, false); return new Size(p.W, p.H); }
 
+        /// <summary>The Sketch look's paper: near-black with a fine grain, a little cloudy, and now and then a pale fleck. One spot per
+        /// pixel of the screen, so the grain stays sharp. It never gets brighter than #262626, so every word on it stays easy to read.</summary>
+        public static BitmapSource Grain(Cut cut, double scale)
+        {
+            var size = SizeOf(cut);
+            int w = (int)Math.Round(size.Width * scale), h = (int)Math.Round(size.Height * scale);
+            var px = new byte[w * h * 4];
+            var half = new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount / 2) };
+            Parallel.For(0, h, half, y =>
+            {
+                var r = new Random(y * 7919 + (int)cut * 104729 + 11);
+                double v = y / scale;
+                for (int x = 0; x < w; x++)
+                {
+                    double u = x / scale;
+                    // soft clouds, as on paper, then the fine grain on top
+                    double cloud = 1.6 * Math.Sin(u * 0.021 + v * 0.013) + 1.2 * Math.Sin(u * 0.047 - v * 0.031 + 1.7) + 0.8 * Math.Sin(u * 0.09 + v * 0.07 + 4.1);
+                    double grain = (r.NextDouble() + r.NextDouble() + r.NextDouble() - 1.5) * 9;
+                    double fleck = r.NextDouble() < 0.0035 ? 10 + r.NextDouble() * 14 : 0;
+                    byte g = (byte)Math.Clamp(9 + cloud + grain + fleck, 0, 38);
+                    int at = (y * w + x) * 4;
+                    px[at] = px[at + 1] = px[at + 2] = g;
+                    px[at + 3] = 255;
+                }
+            });
+            var bmp = BitmapSource.Create(w, h, 96 * scale, 96 * scale, PixelFormats.Pbgra32, null, px, w * 4);
+            bmp.Freeze();
+            return bmp;
+        }
+
         // The spokes are not evenly spread, or it looks like a target and not like a web.
         static readonly double[] Uneven = { -.133, -.084, .096, .026, -.13, -.021, -.007, -.109, .075, -.124, -.035, .005, -.022, .028, .076, .146, -.069, .048 };
         const double Sag = 0.17;

@@ -20,7 +20,7 @@ namespace DynamicIsland
 
         Dictionary<Suit.Cut, Image> _cloth;
         Suit.Cut? _clothShown;
-        (double scale, bool floating, bool spark) _clothPainted;
+        (double scale, bool floating, string look) _clothPainted;
         int _clothTurn;
 
         /// <summary>How far a message has come down: 0 inside the island, 1 at the end of its thread. And its swing, in degrees.</summary>
@@ -30,6 +30,8 @@ namespace DynamicIsland
 
         /// <summary>The fabric looks: the Suit, and Spark, which is the same fabric in black with a red web.</summary>
         bool SuitOn => _settings.Look is "suit" or "spark";
+        /// <summary>The looks drawn as still pictures under the words: the fabric, and the Sketch look's paper grain.</summary>
+        bool Clothed => SuitOn || SketchOn;
         bool Hangs(Mode m) => (SuitOn || InkOn) && m == Mode.Message;
 
         void InitSuit()
@@ -47,9 +49,10 @@ namespace DynamicIsland
             static Brush Frozen(Color c) { var b = new SolidColorBrush(c); b.Freeze(); return b; }
             var app = Application.Current.Resources;
             app["Secondary"] = Frozen(SuitOn ? Suit.Secondary : Color.FromRgb(0x8E, 0x8E, 0x93));
-            app["Tertiary"] = Frozen(SuitOn ? Suit.Tertiary : Color.FromRgb(0x63, 0x63, 0x66));
+            // On the Sketch look's paper grain the dimmest grey is lifted a little, so it stays readable.
+            app["Tertiary"] = Frozen(SuitOn ? Suit.Tertiary : SketchOn ? Color.FromRgb(0x80, 0x80, 0x85) : Color.FromRgb(0x63, 0x63, 0x66));
             SuitEdge.Visibility = SuitOn ? Visibility.Visible : Visibility.Collapsed;
-            if (!SuitOn || _clothPainted.spark != SparkOn)
+            if (!Clothed || _clothPainted.look != _settings.Look)
             {
                 _clothTurn++;
                 _clothPainted = default;
@@ -71,7 +74,7 @@ namespace DynamicIsland
         /// <summary>The fabric for what the island shows now: bright where there is nothing to read, dark behind words.</summary>
         Suit.Cut? ClothWanted()
         {
-            if (!SuitOn || Thin(_mode)) return null;
+            if (!Clothed || Thin(_mode)) return null;
             return _mode switch
             {
                 Mode.Expanded => _tabPanel == HomeTab ? Suit.Cut.Home : Suit.Cut.Page,
@@ -87,7 +90,7 @@ namespace DynamicIsland
         {
             if (_cloth == null) return;
             UpdateInk();
-            if (SuitOn && _clothPainted != (Dpi, Floating, SparkOn)) PaintCloth();
+            if (Clothed && _clothPainted != (Dpi, Floating, _settings.Look)) PaintCloth();
             var now = ClothWanted();
             if (now == _clothShown) return;
             bool first = _clothShown == null;
@@ -100,12 +103,12 @@ namespace DynamicIsland
         /// <summary>All five pieces, the smallest first. Until one is ready the island is black there, as it usually is.</summary>
         async void PaintCloth()
         {
-            _clothPainted = (Dpi, Floating, SparkOn);
-            var (scale, floating, spark) = _clothPainted;
+            _clothPainted = (Dpi, Floating, _settings.Look);
+            var (scale, floating, look) = _clothPainted;
             int turn = ++_clothTurn;
             foreach (var (cut, image) in _cloth)
             {
-                var pic = await Task.Run(() => Suit.Paint(cut, scale, floating, spark));
+                var pic = await Task.Run(() => look == "sketch" ? Suit.Grain(cut, scale) : Suit.Paint(cut, scale, floating, look == "spark"));
                 if (turn != _clothTurn) return; // another look or display since
                 image.Source = pic;
                 if (cut == Suit.Cut.Words) StyleBubble();
