@@ -220,10 +220,11 @@ namespace DynamicIsland
 
         // ------------------------------------------------------------------ the blade
 
-        /// <summary>A curved, two-pointed throwing blade of our own, centred on 0,0, about 34 across.</summary>
+        /// <summary>A bat-winged throwing blade of our own drawing, centred on 0,0, about 52 across: long swept-up tips, two scallops
+        /// under each wing, two small ears and a rivet.</summary>
         static Geometry BladeShape()
         {
-            var g = Geometry.Parse("M -17,5 C -12,-2 -6,-7 0,-5 C 6,-7 12,-2 17,5 C 11,1 5,-1 2,1 C 1,2.4 -1,2.4 -2,1 C -5,-1 -11,1 -17,5 Z M -1.6,-2.2 A 1.6,1.6 0 1 0 1.6,-2.2 A 1.6,1.6 0 1 0 -1.6,-2.2 Z");
+            var g = Geometry.Parse("M -26,-9 C -19,-7 -10,-7 -4,-3 L -3,-10 L -0.8,-5 L 0.8,-5 L 3,-10 L 4,-3 C 10,-7 19,-7 26,-9 C 23,-3 21,2 17,7 C 15,2 11,1 9,5 C 7,1 3,2 0,11 C -3,2 -7,1 -9,5 C -11,1 -15,2 -17,7 C -21,2 -23,-3 -26,-9 Z M -1.6,0 A 1.6,1.6 0 1 0 1.6,0 A 1.6,1.6 0 1 0 -1.6,0 Z");
             g.Freeze();
             return g;
         }
@@ -235,7 +236,7 @@ namespace DynamicIsland
             _bladeHit = HitPoint();
             _bladeFrom = new Point(22, _bladeHit.Y + 58);
             _bladeTo = _bladeHit;
-            _bladeTime = 0.38;
+            _bladeTime = 0.55;
             _bladeAge = 0;
             _bladeStage = 1;
             _bladeTrail.Clear();
@@ -248,7 +249,7 @@ namespace DynamicIsland
         {
             _bladeFrom = _bladeHit;
             _bladeTo = new Point(WinW - 22, _bladeHit.Y + 62);
-            _bladeTime = 0.42;
+            _bladeTime = 0.55;
             _bladeAge = 0;
             _bladeStage = 3;
             _bladeTrail.Clear();
@@ -267,7 +268,7 @@ namespace DynamicIsland
             double a = 1 - e;
             var at = new Point(a * a * _bladeFrom.X + 2 * a * e * mid.X + e * e * _bladeTo.X, a * a * _bladeFrom.Y + 2 * a * e * mid.Y + e * e * _bladeTo.Y);
             var group = (TransformGroup)ColonyBlade.RenderTransform;
-            ((RotateTransform)group.Children[0]).Angle = (_bladeStage == 1 ? 1 : -1) * _bladeAge * 1500;
+            ((RotateTransform)group.Children[0]).Angle = (_bladeStage == 1 ? 1 : -1) * _bladeAge * 720;
             ((TranslateTransform)group.Children[1]).X = at.X;
             ((TranslateTransform)group.Children[1]).Y = at.Y;
             _bladeTrail.Add(at);
