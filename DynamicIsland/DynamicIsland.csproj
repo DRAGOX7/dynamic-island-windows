@@ -13,7 +13,7 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\island.ico</ApplicationIcon>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
-    <Version>1.7.0</Version>
+    <Version>1.7.1</Version>
     <Product>Dynamic Island for Windows</Product>
     <!-- Runtime tuned for a small always-on app: fewer threads, no profile-guided re-JIT, precompiled code. -->
     <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>

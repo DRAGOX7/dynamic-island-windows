@@ -43,7 +43,7 @@ namespace DynamicIsland
             for (int i = 0; i < count; i++)
             {
                 double spread = from == null ? total / count * i : (i - (count - 1) / 2.0) * 46;
-                Add(start + spread + (_sparkRandom.NextDouble() - 0.5) * 30, 26 + _sparkRandom.NextDouble() * 44, 0.22 + _sparkRandom.NextDouble() * 0.16, 1 + _sparkRandom.Next(3));
+                Add(start + spread + (_sparkRandom.NextDouble() - 0.5) * 30, 42 + _sparkRandom.NextDouble() * 62, 0.26 + _sparkRandom.NextDouble() * 0.16, 1 + _sparkRandom.Next(3));
             }
         }
 
@@ -65,7 +65,7 @@ namespace DynamicIsland
             _sparkIdleAt = now + 6 + _sparkRandom.NextDouble() * 8;
             if (!SparkFree || !_expanded) return;
             var loops = Outline();
-            if (loops.Count > 0) Add(_sparkRandom.NextDouble() * loops[0].Length, 18 + _sparkRandom.NextDouble() * 18, 0.16, 0);
+            if (loops.Count > 0) Add(_sparkRandom.NextDouble() * loops[0].Length, 28 + _sparkRandom.NextDouble() * 24, 0.18, 1);
         }
 
         /// <summary>Once per frame. Returns false when there are none left.</summary>
@@ -81,7 +81,7 @@ namespace DynamicIsland
                 {
                     _sparkBeatAt = now;
                     var loops = Outline();
-                    if (loops.Count > 0) Add(_sparkRandom.NextDouble() * loops[0].Length, 26 + 50 * level, 0.18 + 0.08 * level, level > 0.8 ? 1 : 0);
+                    if (loops.Count > 0) Add(_sparkRandom.NextDouble() * loops[0].Length, 40 + 70 * level, 0.20 + 0.10 * level, level > 0.8 ? 2 : 1);
                 }
                 _sparkLevel += (level - _sparkLevel) * Math.Min(1, dt * 8);
             }
@@ -128,7 +128,7 @@ namespace DynamicIsland
                         double u = i / (double)n, along = mid - half + half * 2 * u, bell = Math.Sin(Math.PI * u);
                         var (pt, normal) = line.At(along);
                         // It zigzags: out and back in sharp steps, more in the middle than at its ends.
-                        double off = 2 + (1 + 5 * _sparkRandom.NextDouble()) * bell * (i % 2 == 0 ? 1 : -0.25);
+                        double off = 3 + (2 + 8 * _sparkRandom.NextDouble()) * bell * (i % 2 == 0 ? 1 : -0.2);
                         points[i] = new Point(pt.X + normal.X * off, pt.Y + normal.Y * off);
                     }
                     c.BeginFigure(points[0], false, false);
@@ -145,7 +145,7 @@ namespace DynamicIsland
                         var tangent = new Vector(-normal.Y, normal.X);
                         var at = pt + normal * 2;
                         c.BeginFigure(at, false, false);
-                        double reach = (6 + _sparkRandom.NextDouble() * 12) * left;
+                        double reach = (11 + _sparkRandom.NextDouble() * 18) * left;
                         for (int s = 1; s <= 3; s++)
                         {
                             at += normal * (reach / 3) + tangent * ((_sparkRandom.NextDouble() - 0.5) * reach * 0.7);
@@ -156,8 +156,8 @@ namespace DynamicIsland
             }
             g.Freeze();
             SparkHalo.Data = SparkGlow.Data = SparkCore.Data = g;
-            double flicker = 0.65 + 0.35 * _sparkRandom.NextDouble();
-            SparkLayer.Opacity = Math.Clamp(Math.Sqrt(strongest) * flicker, 0, 1);
+            double flicker = 0.82 + 0.18 * _sparkRandom.NextDouble();
+            SparkLayer.Opacity = Math.Clamp(Math.Pow(strongest, 0.35) * flicker, 0, 1);
         }
 
         /// <summary>The island's outline, without the part along the top of the screen.</summary>

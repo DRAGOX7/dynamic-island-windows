@@ -1180,9 +1180,9 @@
 
         <!-- The Spark look: electricity along the edge, only while a spark lives. -->
         <Canvas x:Name="SparkLayer" IsHitTestVisible="False">
-            <Path x:Name="SparkHalo" Stroke="#3A7FE3FF" StrokeThickness="7" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
-            <Path x:Name="SparkGlow" Stroke="#C07FE3FF" StrokeThickness="3" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
-            <Path x:Name="SparkCore" Stroke="#FFF6FEFF" StrokeThickness="1.4" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+            <Path x:Name="SparkHalo" Stroke="#507FE3FF" StrokeThickness="13" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+            <Path x:Name="SparkGlow" Stroke="#E07FE3FF" StrokeThickness="5" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+            <Path x:Name="SparkCore" Stroke="#FFFFFFFF" StrokeThickness="2.2" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
         </Canvas>
 
         <Border x:Name="Bubble" Visibility="Collapsed" Opacity="0" Background="Black" BorderBrush="Black" HorizontalAlignment="Left" VerticalAlignment="Top" Cursor="Hand">
