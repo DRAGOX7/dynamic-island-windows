@@ -381,6 +381,7 @@ namespace DynamicIsland
             if (m != _mode && EdgeLives && (big || _mode == Mode.Expanded)) Dispatcher.BeginInvoke(DispatcherPriority.Render, () => Jolt(null, big ? 4 : 2));
             // Colony: a message waits for the thrown blade to strike before it opens.
             if (!ColonyModeChange(_mode, m)) return;
+            if (GlassOn) GlassModeChange(_mode, m);
             _mode = m;
             var (w, h) = SizeFor(m);
             double r = RadiusFor(m, h);

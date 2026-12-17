@@ -48,6 +48,35 @@ namespace DynamicIsland.Interop
         [DllImport("user32.dll")] static extern bool DestroyIcon(IntPtr h);
 
         [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
+
+        /// <summary>The window's place, and the screen it is on, in screen pixels.</summary>
+        public static (RECT window, RECT monitor) Placement(IntPtr hwnd)
+        {
+            GetWindowRect(hwnd, out var w);
+            var mi = new MONITORINFO { cbSize = Marshal.SizeOf<MONITORINFO>() };
+            GetMonitorInfo(MonitorFromWindow(hwnd, 2), ref mi);
+            return (w, mi.rcMonitor);
+        }
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "SystemParametersInfoW")] static extern bool SystemParametersInfoText(uint action, uint size, StringBuilder text, uint flags);
+
+        /// <summary>The desktop picture, how it is laid on the screen (10 fill, 6 fit, 2 stretch, 0 centre or tile) and the plain colour behind it.</summary>
+        public static (string path, int style, System.Windows.Media.Color plain) Wallpaper()
+        {
+            string path = null; int style = 10; var plain = System.Windows.Media.Color.FromRgb(0x1C, 0x2A, 0x44);
+            try
+            {
+                var sb = new StringBuilder(520);
+                if (SystemParametersInfoText(0x73, 520, sb, 0) && sb.Length > 0) path = sb.ToString(); // SPI_GETDESKWALLPAPER
+                using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Control Panel\Desktop");
+                if (int.TryParse(key?.GetValue("WallpaperStyle") as string, out var s)) style = s;
+                using var colors = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Control Panel\Colors");
+                var rgb = (colors?.GetValue("Background") as string)?.Split(' ');
+                if (rgb is { Length: 3 } && byte.TryParse(rgb[0], out var r) && byte.TryParse(rgb[1], out var g) && byte.TryParse(rgb[2], out var b)) plain = System.Windows.Media.Color.FromRgb(r, g, b);
+            }
+            catch { }
+            return (path, style, plain);
+        }
         [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
         struct MONITORINFO { public int cbSize; public RECT rcMonitor; public RECT rcWork; public uint dwFlags; }
         [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]

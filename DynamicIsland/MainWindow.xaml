@@ -29,6 +29,24 @@
                 <Image x:Name="ClothHome" Opacity="0" Stretch="Fill" VerticalAlignment="Top"/>
                 <Image x:Name="ClothPage" Opacity="0" Stretch="Fill" VerticalAlignment="Top"/>
             </Grid>
+            <!-- The Glass look: a band of light that sweeps across now and then -->
+            <Rectangle x:Name="GlassGlint" Width="150" HorizontalAlignment="Center" VerticalAlignment="Stretch" IsHitTestVisible="False" Opacity="0">
+                <Rectangle.Fill>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                        <GradientStop Color="#00FFFFFF" Offset="0"/>
+                        <GradientStop Color="#40FFFFFF" Offset="0.45"/>
+                        <GradientStop Color="#80FFFFFF" Offset="0.5"/>
+                        <GradientStop Color="#40FFFFFF" Offset="0.55"/>
+                        <GradientStop Color="#00FFFFFF" Offset="1"/>
+                    </LinearGradientBrush>
+                </Rectangle.Fill>
+                <Rectangle.RenderTransform>
+                    <TransformGroup>
+                        <SkewTransform AngleX="-22"/>
+                        <TranslateTransform x:Name="GlintShift" X="-600"/>
+                    </TransformGroup>
+                </Rectangle.RenderTransform>
+            </Rectangle>
 
             <!-- ============ Compact: idle ============ -->
             <Grid x:Name="IdlePanel" Visibility="Collapsed" VerticalAlignment="Top" HorizontalAlignment="Center">

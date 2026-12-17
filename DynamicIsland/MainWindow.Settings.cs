@@ -194,6 +194,8 @@ namespace DynamicIsland
                 ("sketch", "Sketch", "Black, drawn in pencil: strokes fan out on the beat", "#19191B", "M9,27 L11.5,20 L23,8.5 L27.5,13 L16,24.5 Z M11.5,20 L16,24.5 M20,11.5 L24.5,16 M19,28 C22,26 24,29 28,26", "#F2F2F2", false),
                 ("colony", "Colony", "Dark armour with a hanging bat; bats fly out when it opens, and a thrown blade brings each message", "#202125",
                     "M18,16.5 L19.2,16.2 L20.3,13 L21.5,16.8 L23.8,16.2 L27,14 L32.5,10.8 L31.2,15 L31.5,19 L28,18.8 L25.8,21.7 L22.9,20.8 L20.3,22.8 L18,26 L15.7,22.8 L13.1,20.8 L10.2,21.7 L8,18.8 L4.5,19 L4.8,15 L3.5,10.8 L9,14 L12.2,16.2 L14.5,16.8 L15.7,13 L16.8,16.2 Z", "#E09A5C", true),
+                ("glass", "Glass", "Frosted glass made from your desktop picture; light glints across it when it opens and when a message comes", "#2F4A6E",
+                    "M11,8.5 H25 A3.5,3.5 0 0 1 28.5,12 V24 A3.5,3.5 0 0 1 25,27.5 H11 A3.5,3.5 0 0 1 7.5,24 V12 A3.5,3.5 0 0 1 11,8.5 Z M12.5,21 L20,13 M16.5,23.5 L24.5,15", "#F4F7FC", false),
                 ("ink", "Ink", "Living black ink that drips and grabs your pointer", "#ECECEF", "M18,6 C21,13 26.5,17 26.5,22.5 C26.5,27.2 22.7,30.5 18,30.5 C13.3,30.5 9.5,27.2 9.5,22.5 C9.5,17 15,13 18,6 Z", "#0B0B0D", true),
             };
             static Brush Paint(string hex) => new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));
@@ -472,7 +474,7 @@ namespace DynamicIsland
             foreach (var (name, hex) in Accents) Dot(name, hex);
             Card("Colour", Row(_settings.Accent == null ? "From the music" : Accents.FirstOrDefault(a => a.hex == _settings.Accent).name ?? "Your own",
                 _settings.Accent == null ? "Takes the colour of the cover" : "Used everywhere on the island", dots),
-                Toggle("glow", "Glow on the music page", SuitOn ? "Rests while the island wears the suit" : SketchOn ? "Rests with the Sketch look, which is black and white" : ColonyOn ? "Rests on the Colony look's armour" : "A soft light in the colours of the cover", _settings.MusicGlow, v => { _settings.MusicGlow = v; UpdateGlow(); }));
+                Toggle("glow", "Glow on the music page", SuitOn ? "Rests while the island wears the suit" : SketchOn ? "Rests with the Sketch look, which is black and white" : GlassOn ? "Rests on the Glass look" : ColonyOn ? "Rests on the Colony look's armour" : "A soft light in the colours of the cover", _settings.MusicGlow, v => { _settings.MusicGlow = v; UpdateGlow(); }));
         }
 
         /// <summary>After the shape or size of the closed island changed.</summary>
