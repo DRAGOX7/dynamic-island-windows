@@ -42,8 +42,10 @@ namespace DynamicIsland
                 ChgBattery.Level = _battery.Level;
                 ShowTransient(Mode.Charging, 2.8);
             };
-            _battery.LowBattery += pct =>
-                ShowAlert("BATTERY", $"{pct}% remaining", "", "Red", "RedDim", autoClose: 7);
+            _battery.ChargerConnected += () => { if (_lowBatteryShown && _transient == Mode.Alert) DismissAlert(); _lowBatteryShown = false; }; // plugged in: done
+            _battery.Changed += () => { if (BatteryLow != (_bubble == "battery")) UpdateBubble(); };
+            _battery.WarnAt = _settings.LowBatteryAt;
+            _battery.LowBattery += ShowLowBattery;
             Resources["RedDim"] = new SolidColorBrush(Color.FromArgb(0x3D, 0xFF, 0x45, 0x3A));
             _battery.Start();
 
@@ -58,6 +60,28 @@ namespace DynamicIsland
                 if ((DateTime.Now - _lastBrightnessSet).TotalMilliseconds > 90) { _lastBrightnessSet = DateTime.Now; _brightness.Set((int)Math.Round(v * 100)); }
             };
             BrightSlider.ValueCommitted += (_, v) => _brightness.Set((int)Math.Round(v * 100));
+        }
+
+        bool _lowBatteryShown;
+
+        /// <summary>Below 10% and not plugged in: a red battery stays beside the island.</summary>
+        bool BatteryLow => _settings.LowBatteryAt > 0 && _battery is { HasBattery: true, PluggedIn: false } && _battery.Level <= 0.105;
+
+        /// <summary>At the level you chose, then at 10% and 5%: how much is left and about how long it lasts, and Windows' energy saver
+        /// one click away. The last one stays until you close it or plug in.</summary>
+        void ShowLowBattery(int pct)
+        {
+            if (_settings.LowBatteryAt <= 0) return;
+            string time = _battery.Remaining is TimeSpan r && r.TotalMinutes >= 1
+                ? " · about " + (r.TotalMinutes >= 60 ? $"{(int)r.TotalHours} hr" + (r.Minutes > 0 ? $" {r.Minutes} min" : "") : $"{(int)r.TotalMinutes} min") + " left"
+                : " left";
+            ShowAlert(pct <= 5 ? "PLUG IN SOON" : "LOW BATTERY", $"{pct}%{time}", "\ueba0", "Red", "RedDim",
+                secondary: () => QuickControls.Launch("ms-settings:batterysaver"), secondaryGlyph: "\ue863", secondaryTip: "Energy saver settings",
+                autoClose: pct <= 5 ? 0 : 10);
+            AlertBattery.Level = pct / 100.0;
+            AlertBattery.Visibility = Visibility.Visible;
+            AlertIcon.Visibility = Visibility.Collapsed;
+            _lowBatteryShown = true;
         }
 
         static string VolumeGlyph(float v, bool muted) =>

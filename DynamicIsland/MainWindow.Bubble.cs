@@ -71,6 +71,7 @@ namespace DynamicIsland
             if (_mode is Mode.Expanded or Mode.Alert or Mode.Approve or Mode.Question or Mode.Prompter) return null;
             if (_settings.ShowPrivacy && _cameraUser != null) return "camera";
             if (_settings.ShowPrivacy && _micUser != null) return "mic";
+            if (BatteryLow) return "battery";
             if (DateTime.Now < _downloadedUntil) return "downloaded";
             bool loading = _settings.TwoAtOnce && _mode != Mode.Download && _downloads?.Current != null;
             if (_transient != null) return _bubble is "camera" or "mic" or "downloaded" || _bubble == "download" && !loading ? null : _bubble; // a peek at the volume should not shuffle things around
@@ -140,6 +141,7 @@ namespace DynamicIsland
                 case "mic": Icon("", "Orange", _micUser + " is using your microphone"); break;
                 case "todo": Icon("\uEA8F", "Orange", _unseen.Count == 1 ? "Still to do: " + System.Linq.Enumerable.First(_unseen).Text : $"{_unseen.Count} reminders are waiting"); break;
                 case "messages": Icon("\uE8BD", "Accent", _missed.Count == 1 ? "1 notification you haven't seen" : $"{_missed.Count} notifications you haven't seen"); break;
+                case "battery": Icon("\ueba0", "Red", $"{System.Math.Round(_battery.Level * 100)}% battery left. Plug in soon"); break;
                 case "awake": Icon("", "Orange", "Your PC is being kept awake"); break;
             }
         }

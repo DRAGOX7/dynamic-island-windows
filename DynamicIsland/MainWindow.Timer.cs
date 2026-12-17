@@ -269,7 +269,7 @@ namespace DynamicIsland
         // ------------------------------------------------------------------ alerts
 
         void ShowAlert(string caption, string title, string glyph, string colorKey, string dimKey,
-                       bool sound = false, Action secondary = null, string secondaryGlyph = null, double autoClose = 0, TodoItem todo = null)
+                       bool sound = false, Action secondary = null, string secondaryGlyph = null, double autoClose = 0, TodoItem todo = null, string secondaryTip = "Repeat")
         {
             // Anything else that takes the alert's place leaves a reminder unanswered, so it comes back afterwards.
             _reminding = todo;
@@ -290,7 +290,9 @@ namespace DynamicIsland
             _alertSecondary = secondary;
             AlertSecondary.Visibility = secondary != null ? Visibility.Visible : Visibility.Collapsed;
             if (secondaryGlyph != null) AlertSecondary.Content = secondaryGlyph;
-            AlertSecondary.ToolTip = "Repeat";
+            AlertSecondary.ToolTip = secondaryTip;
+            AlertBattery.Visibility = Visibility.Collapsed; // only the low battery alert draws one
+            AlertIcon.Visibility = Visibility.Visible;
             AlertSecondary.Background = (Brush)FindResource(dimKey);
             AlertSecondary.Foreground = (Brush)FindResource(colorKey);
 

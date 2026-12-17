@@ -510,6 +510,8 @@ namespace DynamicIsland
             Card("Your PC",
                 Toggle("hud", "Volume and brightness", null, _settings.Hud, v => _settings.Hud = v),
                 Toggle("charger", "Charger connected", null, _settings.ShowCharger, v => _settings.ShowCharger = v),
+                Choice("lowbatt", "Low battery", "The first alert; then at 10% and 5%", _settings.LowBatteryAt, v => { _settings.LowBatteryAt = v; _battery.WarnAt = v; UpdateBubble(); },
+                    ("Off", 0), ("10%", 10), ("15%", 15), ("20%", 20), ("30%", 30)),
                 Toggle("devices", "Bluetooth connections", "With the battery level when the device tells it", _settings.ShowDevices, v => { _settings.ShowDevices = v; ApplyLiveSettings(); }),
                 Toggle("language", "Keyboard language", "When you switch, such as between English and Arabic", _settings.ShowLanguage, v => _settings.ShowLanguage = v),
                 Toggle("capslock", "Caps Lock", null, _settings.ShowCapsLock, v => _settings.ShowCapsLock = v),

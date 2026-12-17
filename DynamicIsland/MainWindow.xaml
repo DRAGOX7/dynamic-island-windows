@@ -284,8 +284,11 @@
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
                 <Border x:Name="AlertIconBg" Width="44" Height="44" CornerRadius="22" Margin="18,0,12,0" VerticalAlignment="Center" Background="{StaticResource OrangeDim}">
-                    <TextBlock x:Name="AlertIcon" FontFamily="{StaticResource Icons}" FontSize="19" Foreground="{StaticResource Orange}"
-                               HorizontalAlignment="Center" VerticalAlignment="Center" Text="&#xE916;"/>
+                    <Grid>
+                        <TextBlock x:Name="AlertIcon" FontFamily="{StaticResource Icons}" FontSize="19" Foreground="{StaticResource Orange}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" Text="&#xE916;"/>
+                        <c:BatteryIcon x:Name="AlertBattery" Width="28" Height="14" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Grid>
                 </Border>
                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
                     <TextBlock x:Name="AlertSub" Style="{StaticResource Caption}" Text="Timer"/>

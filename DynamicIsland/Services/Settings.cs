@@ -138,6 +138,8 @@ namespace DynamicIsland.Services
 
         public bool ShowTrackChange { get; set; } = true;
         public bool ShowCharger { get; set; } = true;
+        /// <summary>The first low battery alert, in percent (then 10 and 5); 0 for none.</summary>
+        public int LowBatteryAt { get; set; } = 20;
         /// <summary>Say which app is using the microphone or camera.</summary>
         public bool ShowPrivacy { get; set; } = true;
         /// <summary>A second bubble beside the island when two things are going on.</summary>

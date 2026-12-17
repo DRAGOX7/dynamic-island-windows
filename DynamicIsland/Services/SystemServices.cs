@@ -43,17 +43,26 @@ namespace DynamicIsland.Services
 
         public void Start() { Poll(); _poll.Start(); }
 
+        /// <summary>The first warning, in percent; then at 10 and at 5. 0: never.</summary>
+        public int WarnAt { get; set; } = 20;
+
         public void Poll()
         {
             if (!GetSystemPowerStatus(out var ps)) return;
             bool has = ps.BatteryFlag != 128 && ps.BatteryFlag != 255;
             double lvl = ps.BatteryLifePercent == 255 ? 1 : Math.Clamp(ps.BatteryLifePercent / 100.0, 0, 1);
             bool plugged = ps.ACLineStatus == 1;
-            bool charging = has && plugged && (ps.BatteryFlag & 8) != 0;
+            Feed(has, lvl, plugged, has && plugged && (ps.BatteryFlag & 8) != 0,
+                ps.BatteryLifeTime != uint.MaxValue && ps.BatteryLifeTime > 0 ? TimeSpan.FromSeconds(ps.BatteryLifeTime) : null);
+        }
+
+        /// <summary>What Windows says about the battery (tests tell it their own).</summary>
+        public void Feed(bool has, double lvl, bool plugged, bool charging, TimeSpan? remaining)
+        {
             bool pluggedNow = plugged && !PluggedIn && !_first;
             bool changed = has != HasBattery || Math.Abs(lvl - Level) > 0.001 || plugged != PluggedIn || charging != Charging || _first;
             HasBattery = has; Level = lvl; PluggedIn = plugged; Charging = charging;
-            Remaining = ps.BatteryLifeTime != uint.MaxValue && ps.BatteryLifeTime > 0 ? TimeSpan.FromSeconds(ps.BatteryLifeTime) : null;
+            Remaining = remaining;
             _first = false;
             if (changed) Changed?.Invoke();
             if (pluggedNow && HasBattery) ChargerConnected?.Invoke();
@@ -61,8 +70,11 @@ namespace DynamicIsland.Services
             int pct = (int)Math.Round(lvl * 100);
             if (HasBattery && !plugged)
             {
-                foreach (int t in new[] { 20, 10, 5 })
-                    if (pct <= t && _lastWarned > t) { _lastWarned = t; LowBattery?.Invoke(pct); break; }
+                // Once for each level it has fallen to, however many it passed at once (as after waking from sleep).
+                int level = 101;
+                foreach (int t in new[] { WarnAt, 10, 5 })
+                    if (t > 0 && t <= WarnAt && pct <= t) level = Math.Min(level, t);
+                if (level < _lastWarned) { _lastWarned = level; LowBattery?.Invoke(pct); }
             }
             else _lastWarned = 101;
         }
