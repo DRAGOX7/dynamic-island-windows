@@ -43,6 +43,7 @@ namespace DynamicIsland
             // The fade at the bottom says "there is more". At the end there isn't.
             SetScroll.ScrollChanged += (_, _) => SetFade.Color = SetScroll.VerticalOffset >= SetScroll.ScrollableHeight - 2 ? Colors.Black : Color.FromArgb(0x18, 0, 0, 0);
             ApplyAccent();
+            ApplyClock();
         }
 
         void ShowSettingsPage(string id)
@@ -465,6 +466,7 @@ namespace DynamicIsland
                 };
                 dots.Children.Add(ring);
             }
+            ClockCard();
             Dot("From the music", null);
             foreach (var (name, hex) in Accents) Dot(name, hex);
             Card("Colour", Row(_settings.Accent == null ? "From the music" : Accents.FirstOrDefault(a => a.hex == _settings.Accent).name ?? "Your own",

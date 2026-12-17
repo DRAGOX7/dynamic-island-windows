@@ -92,6 +92,11 @@ namespace DynamicIsland.Services
 
         // ---------- make it yours ----------
 
+        /// <summary>The big clock: its font (classic, tall, wide, serif, mono, stencil, hand), thickness (0 light to 3 bold) and colour (null is white).</summary>
+        public string ClockFont { get; set; } = "classic";
+        public int ClockWeight { get; set; }
+        public string ClockColor { get; set; }
+
         /// <summary>What sits beside the music: calendar, clock, weather, due or prayer.</summary>
         public string HomeSide { get; set; } = "calendar";
         /// <summary>Widgets on the Widgets tab, in order.</summary>

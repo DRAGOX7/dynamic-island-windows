@@ -482,7 +482,7 @@
                         <!-- The same facts as the widgets, in less space. They copy their words, so each is worked out once. -->
                         <StackPanel x:Name="SideClock" VerticalAlignment="Center" Margin="2,0,0,0" Visibility="Collapsed">
                             <Viewbox Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Left" Height="62" Margin="-2,0,0,0">
-                                <TextBlock FontFamily="{StaticResource Display}" FontSize="50" FontWeight="Light" Typography.NumeralAlignment="Tabular" Text="{Binding Text, ElementName=CalTime}"/>
+                                <TextBlock x:Name="SideClockTime" FontFamily="{StaticResource Display}" FontSize="50" FontWeight="Light" Typography.NumeralAlignment="Tabular" Text="{Binding Text, ElementName=CalTime}"/>
                             </Viewbox>
                             <TextBlock FontSize="13" Foreground="{DynamicResource Secondary}" Text="{Binding Text, ElementName=CalDate}"/>
                             <TextBlock FontSize="11.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,6,0,0" Text="{Binding Text, ElementName=CalNext}" Visibility="{Binding Visibility, ElementName=CalNext}" Foreground="{Binding Foreground, ElementName=CalNext}"/>
