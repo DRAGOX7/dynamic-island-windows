@@ -209,6 +209,7 @@ namespace DynamicIsland
                 "prayer" => PrayerLine(),
                 _ => "",
             };
+            StyleIdleClock();
             if (text == IdleText.Text) return;
             bool resize = (text.Length == 0) != (IdleText.Text.Length == 0);
             IdleText.Text = text;

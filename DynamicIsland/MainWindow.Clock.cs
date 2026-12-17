@@ -49,6 +49,24 @@ namespace DynamicIsland
                 t.FontWeight = ClockWeight;
                 if (brush != null) t.Foreground = brush; else t.ClearValue(TextBlock.ForegroundProperty);
             }
+            StyleIdleClock();
+        }
+
+        /// <summary>The closed island wears the clock's style while it shows the time, and its own otherwise.</summary>
+        void StyleIdleClock()
+        {
+            if (_settings.IdleShows == "clock")
+            {
+                IdleText.FontFamily = new FontFamily(ClockFont.family + ", Segoe UI Variable Display, Segoe UI");
+                IdleText.FontWeight = ClockFont.weights ? ClockWeight : FontWeights.Normal;
+                if (ClockBrush() is { } brush) IdleText.Foreground = brush; else IdleText.ClearValue(TextBlock.ForegroundProperty);
+            }
+            else
+            {
+                IdleText.ClearValue(TextBlock.FontFamilyProperty);
+                IdleText.FontWeight = FontWeights.SemiBold;
+                IdleText.ClearValue(TextBlock.ForegroundProperty);
+            }
         }
 
         /// <summary>The Clock card: a preview, then the fonts as tiles, how thick, and its colour.</summary>
@@ -92,7 +110,7 @@ namespace DynamicIsland
             foreach (var (name, hex) in Accents.Concat(new[] { ("Amber", "#E09A5C"), ("Red", "#FF453A"), ("Yellow", "#FFD60A") })) Dot(name, hex);
 
             var top = new StackPanel { Margin = new Thickness(12, 8, 12, 6) };
-            top.Children.Add(Words(ClockFont.name + (ClockFont.weights ? ", " + ClockWeights[Math.Clamp(_settings.ClockWeight, 0, 3)].name.ToLower() : "") + ". Beside the music and in the calendar"));
+            top.Children.Add(Words(ClockFont.name + (ClockFont.weights ? ", " + ClockWeights[Math.Clamp(_settings.ClockWeight, 0, 3)].name.ToLower() : "") + ". Beside the music, in the calendar and on the closed island"));
             top.Children.Add(preview);
             top.Children.Add(fonts);
 
