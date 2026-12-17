@@ -28,9 +28,7 @@ namespace DynamicIsland
 
         void InitMusic()
         {
-            MakeBars(CBars, _compactBars, 3, 2.2);
-            MakeBars(NPBars, _npBars, 3, 2.2);
-            MakeBars(EBars, _expandedBars, 3, 2.2);
+            BuildBars();
 
             InitGlow();
             _media = new MediaService(Dispatcher);
@@ -47,9 +45,9 @@ namespace DynamicIsland
             OnMediaChanged(false);
         }
 
-        void MakeBars(Panel host, List<Rectangle> list, double width, double gap)
+        void MakeBars(Panel host, List<Rectangle> list, double width, double gap, int count)
         {
-            for (int i = 0; i < 4; i++)
+            for (int i = 0; i < count; i++)
             {
                 var r = new Rectangle
                 {
@@ -244,11 +242,8 @@ namespace DynamicIsland
                 cur += (target - cur) * k;
                 _barLevels[i] = cur;
                 if (Math.Abs(target - cur) > 0.01) settled = false;
-                double h = 3 + cur * 13;
-                _compactBars[i].Height = h;
-                _npBars[i].Height = h;
-                _expandedBars[i].Height = h;
             }
+            if (!StepVisualizer(step, playing)) settled = false;
             return playing || !settled;
         }
     }

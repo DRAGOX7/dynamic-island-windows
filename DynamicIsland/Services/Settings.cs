@@ -97,6 +97,11 @@ namespace DynamicIsland.Services
         public int ClockWeight { get; set; }
         public string ClockColor { get; set; }
 
+        /// <summary>The music visualizer: bars, spectrum or wave beside the song; a spectrum under the cover; the cover moving with the beat.</summary>
+        public string VisualizerStyle { get; set; } = "bars";
+        public bool VisualizerUnderCover { get; set; } = true;
+        public bool CoverPulse { get; set; } = true;
+
         /// <summary>What sits beside the music: calendar, clock, weather, due or prayer.</summary>
         public string HomeSide { get; set; } = "calendar";
         /// <summary>Widgets on the Widgets tab, in order.</summary>

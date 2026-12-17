@@ -467,6 +467,7 @@ namespace DynamicIsland
                 dots.Children.Add(ring);
             }
             ClockCard();
+            VisualizerCard();
             Dot("From the music", null);
             foreach (var (name, hex) in Accents) Dot(name, hex);
             Card("Colour", Row(_settings.Accent == null ? "From the music" : Accents.FirstOrDefault(a => a.hex == _settings.Accent).name ?? "Your own",

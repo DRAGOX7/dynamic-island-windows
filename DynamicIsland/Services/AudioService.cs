@@ -167,6 +167,15 @@ namespace DynamicIsland.Services
         // ---------- Spectrum ----------
 
         /// <summary>Copy of the latest normalised band levels (0..1). Thread-safe enough for a visualiser.</summary>
+        public const int SpectrumCount = 24;
+        readonly float[] _spectrum = new float[SpectrumCount];
+
+        /// <summary>Copy of the latest fine spectrum: 24 bands from the low notes to the highest, each 0..1.</summary>
+        public void ReadSpectrum(float[] dst)
+        {
+            lock (_bands) Array.Copy(_spectrum, dst, Math.Min(dst.Length, SpectrumCount));
+        }
+
         public void ReadBands(float[] dst)
         {
             lock (_bands) Array.Copy(_bands, dst, Math.Min(dst.Length, BandCount));
@@ -201,7 +210,7 @@ namespace DynamicIsland.Services
             _capture = null;
             if (c == null) return;
             try { c.DataAvailable -= OnData; c.StopRecording(); c.Dispose(); } catch { }
-            lock (_bands) Array.Clear(_bands);
+            lock (_bands) { Array.Clear(_bands); Array.Clear(_spectrum); }
         }
 
         void OnData(object sender, WaveInEventArgs e)
@@ -254,7 +263,19 @@ namespace DynamicIsland.Services
                 db += b * 4.5;
                 levels[b] = (float)Math.Clamp((db + 52) / 46, 0, 1);
             }
-            lock (_bands) Array.Copy(levels, _bands, BandCount);
+            // The fine spectrum, spaced as the ear hears: 60 Hz to 14 kHz.
+            var fine = new float[SpectrumCount];
+            for (int b = 0; b < SpectrumCount; b++)
+            {
+                double f0 = 60 * Math.Pow(14000 / 60.0, (double)b / SpectrumCount), f1 = 60 * Math.Pow(14000 / 60.0, (b + 1.0) / SpectrumCount);
+                int lo = Math.Max(1, (int)(f0 / binHz));
+                int hi = Math.Min(FftSize / 2 - 1, Math.Max(lo + 1, (int)Math.Ceiling(f1 / binHz)));
+                double peak = 0;
+                for (int k = lo; k < hi; k++) peak = Math.Max(peak, Math.Sqrt(_re[k] * _re[k] + _im[k] * _im[k]) / (FftSize / 4.0));
+                double db = 20 * Math.Log10(peak + 1e-9) + 20.0 * b / (SpectrumCount - 1);
+                fine[b] = (float)Math.Clamp((db + 52) / 46, 0, 1);
+            }
+            lock (_bands) { Array.Copy(levels, _bands, BandCount); Array.Copy(fine, _spectrum, SpectrumCount); }
         }
 
         static void Fft(double[] re, double[] im)

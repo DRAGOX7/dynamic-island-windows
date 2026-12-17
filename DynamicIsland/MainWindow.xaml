@@ -403,7 +403,10 @@
                                     </RadialGradientBrush>
                                 </Ellipse.Fill>
                             </Ellipse>
-                            <Border Width="104" Height="104" CornerRadius="16" VerticalAlignment="Center" Background="#2C2C2E">
+                            <!-- The spectrum under the cover: 4 below it, in the room the centred cover leaves. -->
+                            <Path x:Name="CoverSpectrum" Width="104" Height="22" VerticalAlignment="Center" Margin="0,134,0,0" Opacity="0.85" IsHitTestVisible="False" Visibility="Collapsed"/>
+                            <Border Width="104" Height="104" CornerRadius="16" VerticalAlignment="Center" Background="#2C2C2E" RenderTransformOrigin="0.5,0.5">
+                                <Border.RenderTransform><ScaleTransform x:Name="CoverScale"/></Border.RenderTransform>
                                 <Grid>
                                     <TextBlock x:Name="EArtPlaceholder" FontFamily="{StaticResource Icons}" FontSize="34" Foreground="{DynamicResource Tertiary}"
                                                HorizontalAlignment="Center" VerticalAlignment="Center" Text="&#xE8D6;"/>
