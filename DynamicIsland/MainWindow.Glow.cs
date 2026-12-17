@@ -46,7 +46,7 @@ namespace DynamicIsland
                 _glowWriting = (on, _glowNear, SuitOn || ColonyOn);
                 void To(SolidColorBrush b, Color c) => b.BeginAnimation(SolidColorBrush.ColorProperty, new ColorAnimation(c, slow));
                 var song = Glow.Readable(_glowNear);
-                var grey = SuitOn ? Suit.Secondary : GlassOn ? Color.FromRgb(0xC9, 0xCD, 0xD6) : ColonyOn ? Color.FromRgb(0xB0, 0xAE, 0xAC) : Color.FromRgb(0x8E, 0x8E, 0x93);
+                var grey = SuitOn ? Suit.Secondary : LiveGlass ? Color.FromRgb(0xE2, 0xE5, 0xEB) : GlassOn ? Color.FromRgb(0xC9, 0xCD, 0xD6) : ColonyOn ? Color.FromRgb(0xB0, 0xAE, 0xAC) : Color.FromRgb(0x8E, 0x8E, 0x93);
                 To(_songColour, on ? song : ColonyOn ? Color.FromRgb(0xE0, 0x9A, 0x5C) : Colors.White); // amber on the armour
                 To(_songTimes, on ? song : ColonyOn ? Color.FromRgb(0xE0, 0x9A, 0x5C) : grey);
                 To(_songArtist, on ? Color.FromRgb(0xC7, 0xC7, 0xCC) : grey);

@@ -133,6 +133,7 @@ namespace DynamicIsland
             Native.AddClipboardFormatListener(_hwnd);
             if (_settings.HideFromCapture) Native.HideFromCapture(_hwnd, true);
             PlaceWindow();
+            if (GlassOn) { _clothPainted = default; ApplyLook(); } // the live glass needs the window first
 
             _tray = new TrayIcon(_hwnd, "Dynamic Island");
             _tray.AddItem(1, "Open island");
@@ -248,6 +249,8 @@ namespace DynamicIsland
             try { Native.RemoveClipboardFormatListener(_hwnd); } catch { }
             _tray?.Dispose();
             _tray = null;
+            _pane?.Dispose();
+            _pane = null;
             ShutdownServices();
             Close();
         }
@@ -537,7 +540,7 @@ namespace DynamicIsland
             else if (_tickCount % 5 == 0) UpdateMode();
 
             if (_tickCount % 5 == 0) CheckFullscreen();
-            if (_tickCount % 10 == 0 && !_hiddenForFullscreen) Native.KeepTopmost(_hwnd);
+            if (_tickCount % 10 == 0 && !_hiddenForFullscreen) { Native.KeepTopmost(_hwnd); GlassBelowIsland(); }
         }
 
         void CheckFullscreen()
@@ -549,6 +552,8 @@ namespace DynamicIsland
             if (hide) Collapse();
             Root.IsHitTestVisible = !hide;
             Root.BeginAnimation(OpacityProperty, new DoubleAnimation(hide ? 0 : 1, TimeSpan.FromMilliseconds(hide ? 150 : 300)));
+            FadeGlass(hide ? 0 : 1, hide ? 150 : 300);
+            if (hide) Later(160, PlaceGlass); else PlaceGlass();
             UpdateCaptureState(); // no spectrum capture or bar animation while nobody can see it
         }
 
@@ -600,6 +605,7 @@ namespace DynamicIsland
                 foreach (System.Windows.Shapes.Path edge in SuitEdge.Children) edge.Data = g;
             }
             PlaceBubble();
+            ShapeGlass();
         }
 
         /// <summary>

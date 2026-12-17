@@ -259,6 +259,7 @@ namespace DynamicIsland
             var anim = new DoubleAnimation(on ? GhostOpacity : 1, dur) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } };
             // Opacity on the shape and content, not Root, so the full-screen hide (which animates Root) stays independent.
             IslandShape.BeginAnimation(OpacityProperty, anim);
+            FadeGlass(on ? GhostOpacity : 1, dur.TotalMilliseconds);
             ContentHost.BeginAnimation(OpacityProperty, anim);
             InkLayer.BeginAnimation(OpacityProperty, anim);
             SketchLayer.BeginAnimation(OpacityProperty, anim);

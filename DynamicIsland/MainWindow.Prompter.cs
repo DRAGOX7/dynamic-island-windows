@@ -119,6 +119,7 @@ namespace DynamicIsland
         void SetHideFromCapture(bool on)
         {
             if (_hwnd != IntPtr.Zero && !Native.HideFromCapture(_hwnd, on)) on = false; // Windows is too old for it
+            if (_pane != null) Native.HideFromCapture(_pane.Handle, on);
             _settings.HideFromCapture = on;
             _settings.Save();
         }
