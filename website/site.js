@@ -209,32 +209,34 @@ function copy() { clearInterval(jb); let p = 0; st.job = true; paintJob(0); show
 const buds = () => notice('Earbuds', 'Connected', 'buds', 'var(--blue)');
 
 /* Wallpaper: a skerry at sunset, drawn by the graphics card. The water ripples with the music, and near things move more than far ones as the pointer goes by. */
-const papers = { Ember: ['#ff7a3d', '#d23a8c', '#2a3bd0'], Reef: ['#3de0c0', '#1b7fd6', '#2a1c7a'], Dusk: ['#ffc37a', '#8f4ad0', '#14224f'], Graphite: ['#b9bcc6', '#4e525e', '#121318'] };
+/* Three colours (glow, middle of the sky, top of the sky), then the mood: stars, lighthouse beam, glow, fog, how light the sky and sea are. */
+const MOOD = [1, 1, .75, 0, 0];
+const papers = { Ember: ['#ff7a3d', '#d23a8c', '#2a3bd0'], Night: ['#b8c8ee', '#1c3566', '#04081a', [1.6, 2.6, .28, 0, 0]], Mist: ['#dfe5ea', '#8796a6', '#334252', [0, .5, .45, .62, .45]], Noon: ['#fff8e6', '#6fb3ec', '#1f62c4', [0, 0, .9, 0, 1]], Reef: ['#3de0c0', '#1b7fd6', '#2a1c7a'], Dusk: ['#ffc37a', '#8f4ad0', '#14224f'], Graphite: ['#b9bcc6', '#4e525e', '#121318'] };
 const look = { x: 0, y: 0, tx: 0, ty: 0 };
 const wall = $('#wall'), skins = $$('.skin'), gl = wall.getContext('webgl', { antialias: false, preserveDrawingBuffer: true }); let uni, pal = papers.Ember, phase = 0, energy = 0, wallF = 0, seen = new Set();
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
 if (gl) {
   const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(o)); return o; }, pr = gl.createProgram();
   gl.attachShader(pr, sh(gl.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'));
-  gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, `precision highp float;uniform vec2 R,M;uniform float t,e;uniform vec3 A,B,C;
+  gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, `precision highp float;uniform vec2 R,M;uniform float t,e;uniform vec3 A,B,C;uniform vec4 D;uniform float L;
 float h(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*37.);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
 float fb(vec2 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*n(p);p=p*2.03+7.1;a*=.5;}return v;}
 const vec2 S=vec2(.092,.15);
 vec3 sky(vec2 p,float moon){float y=max(p.y,0.);
-vec3 c=mix(A*1.04+.05,mix(A,B,.75),smoothstep(0.,.17,y));c=mix(c,B*.72,smoothstep(.1,.3,y));c=mix(c,C*.42,smoothstep(.2,.64,y));
+vec3 c=mix(A*1.04+.05,mix(A,B,.75),smoothstep(0.,.17,y));c=mix(c,B*mix(.72,1.,L),smoothstep(.1,.3,y));c=mix(c,C*mix(.42,1.,L),smoothstep(.2,.64,y));
 float d=length(p-S),k=fb(vec2(p.x*1.3+t*.014,y*8.5+1.3)),k2=fb(vec2(p.x*2.6-t*.01,y*17.+5.));
 vec3 lit=mix(A*1.15+.16,B*.95+.04,smoothstep(.04,.42,y));
 c=mix(c,lit,smoothstep(.46,.78,k)*smoothstep(.02,.1,y)*(1.-smoothstep(.22,.6,y))*.75);c=mix(c,c*.62,smoothstep(.52,.82,k2)*smoothstep(.05,.2,y)*.5);
-c+=(A*.8+.1)*exp(-d*7.)*.75;c=mix(c,A*.25+.8,smoothstep(.058,.0555,d)*moon);
-vec2 sg=p*46.;float st=h(floor(sg));vec2 so=fract(sg)-.5-.5*(vec2(h(floor(sg)+3.1),h(floor(sg)+8.7))-.5);c+=step(.9,st)*smoothstep(.07,.0,length(so))*smoothstep(.24,.5,y)*(.45+.35*sin(t*1.4+st*900.));return c;}
+c+=(A*.8+.1)*exp(-d*7.)*D.z;c=mix(c,A*.25+.8,smoothstep(.058,.0555,d)*moon);
+vec2 sg=p*46.;float st=h(floor(sg));vec2 so=fract(sg)-.5-.5*(vec2(h(floor(sg)+3.1),h(floor(sg)+8.7))-.5);c+=step(.9,st)*smoothstep(.07,.0,length(so))*smoothstep(.24,.5,y)*(.45+.35*sin(t*1.4+st*900.))*D.x;return c;}
 float hill(float x,float f,float s,float a){return a*(fb(vec2(x*f+s,s))-.18);}
 float rock(float x){float b=smoothstep(.3,.02,abs(x))*.062+smoothstep(.12,.0,abs(x-.06))*.035;return b*(.72+.6*fb(vec2(x*13.,3.)))-.004;}
 void main(){vec2 u=gl_FragCoord.xy/R;float H=.4;vec2 p=vec2((u.x-.5)*R.x/R.y,u.y-H)*vec2(1.,1.);p.y+=M.y*.012;vec2 q=p+vec2(M.x*.012,0.);float dp=0.;bool sea=p.y<0.;
 if(sea){dp=-p.y;float z=.055/(dp+.014),w=fb(vec2((p.x+M.x*.03)*z*5.,z*13.+t*.5))-.48;q=vec2(p.x+M.x*.012+w*dp*(.55+e*.5),dp*1.02+w*dp*(.5+e*.5));}
 vec3 c=sky(q,sea?0.:1.);float hx=q.x+M.x*.02;
 vec3 haze=mix(A,B,.6);c=mix(c,mix(C*.35+B*.22,haze,.42),smoothstep(.0,.004,hill(hx,1.7,2.3,.16)-q.y));c=mix(c,mix(C*.22+B*.1,haze,.14),smoothstep(.0,.004,hill(hx+M.x*.02,2.6,7.7,.1)-q.y));
-if(sea){c*=mix(.86,.34,smoothstep(0.,.36,dp));c=mix(c,C*.22,smoothstep(.05,.44,dp)*.6);float z=.055/(dp+.014),g=n(vec2((p.x)*z*34.,z*60.+t*1.7))*n(vec2(p.x*z*21.-t*.6,z*38.));
+if(sea){c*=mix(.86,mix(.34,.78,L),smoothstep(0.,.36,dp));c=mix(c,C*.22,smoothstep(.05,.44,dp)*.6*(1.-L));float z=.055/(dp+.014),g=n(vec2((p.x)*z*34.,z*60.+t*1.7))*n(vec2(p.x*z*21.-t*.6,z*38.));
 float col=exp(-abs(p.x+M.x*.012-S.x)*(9.-dp*13.));c+=(A*.8+.25)*smoothstep(.42,.7,g)*col*(1.1+e);}
 // the skerry, its lighthouse and their reflection
 vec2 r=p+vec2(M.x*.045+.1,0.);float ry=r.y;if(sea){float z=.055/(dp+.014),w=n(vec2(r.x*z*9.,z*24.+t*.8))-.5;r.x+=w*dp*.22;ry=dp*1.02;}
@@ -245,17 +247,17 @@ vec3 o=c;o=mix(o,tc,m);o=mix(o,ro,step(.133,l.y)*step(l.y,.138)*step(abs(l.x),.0
 vec2 hs=vec2(r.x+.035,ry-rock(-.035)+.006);o=mix(o,mix(vec3(.6,.1,.12),ro,.35),step(abs(hs.x),.022)*step(0.,hs.y)*step(hs.y,.022));o=mix(o,ro,step(abs(hs.x),(.04-hs.y)*1.45)*step(.022,hs.y));o=mix(o,vec3(1.,.84,.5),step(abs(hs.x-.006),.0042)*step(.006,hs.y)*step(hs.y,.0145));
 float rk=smoothstep(-.0012,.0016,rock(r.x)-ry);vec3 rc=ro+(A*.5)*smoothstep(.35,.9,fb(r*vec2(60.,120.)))*smoothstep(-.25,.2,r.x)*.55;o=mix(o,rc,rk);
 c=mix(c,mix(o,c*.5,sea?.35:0.),f);
-if(!sea){vec2 b=vec2(r.x-.065,p.y-base-.133);float an=t*.42,sw=cos(an);float di=abs(b.x)+.001,beam=exp(-abs(b.y-b.x*.06)/(.004+di*.085))*exp(-di*1.5)*max(0.,sign(b.x)*sw);c+=vec3(1.,.9,.66)*beam*.34*abs(sw);c+=vec3(1.,.86,.55)*exp(-length(b)*46.)*(.5+.4*abs(sin(an)));}
-c*=mix(1.,.8,smoothstep(.55,1.,u.y));c*=1.-.34*smoothstep(.35,1.05,length((u-vec2(.5,.48))*vec2(1.05,1.)));
+if(!sea){vec2 b=vec2(r.x-.065,p.y-base-.133);float an=t*.42,sw=cos(an);float di=abs(b.x)+.001,beam=exp(-abs(b.y-b.x*.06)/(.004+di*.085))*exp(-di*1.5)*max(0.,sign(b.x)*sw);c+=vec3(1.,.9,.66)*beam*.34*abs(sw)*D.y;c+=vec3(1.,.86,.55)*exp(-length(b)*46.)*(.5+.4*abs(sin(an)))*min(D.y,1.6);}
+c=mix(c,mix(A,B,.45)*.92,D.w*(1.-.55*smoothstep(0.,.45,abs(p.y))));c*=mix(1.,mix(.8,1.,L),smoothstep(.55,1.,u.y));c*=1.-.34*(1.-.6*L)*smoothstep(.35,1.05,length((u-vec2(.5,.48))*vec2(1.05,1.)));
 c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/70.;gl_FragColor=vec4(c,1.);}`));
   gl.linkProgram(pr); gl.useProgram(pr); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.bindAttribLocation(pr, 0, 'a'); gl.vertexAttribPointer(gl.getAttribLocation(pr, 'a'), 2, gl.FLOAT, false, 0, 0); uni = n => gl.getUniformLocation(pr, n);
   const fit = () => { const k = Math.min(devicePixelRatio || 1, 1.5, 1500 / desk.clientWidth); wall.width = desk.clientWidth * k; wall.height = desk.clientHeight * k; gl.viewport(0, 0, wall.width, wall.height); gl.uniform2f(uni('R'), wall.width, wall.height); paint(); if (!fit.did) { fit.did = true; minis(); } }; new ResizeObserver(fit).observe(desk);
 }
-function paint() { if (!gl) return; gl.uniform1f(uni('t'), phase + 6); gl.uniform1f(uni('e'), energy); gl.uniform2f(uni('M'), look.x, look.y); ['A', 'B', 'C'].forEach((n, i) => gl.uniform3fv(uni(n), rgb(pal[i]))); gl.drawArrays(gl.TRIANGLES, 0, 3); for (const s of skins) if (seen.has(s)) { const g = s.classList.contains('glow'), w = g ? 96 : 960, h = g ? 54 : 520; if (s.width !== w) { s.width = w; s.height = h; } s.getContext('2d').drawImage(wall, 0, 0, w, h); } }
+function paint() { if (!gl) return; gl.uniform1f(uni('t'), phase + 6); gl.uniform1f(uni('e'), energy); gl.uniform2f(uni('M'), look.x, look.y); ['A', 'B', 'C'].forEach((n, i) => gl.uniform3fv(uni(n), rgb(pal[i]))); const md = pal[3] || MOOD; gl.uniform4f(uni('D'), md[0], md[1], md[2], md[3]); gl.uniform1f(uni('L'), md[4]); gl.drawArrays(gl.TRIANGLES, 0, 3); for (const s of skins) if (seen.has(s)) { const g = s.classList.contains('glow'), w = g ? 96 : 960, h = g ? 54 : 520; if (s.width !== w) { s.width = w; s.height = h; } s.getContext('2d').drawImage(wall, 0, 0, w, h); } }
 let wl = 0; function wallLoop(now) { if (now - wl > 32) { const dt = Math.min(.1, (now - wl) / 1000); wl = now; energy += ((snd.on ? snd.level : 0) * 1.8 - energy) * .12; phase += dt * (.9 + energy * 1.6); look.x += (look.tx - look.x) * .06; look.y += (look.ty - look.y) * .06; paint(); } wallF = seen.size && !calm.matches && !document.hidden ? requestAnimationFrame(wallLoop) : 0; }
 function paintOn() { if (!wallF && seen.size && !calm.matches) wallF = requestAnimationFrame(wallLoop); else if (calm.matches) paint(); }
 const see = new IntersectionObserver(l => { for (const x of l) x.isIntersecting ? seen.add(x.target) : seen.delete(x.target); paintOn(); }); for (const c of [wall, ...skins]) see.observe(c); document.addEventListener('visibilitychange', paintOn);
-function paper(n) { pal = papers[n]; pal.forEach((c, i) => document.documentElement.style.setProperty('--c' + (i + 1), c)); for (const b of $$('.walls button')) b.setAttribute('aria-pressed', b.title === n); paint(); }
+function paper(n) { pal = papers[n]; pal.slice(0, 3).forEach((c, i) => document.documentElement.style.setProperty('--c' + (i + 1), c)); for (const b of $$('.walls button')) b.setAttribute('aria-pressed', b.title === n); paint(); }
 
 /* The desktop. Every window works: move it, snap it to an edge, fill the screen, fold it into the taskbar.
    GSAP does the moving because a window must be able to change its mind halfway. Without it, or with reduced motion, things just appear. */
@@ -479,6 +481,11 @@ const mode = m => { win.classList.toggle('ghost', m === 'ghost'); win.classList.
 /* Pictures of the app */
 const pics = [['music', 'Music', 'The glow takes two colours from the cover, and changes slowly with the song', 1280, 456, 'webp'], ['widgets', 'Widgets', 'The weather, what’s due at university, and a mirror that grows to fill the island. Your next meeting fits here too', 1344], ['arrange', 'Arranging', 'Press the pencil, then drag. All your widgets are in view while you do', 1608, 544], ['controls', 'Controls', 'Up to twelve switches of your choice, with your own apps, folders and links below'], ['settings', 'Settings', 'Eleven pages: shape, size, colour, order, notifications, shortcuts and more', 1400, 800], ['notes', 'Notes', 'A notepad that saves by itself, and to-dos that remind you. Type “tomorrow at 5” and the time is set'], ['reminder', 'Reminders', 'Or pick the day and the hour, once or every week'], ['timers', 'Timers', 'Up to six at once, each with its own name. Type “Tea 5 min” or tap a length, and they survive a restart'], ['focus', 'Focus', 'Focus rounds with breaks, next to a stopwatch and an alarm'], ['agents', 'Coding agents', 'Every Claude Code and Codex session, what it is doing and for how long']];
 $('#pics').append(...pics.map(([, t], i) => el('button', { textContent: t, onclick: () => pic(i) }))); function pic(i) { const [f, t, d, w = 1280, h = 456, x = 'png'] = pics[i], im = $('#pic'); im.width = w; im.height = h; im.src = `img/${f}.${x}`; im.alt = `The ${t} tab of the app`; $('#picText').textContent = d; $$('#pics button').forEach((b, j) => b.setAttribute('aria-pressed', i === j)); if (!calm.matches && im.animate) im.animate([{ transform: 'translateY(-14px) scale(.98)', opacity: .4 }, { transform: 'none', opacity: 1 }], { duration: 320, easing: 'cubic-bezier(.2,.9,.25,1)' }); } pic(0); for (const [f, , , , , x = 'png'] of pics) new Image().src = `img/${f}.${x}`;
+/* The seven looks: real pictures of the island, with sample songs */
+const LOOKS = [['black', 'Black', 'Plain black, the way the notch began. Here with the small visualizer moving under the cover.'], ['glass', 'Glass', 'Frosted glass made from your desktop picture. Light glints across it when it opens and when a message comes.'], ['ink', 'Ink', 'Living black ink that drips, and reaches for your pointer when you come close.'], ['sketch', 'Sketch', 'Black, drawn in pencil. The strokes fan out on the beat.'], ['spark', 'Spark', 'A black suit with a red web, and sparks that crackle on the beat.'], ['suit', 'Suit', 'Red and navy fabric with a raised web.'], ['colony', 'Colony', 'Dark armour with a hanging bat. Bats fly out when it opens, and a thrown blade brings each message.']];
+$('#lookPick').append(...LOOKS.map(([, t], i) => el('button', { textContent: t, onclick: () => wear(i) })));
+function wear(i) { const [f, t, d] = LOOKS[i], im = $('#lookImg'); im.src = `img/looks/${f}.webp`; im.alt = `The island in the ${t} look`; $('#lookText').textContent = d; $$('#lookPick button').forEach((b, j) => b.setAttribute('aria-pressed', i === j)); if (!calm.matches && im.animate) im.animate([{ opacity: .35 }, { opacity: 1 }], { duration: 240, easing: 'ease-out' }); }
+wear(0); for (const [f] of LOOKS) new Image().src = `img/looks/${f}.webp`;
 
 /* One short show on arrival. It stops the moment you touch anything. */
 const tour = { music: false, ids: [], stop(keep) { // keep: the visitor is reaching for the island, so a question on it stays to be answered

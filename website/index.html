@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Skerry for Windows</title>
-<meta name="claude:search" content="Product website for Skerry, a dynamic island for the Windows desktop, similar to NotchNook or WinFloat. A black page with a working Windows desktop: drag and snap windows, open File Explorer, Edge, Spotify, VS Code, Claude Code and Settings from the taskbar, play music, start timers and answer a coding agent from the island. Below it are a bento grid of live feature tiles, pictures of the app, privacy facts and questions.">
+<meta name="claude:search" content="Product website for Skerry, a dynamic island for the Windows desktop, similar to NotchNook or WinFloat. A black page with a working Windows desktop: drag and snap windows, open File Explorer, Edge, Spotify, VS Code, Claude Code and Settings from the taskbar, play music, start timers and answer a coding agent from the island. Below it are a bento grid of live feature tiles, the seven looks of the island, a list of the smaller features, pictures of the app, privacy facts and questions.">
 <meta name="description" content="Skerry puts an island at the top of your Windows desktop for music, files, timers, meetings and coding agents. Try it on a working desktop, right on this page.">
 <meta name="theme-color" content="#000000">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -16,7 +16,7 @@
 <a class="skip" href="#features">Skip to the features</a>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="icons"></defs></svg>
 
-<header class="nav"><a class="logo" href="#top" aria-label="Skerry, top of the page"><i></i><span>Skerry</span></a><nav aria-label="Main"><a href="#features">Features</a><a href="#app">The app</a><a href="#privacy">Privacy</a><a href="#questions">Questions</a><a class="btn small" href="#get">Get it</a></nav></header>
+<header class="nav"><a class="logo" href="#top" aria-label="Skerry, top of the page"><i></i><span>Skerry</span></a><nav aria-label="Main"><a href="#features">Features</a><a href="#looks">Looks</a><a href="#app">The app</a><a href="#privacy">Privacy</a><a href="#questions">Questions</a><a class="btn small" href="#get">Get it</a></nav></header>
 
 <section class="hero" id="top">
   <h1>Your desktop has <span class="isle">an island</span> now</h1>
@@ -96,6 +96,34 @@
     <article class="tile t-pick"><div class="head"><h3>Take it off the screen</h3><p>Pick any colour, or draw a box around text you can’t select and copy it. It reads every language Windows has text recognition for.</p></div><canvas id="spot" width="480" height="260" tabindex="0" role="img" aria-label="A picture to pick colours from. Move with the arrow keys"></canvas><div class="foot"><i id="spotDot"></i><b id="spotHex">#C94F86</b></div></article>
     <article class="tile t-yours"><div class="head"><h3>Make it yours</h3><p>Order the tabs, the widgets and the switches, set your own keys, and pick a look: plain black, or glass that lets your wallpaper show through.</p></div><div class="mini"><div id="mini"><b class="clock">12:00</b><span></span></div></div><div class="dots" id="dots" role="group" aria-label="Colour"></div><div class="two" id="sizesOf" role="group" aria-label="Size"></div></article>
   </div>
+</section>
+
+<section class="wrap" id="looks">
+  <h2>Seven looks</h2>
+  <p class="sub">Plain black, or something to wear. Each look moves with the music in its own way. Pick one in Settings, then a colour, or let the colour follow the album cover.</p>
+  <div class="pick" role="group" aria-label="Choose a look" id="lookPick"></div>
+  <figure class="lookstage"><img id="lookImg" src="img/looks/black.webp" width="1200" height="433" alt="The island in the Black look"><figcaption id="lookText"></figcaption></figure>
+</section>
+
+<section class="wrap" id="more">
+  <h2>And the smaller things</h2>
+  <p class="sub">Most of them can be switched off in Settings.</p>
+  <dl class="list">
+    <div><dt>Timers, four ways</dt><dd>A timer, focus rounds, a stopwatch and alarms. Several can run at once, and you can type one, like “Tea 5 min”.</dd></div>
+    <div><dt>Prayer times</dt><dd>The next prayer on the closed island and today’s five as a widget, worked out on your PC.</dd></div>
+    <div><dt>Meetings</dt><dd>A notice before a call starts, with a button to join it.</dd></div>
+    <div><dt>Quick search</dt><dd>Find apps, files by name and things you copied, or send what you typed to the web.</dd></div>
+    <div><dt>Send to your phone</dt><dd>Scan a code, and files go to your phone over your own Wi‑Fi, encrypted.</dd></div>
+    <div><dt>Your PC speaks up</dt><dd>Volume and brightness, the charger, a low battery alert at the level you choose, Bluetooth devices with their battery, the keyboard language, Caps Lock, and the internet dropping and coming back.</dd></div>
+    <div><dt>Camera and microphone</dt><dd>While one is on, the island says which app is using it.</dd></div>
+    <div><dt>Two things at once</dt><dd>A timer, a download or a copy sits in a small bubble beside your music.</dd></div>
+    <div><dt>Widgets</dt><dd>Weather, This PC, a camera mirror, Up next, Deadlines, Prayer times, Claude Code use and Battery, in the order you choose.</dd></div>
+    <div><dt>Seven clock faces</dt><dd>From Classic to Hand, in the weight you like, open or closed.</dd></div>
+    <div><dt>Shape and size</dt><dd>A notch at the top edge or a floating pill, in three sizes.</dd></div>
+    <div><dt>The mouse wheel</dt><dd>Over the closed island, it changes the volume or the brightness.</dd></div>
+    <div><dt>Rest your eyes</dt><dd>A gentle reminder to look away from the screen every so many minutes.</dd></div>
+    <div><dt>Out of screen sharing</dt><dd>You still see it. Recordings and screenshots don’t.</dd></div>
+  </dl>
 </section>
 
 <section class="wrap away">
