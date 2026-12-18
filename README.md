@@ -13,6 +13,7 @@
   <img alt="Windows 10 and 11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-0b0b0b?style=flat-square">
   <img alt=".NET 10" src="https://img.shields.io/badge/.NET-10-0b0b0b?style=flat-square">
   <img alt="Version 1.10.0" src="https://img.shields.io/badge/version-1.10.0-0b0b0b?style=flat-square">
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-0b0b0b?style=flat-square"></a>
   <img alt="No account, no tracking" src="https://img.shields.io/badge/account-none-0b0b0b?style=flat-square">
 </p>
 
@@ -166,4 +167,6 @@ For a pull request, keep one change per request, and say how you checked it.
 
 ## License
 
-No license has been chosen yet. Until one is added, all rights are reserved.
+[MIT](LICENSE). Use it, change it and share it, also in your own apps, as long as the copyright notice stays with the code.
+
+The license covers this project's code, pictures and logo. Other names and marks shown here, such as app icons on the website, belong to their owners.
