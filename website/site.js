@@ -41,20 +41,20 @@ function morph(w, h) {
 }
 
 /* What it shows. The most urgent thing wins, as in the app. */
-const views = Object.fromEntries($$('.v').map(v => [v.dataset.v, v])), st = { open: false, tab: 'home', drop: false, ask: false, alert: false, flash: '', down: false, view: '' };
+const views = Object.fromEntries($$('.v').map(v => [v.dataset.v, v])), st = { open: false, tab: 'home', drop: false, ask: false, alert: false, flash: '', down: false, job: false, view: '' };
 function size(v) {
   const m = (isl.classList.contains('dock') ? innerWidth : desk.clientWidth) - 24, p = phone.matches;
-  return { idle: [p ? 120 : 150, 34], music: [p ? 170 : 240, 36], timer: [p ? 170 : 220, 36], hud: [Math.min(320, m), 42], down: [Math.min(390, m), 42], notice: [Math.min(400, m), 44], drop: [Math.min(460, m), 130], alert: [Math.min(460, m), 96], ask: [Math.min(540, m), p ? 200 : 186], open: [Math.min(740, m), p ? 412 : 284] }[v];
+  return { idle: [p ? 120 : 150, 34], music: [p ? 170 : 240, 36], timer: [p ? 170 : 220, 36], hud: [Math.min(320, m), 42], down: [Math.min(390, m), 42], job: [Math.min(420, m), 42], notice: [Math.min(400, m), 44], drop: [Math.min(460, m), 130], alert: [Math.min(460, m), 96], ask: [Math.min(540, m), p ? 200 : 186], open: [Math.min(740, m), p ? 412 : 284] }[v];
 }
 function show() {
-  const v = st.drop ? 'drop' : st.ask ? 'ask' : st.open ? 'open' : st.alert ? 'alert' : st.flash || (T.run || T.left < T.total ? 'timer' : snd.on || tour.music ? 'music' : st.down ? 'down' : 'idle'), [w, h] = size(v);
+  const v = st.drop ? 'drop' : st.ask ? 'ask' : st.open ? 'open' : st.alert ? 'alert' : st.flash || (T.run || T.left < T.total ? 'timer' : snd.on || tour.music ? 'music' : st.job ? 'job' : st.down ? 'down' : 'idle'), [w, h] = size(v);
   for (const [k, e] of Object.entries(views)) { const on = k === v; e.classList.toggle('on', on); e.inert = !on; if (on) { e.style.width = w + 'px'; e.style.height = h + 'px'; } }
   isl.dataset.v = v; bubble(v, w); $('#tap').setAttribute('aria-expanded', st.open); morph(w, h); if (v !== st.view) { st.view = v; barsOn(); }
 }
 /* The second bubble: a download beside whatever the island already shows. It turns, then closes into a tick. */
 const bub = $('#bub');
 function bubble(v, w) {
-  const room = isl.classList.contains('dock') ? innerWidth - w >= 280 : desk.clientWidth - w >= 116, on = room && !['open', 'ask', 'alert', 'drop', 'down'].includes(v) && (st.down || st.got);
+  const room = isl.classList.contains('dock') ? innerWidth - w >= 280 : desk.clientWidth - w >= 116, on = room && !['open', 'ask', 'alert', 'drop', 'down', 'job'].includes(v) && (st.down || st.got);
   bub.classList.toggle('on', !!on); bub.inert = !on; if (on) bub.classList.toggle('done', !st.down);
 }
 bub.onclick = () => { openApp('files'); folder('Downloads'); if (docked) desk.scrollIntoView({ block: 'center', behavior: calm.matches ? 'auto' : 'smooth' }); };
@@ -203,6 +203,9 @@ function ask() { agent = 'ask'; st.ask = true; st.open = false; paintA(); const 
 function answer(a) { if (!st.ask) return; agent = a; st.ask = false; paintA(); notice('tide-tables', { allow: 'Allowed once', deny: 'Denied', claude: 'Waiting in Claude' }[a], a === 'allow' ? 'check' : a === 'deny' ? 'x' : 'code', a === 'allow' ? 'var(--gr)' : a === 'deny' ? '#ff6b5e' : 'var(--or)'); }
 $('#allow').onclick = () => answer('allow'); $('#deny').onclick = () => answer('deny'); $('#later').onclick = () => answer('claude');
 let dl; function download() { clearInterval(dl); let mb = 0; st.down = true; st.got = false; $('#downText').textContent = '0 MB'; show(); dl = setInterval(() => { mb += .4 + Math.random() * .5; if (mb < 8.4) $('#downText').textContent = mb.toFixed(1) + ' MB'; else { clearInterval(dl); st.down = false; st.got = bub.classList.contains('on'); setTimeout(() => { st.got = false; show(); }, 2200); notice('timetable.pdf', 'Downloaded'); arrived(); } }, 190); }
+/* A long job: Windows copying files. The ring fills as far as it has got, then a green tick. */
+let jb; function paintJob(p, ok) { const left = Math.max(1, Math.round((100 - p) / 5.5 * .26)); for (const t of $$('.jobText')) t.textContent = ok ? 'Done' : p < 6 ? 'Calculating…' : `${Math.round(p)}% · about ${left} s left`; for (const t of $$('.jobTitle')) t.textContent = ok ? 'Copied 3 items' : 'Copying 3 items'; for (const r of $$('.jring')) r.style.strokeDasharray = `${p} ${100 - p}`; for (const s of $$('.load.job')) s.classList.toggle('ok', !!ok); }
+function copy() { clearInterval(jb); let p = 0; st.job = true; paintJob(0); show(); jb = setInterval(() => { p = Math.min(100, p + 3 + Math.random() * 5); paintJob(p); if (p >= 100) { clearInterval(jb); st.job = false; paintJob(100, true); notice('Copied 3 items', 'Done'); } }, 260); }
 const buds = () => notice('Earbuds', 'Connected', 'buds', 'var(--blue)');
 
 /* Wallpaper: a skerry at sunset, drawn by the graphics card. The water ripples with the music, and near things move more than far ones as the pointer goes by. */
@@ -483,7 +486,7 @@ const tour = { music: false, ids: [], stop(keep) { // keep: the visitor is reach
 function startTour() { tour.live = true; const at = (ms, f) => tour.ids.push(setTimeout(f, ms)); at(900, () => { tour.music = true; show(); barsOn(); }); at(3600, download); at(9600, buds); at(13000, ask); at(17500, () => answer('claude')); at(21000, () => { tour.music = false; tour.live = false; agent = 'work'; paintA(); show(); }); }
 desk.addEventListener('pointerdown', e => tour.stop(isl.contains(e.target)), true);
 
-const acts = { play: () => play(), prev: () => tune(-1), next: () => tune(1), quiet: () => volume(snd.vol - .1), loud: () => volume(snd.vol + .1), timer: () => { if (T.run) { T.left = Math.max(.1, (T.end - Date.now()) / 1000); T.run = false; paintT(); show(); } else startT(); }, t25: () => setT(1500, true), t10: () => setT(10, true), ask, download, buds, shrink };
+const acts = { play: () => play(), prev: () => tune(-1), next: () => tune(1), quiet: () => volume(snd.vol - .1), loud: () => volume(snd.vol + .1), timer: () => { if (T.run) { T.left = Math.max(.1, (T.end - Date.now()) / 1000); T.run = false; paintT(); show(); } else startT(); }, t25: () => setT(1500, true), t10: () => setT(10, true), ask, download, copy, buds, shrink };
 document.addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (!b) return; tour.stop(isl.contains(b)); if (!isl.contains(b)) st.open = false; acts[b.dataset.do](); });
 
 /* Clock and download */
