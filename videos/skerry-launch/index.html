@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>Skerry launch film</title>
+    <script src="assets/lib/gsap.min.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #3b86e8; }
+      #main-ground { position: absolute; inset: 0; background: #3b86e8; }
+      #cam { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; z-index: 2; }
+    </style>
+  </head>
+  <body>
+    <div id="main" data-composition-id="main" data-start="0.000" data-duration="30" data-width="1920" data-height="1080">
+      <div id="main-ground"></div>
+
+      <!-- The sky runs under everything. The laptop and the island scenes sit inside one camera (#cam);
+           the words and the end card stay outside it, so they never scale. -->
+      <div id="wall" data-composition-id="wall" data-composition-src="compositions/wall.html" data-start="0.000" data-duration="30" data-track-index="0" data-track-kind="graphics" data-width="1920" data-height="1080" style="z-index: 1"></div>
+      <div id="cam">
+        <div id="laptop" data-composition-id="laptop" data-composition-src="compositions/laptop.html" data-start="0.000" data-duration="27.371" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080" style="z-index: 1"></div>
+        <div id="desk" data-composition-id="desk" data-composition-src="compositions/desk.html" data-start="0.000" data-duration="10.435" data-track-index="2" data-track-kind="graphics" data-width="1920" data-height="1080" style="z-index: 2"></div>
+        <div id="reveal" data-composition-id="reveal" data-composition-src="compositions/reveal.html" data-start="10.435" data-duration="4.173" data-track-index="2" data-track-kind="graphics" data-width="1920" data-height="1080" style="z-index: 2"></div>
+        <div id="proof" data-composition-id="proof" data-composition-src="compositions/proof.html" data-start="14.608" data-duration="5.218" data-track-index="2" data-track-kind="graphics" data-width="1920" data-height="1080" style="z-index: 2"></div>
+        <div id="claim" data-composition-id="claim" data-composition-src="compositions/claim.html" data-start="23.478" data-duration="3.131" data-track-index="2" data-track-kind="graphics" data-width="1920" data-height="1080" style="z-index: 2"></div>
+      </div>
+      <div id="looks" data-composition-id="looks" data-composition-src="compositions/looks.html" data-start="19.827" data-duration="3.652" data-track-index="3" data-track-kind="graphics" data-width="1920" data-height="1080" style="z-index: 3"></div>
+      <div id="type" data-composition-id="type" data-composition-src="compositions/type.html" data-start="0.000" data-duration="26.609" data-track-index="3" data-track-kind="graphics" data-width="1920" data-height="1080" style="z-index: 4"></div>
+      <div id="endcard" data-composition-id="endcard" data-composition-src="compositions/endcard.html" data-start="26.609" data-duration="3.391" data-track-index="3" data-track-kind="graphics" data-width="1920" data-height="1080" style="z-index: 4"></div>
+
+      <!-- Music: "South Waves" (Mixkit, Mixkit Stock Music Free License), from 2.087 s of the track; 115 BPM, one beat = 0.5217 s. -->
+      <audio id="music" class="clip" src="assets/audio/music.mp3" data-start="0.000" data-duration="30" data-track-index="4" data-volume="0.8"></audio>
+
+      <!-- Effects: Kenney interface sounds (CC0). Each lands one frame after its picture. -->
+      <audio id="sfx-m1" class="clip" src="assets/audio/select_001.wav" data-start="2.105" data-duration="0.040" data-track-index="5" data-volume="0.55"></audio>
+      <audio id="sfx-m2" class="clip" src="assets/audio/select_002.wav" data-start="4.192" data-duration="0.040" data-track-index="5" data-volume="0.55"></audio>
+      <audio id="sfx-click" class="clip" src="assets/audio/mouse_click.wav" data-start="5.757" data-duration="0.012" data-track-index="5" data-volume="0.9"></audio>
+      <audio id="sfx-m3" class="clip" src="assets/audio/select_003.wav" data-start="6.279" data-duration="0.380" data-track-index="5" data-volume="0.55"></audio>
+      <audio id="sfx-done" class="clip" src="assets/audio/confirmation_001.wav" data-start="7.322" data-duration="0.290" data-track-index="5" data-volume="0.7"></audio>
+      <audio id="sfx-m4" class="clip" src="assets/audio/select_001.wav" data-start="8.366" data-duration="0.040" data-track-index="5" data-volume="0.55"></audio>
+      <audio id="sfx-close" class="clip" src="assets/audio/close_002.wav" data-start="10.453" data-duration="0.314" data-track-index="5" data-volume="0.6"></audio>
+      <audio id="sfx-open" class="clip" src="assets/audio/open_002.wav" data-start="14.626" data-duration="0.314" data-track-index="5" data-volume="0.6"></audio>
+      <audio id="sfx-t1" class="clip" src="assets/audio/tick_001.wav" data-start="15.148" data-duration="0.045" data-track-index="5" data-volume="0.6"></audio>
+      <audio id="sfx-t2" class="clip" src="assets/audio/tick_002.wav" data-start="15.670" data-duration="0.020" data-track-index="5" data-volume="0.6"></audio>
+      <audio id="sfx-t3" class="clip" src="assets/audio/tick_004.wav" data-start="16.192" data-duration="0.055" data-track-index="5" data-volume="0.6"></audio>
+      <audio id="sfx-t4" class="clip" src="assets/audio/tick_001.wav" data-start="16.714" data-duration="0.045" data-track-index="5" data-volume="0.6"></audio>
+      <audio id="sfx-swap" class="clip" src="assets/audio/switch_003.wav" data-start="17.235" data-duration="0.500" data-track-index="5" data-volume="0.55"></audio>
+      <audio id="sfx-a1" class="clip" src="assets/audio/tick_002.wav" data-start="17.496" data-duration="0.020" data-track-index="5" data-volume="0.6"></audio>
+      <audio id="sfx-a2" class="clip" src="assets/audio/tick_004.wav" data-start="18.018" data-duration="0.055" data-track-index="5" data-volume="0.6"></audio>
+      <audio id="sfx-l1" class="clip" src="assets/audio/glass_002.wav" data-start="19.845" data-duration="0.122" data-track-index="5" data-volume="0.5"></audio>
+      <audio id="sfx-l2" class="clip" src="assets/audio/tick_001.wav" data-start="20.367" data-duration="0.045" data-track-index="5" data-volume="0.55"></audio>
+      <audio id="sfx-l3" class="clip" src="assets/audio/tick_002.wav" data-start="20.889" data-duration="0.020" data-track-index="5" data-volume="0.55"></audio>
+      <audio id="sfx-l4" class="clip" src="assets/audio/tick_004.wav" data-start="21.410" data-duration="0.055" data-track-index="5" data-volume="0.55"></audio>
+      <audio id="sfx-l5" class="clip" src="assets/audio/tick_001.wav" data-start="21.931" data-duration="0.045" data-track-index="5" data-volume="0.55"></audio>
+      <audio id="sfx-l6" class="clip" src="assets/audio/tick_002.wav" data-start="22.453" data-duration="0.020" data-track-index="5" data-volume="0.55"></audio>
+      <audio id="sfx-l7" class="clip" src="assets/audio/tick_004.wav" data-start="22.975" data-duration="0.055" data-track-index="5" data-volume="0.55"></audio>
+      <audio id="sfx-fold" class="clip" src="assets/audio/close_002.wav" data-start="23.496" data-duration="0.314" data-track-index="5" data-volume="0.5"></audio>
+      <audio id="sfx-mark" class="clip" src="assets/audio/maximize_003.wav" data-start="27.029" data-duration="0.212" data-track-index="5" data-volume="0.7"></audio>
+      <audio id="sfx-wh1" class="clip" src="assets/audio/whoosh_long.wav" data-start="10.163" data-duration="0.9" data-track-index="6" data-volume="0.5"></audio>
+      <audio id="sfx-drop" class="clip" src="assets/audio/sub_drop.wav" data-start="10.435" data-duration="1.2" data-track-index="6" data-volume="0.55"></audio>
+      <audio id="sfx-wh2" class="clip" src="assets/audio/whoosh_short.wav" data-start="14.248" data-duration="0.5" data-track-index="6" data-volume="0.45"></audio>
+      <audio id="sfx-wh3" class="clip" src="assets/audio/whoosh_long.wav" data-start="23.233" data-duration="0.9" data-track-index="6" data-volume="0.5"></audio>
+      <audio id="sfx-wh4" class="clip" src="assets/audio/whoosh_long.wav" data-start="26.469" data-duration="0.9" data-track-index="6" data-volume="0.45"></audio>
+      <audio id="sfx-key1" class="clip" src="assets/audio/typing.wav" data-start="0.127" data-duration="0.42" data-track-index="7" data-volume="0.32"></audio>
+      <audio id="sfx-key2" class="clip" src="assets/audio/typing.wav" data-start="2.087" data-duration="0.42" data-track-index="7" data-volume="0.32"></audio>
+      <audio id="sfx-key3" class="clip" src="assets/audio/typing.wav" data-start="4.173" data-duration="0.42" data-track-index="7" data-volume="0.32"></audio>
+      <audio id="sfx-key4" class="clip" src="assets/audio/typing.wav" data-start="6.261" data-duration="0.42" data-track-index="7" data-volume="0.32"></audio>
+      <audio id="sfx-key5" class="clip" src="assets/audio/typing.wav" data-start="8.348" data-duration="0.42" data-track-index="7" data-volume="0.32"></audio>
+      <audio id="sfx-key6" class="clip" src="assets/audio/typing.wav" data-start="10.477" data-duration="0.42" data-track-index="7" data-volume="0.32"></audio>
+      <audio id="sfx-key7" class="clip" src="assets/audio/typing.wav" data-start="14.651" data-duration="0.42" data-track-index="7" data-volume="0.32"></audio>
+      <audio id="sfx-key8" class="clip" src="assets/audio/typing.wav" data-start="17.259" data-duration="0.42" data-track-index="7" data-volume="0.32"></audio>
+      <audio id="sfx-key9" class="clip" src="assets/audio/typing.wav" data-start="19.869" data-duration="0.42" data-track-index="7" data-volume="0.32"></audio>
+      <audio id="sfx-key10" class="clip" src="assets/audio/typing.wav" data-start="23.521" data-duration="0.42" data-track-index="7" data-volume="0.32"></audio>
+      <audio id="sfx-sink" class="clip" src="assets/audio/whoosh_short.wav" data-start="19.308" data-duration="0.5" data-track-index="6" data-volume="0.4"></audio>
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      // Camera on the laptop (transform-origin 0 0, so screen = local * scale + x/y).
+      // Shots alternate close / wide / close, cut hard on the beat, and never stop moving inside a shot.
+      // A shot aims at local x `ax` and keeps the island's top edge (local y 250) at screen y `top`.
+      var tl = gsap.timeline({ paused: true });
+      function at(s, ax, top) { return { scale: s, x: 960 - ax * s, y: top - 250 * s }; }
+      function shot(t, d, s0, s1, ax0, ax1, top) {
+        tl.fromTo("#cam", at(s0, ax0, top), Object.assign(at(s1, ax1, top), { duration: d, ease: "none", immediateRender: t === 0 }), t);
+      }
+      var B = 0.521739;
+      shot(0.000, 2.087, 1.5, 1.58, 960, 975, 300);          // close: the island playing music
+      shot(2.087, 2.087, 0.86, 0.9, 1010, 940, 300);      // wide: the laptop, focus timer
+      shot(4.173, 2.088, 1.4, 1.5, 945, 900, 300);        // close: Claude's question, the click
+      shot(6.261, 2.087, 1.08, 1.14, 900, 1000, 300);     // medium: copying
+      shot(8.348, 2.087, 1.62, 1.7, 980, 950, 300);       // close: low battery
+      tl.to("#cam", Object.assign(at(1.22, 960, 300), { duration: 0.583, ease: "power3.inOut" }), 10.435); // on the drop: the island writes its name
+      tl.to("#cam", Object.assign(at(1.28, 960, 300), { duration: 3.586, ease: "none" }), 11.023);
+      shot(14.608, 2.609, 1.4, 1.48, 920, 980, 300);       // close: four timers
+      shot(17.217, 2.228, 1.08, 1.14, 1000, 940, 300);       // medium: the agents
+      tl.to("#cam", { y: "+=1100", duration: 0.382, ease: "power3.in" }, 19.446); // the laptop dips away: the wall of looks
+      tl.fromTo("#cam", { x: 364.8, y: 141.5 + 1000, scale: 0.62 }, { x: 364.8, y: 141.5, scale: 0.62, duration: 0.743, ease: "expo.out", immediateRender: false }, 23.478); // and rises back, whole
+      tl.to("#cam", { x: 364.8 + 6, y: 141.5 - 4, scale: 0.625, duration: 2.387, ease: "none" }, 24.221);
+      tl.to("#cam", { y: 1100, duration: 0.637, ease: "power3.in" }, 26.609); // the laptop sinks away for the end card
+      tl.to({}, { duration: 30 }, 0);
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>

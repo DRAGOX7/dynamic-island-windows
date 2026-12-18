@@ -1,0 +1,56 @@
+<template>
+  <style>
+    @font-face { font-family: "Rethink Sans"; src: url("assets/fonts/RethinkSans.woff2") format("woff2"); font-weight: 400 700; }
+    #root { position: absolute; inset: 0; }
+    /* The laptop picture is scaled so its screen (277..2122 x 104..1257 of 2400 x 1686) lands at 300,250, 1320 x 825. */
+    #lap-shadow { position: absolute; left: 160px; top: 1300px; width: 1600px; height: 140px; border-radius: 50%; background: radial-gradient(closest-side, rgba(6, 40, 92, 0.42), rgba(6, 40, 92, 0)); }
+    #lap-img { position: absolute; left: 101.5px; top: 175.6px; width: 1717px; height: 1206.2px; display: block; filter: drop-shadow(0 30px 50px rgba(6, 40, 92, 0.35)); }
+    #lap-screen { position: absolute; left: 300px; top: 250px; width: 1320px; height: 825px; overflow: hidden; border-radius: 6px; background: #c2e0fa; }
+    .lap-wp { position: absolute; inset: 0; opacity: 0; }
+    #lap-wp1 { opacity: 1; background: radial-gradient(55% 45% at 82% 92%, rgba(255, 222, 190, 0.55), rgba(255, 222, 190, 0) 70%), radial-gradient(80% 60% at 20% 10%, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0) 70%), linear-gradient(172deg, #eaf5ff 0%, #c2e0fa 50%, #92c5f2 100%); }
+    #lap-wp2 { background: radial-gradient(70% 55% at 30% 15%, rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0) 70%), linear-gradient(172deg, #f3faff 0%, #cfe8fd 52%, #a2d0f7 100%); }
+    #lap-wp3 { background: radial-gradient(70% 55% at 75% 20%, rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0) 70%), linear-gradient(172deg, #d9ebfb 0%, #a9ccf0 55%, #7caee6 100%); }
+    #lap-wp4 { background: radial-gradient(65% 45% at 50% 100%, rgba(255, 204, 168, 0.5), rgba(255, 204, 168, 0) 70%), linear-gradient(175deg, #a6c8f1 0%, #6593dd 55%, #3e66c6 100%); }
+    #lap-wp5 { background: radial-gradient(70% 55% at 25% 12%, rgba(190, 220, 255, 0.45), rgba(190, 220, 255, 0) 70%), linear-gradient(175deg, #7eaaea 0%, #4777d4 55%, #2c52b2 100%); }
+    #lap-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 46px; background: rgba(246, 247, 251, 0.86); border-top: 1px solid rgba(255, 255, 255, 0.7); }
+    .lap-ic { position: absolute; top: 9px; width: 28px; height: 28px; border-radius: 7px; }
+    .lap-clock { position: absolute; right: 18px; top: 6px; text-align: right; color: #1b2433; font-family: "Rethink Sans"; font-weight: 500; font-size: 13px; line-height: 17px; }
+  </style>
+  <div id="root" data-composition-id="laptop" data-width="1920" data-height="1080">
+    <div id="lap-shadow"></div>
+    <img id="lap-img" src="assets/ui/laptop.webp" alt="A laptop" />
+    <div id="lap-screen">
+      <div id="lap-wp1" class="lap-wp"></div>
+      <div id="lap-wp2" class="lap-wp"></div>
+      <div id="lap-wp3" class="lap-wp"></div>
+      <div id="lap-wp4" class="lap-wp"></div>
+      <div id="lap-wp5" class="lap-wp"></div>
+      <div id="lap-bar">
+        <i class="lap-ic" style="left: 556px; background: #3b6fd8"></i>
+        <i class="lap-ic" style="left: 598px; background: #cfd8e6"></i>
+        <i class="lap-ic" style="left: 640px; background: #8fb3ea"></i>
+        <i class="lap-ic" style="left: 682px; background: #5b84d6"></i>
+        <i class="lap-ic" style="left: 724px; background: #a8c3ee"></i>
+        <i class="lap-ic" style="left: 766px; background: #2b3550"></i>
+        <div id="lap-clock1" class="lap-clock clip" data-layout-ignore data-start="0.000" data-duration="2.087">08:12<br />18/12/2026</div>
+        <div id="lap-clock2" class="lap-clock clip" data-layout-ignore data-start="2.087" data-duration="2.087">10:40<br />18/12/2026</div>
+        <div id="lap-clock3" class="lap-clock clip" data-layout-ignore data-start="4.173" data-duration="2.088">14:05<br />18/12/2026</div>
+        <div id="lap-clock4" class="lap-clock clip" data-layout-ignore data-start="6.261" data-duration="2.087">16:30<br />18/12/2026</div>
+        <div id="lap-clock5" class="lap-clock clip" data-layout-ignore data-start="8.348" data-duration="2.087">19:50<br />18/12/2026</div>
+        <div id="lap-clock6" class="lap-clock clip" data-layout-ignore data-start="10.435" data-duration="16.936">21:04<br />18/12/2026</div>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var tl = gsap.timeline({ paused: true });
+      // The desktop wallpaper follows the hour: morning, noon, afternoon, dusk, evening.
+      [["#lap-wp2", 2.087], ["#lap-wp3", 6.261], ["#lap-wp4", 8.348], ["#lap-wp5", 10.435]].forEach(function (k) {
+        tl.fromTo(k[0], { opacity: 0 }, { opacity: 1, duration: k[1] > 9 ? 0.8 : 0.3, ease: "sine.inOut", immediateRender: false }, k[1]);
+      });
+      tl.to({}, { duration: 27.371 }, 0.000);
+      window.__timelines = window.__timelines || {};
+      window.__timelines["laptop"] = tl;
+    })();
+  </script>
+</template>

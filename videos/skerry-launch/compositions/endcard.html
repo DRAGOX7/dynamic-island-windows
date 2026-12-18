@@ -1,0 +1,36 @@
+<template>
+  <style>
+    @font-face { font-family: "Anybody"; src: url("assets/fonts/Anybody.woff2") format("woff2"); font-weight: 500 800; font-stretch: 100% 125%; }
+    @font-face { font-family: "Rethink Sans"; src: url("assets/fonts/RethinkSans.woff2") format("woff2"); font-weight: 400 700; }
+    #root { position: absolute; inset: 0; }
+    #end-square { position: absolute; left: 440px; top: 340px; width: 280px; height: 280px; border-radius: 66px; background: #fff; overflow: hidden; box-shadow: 0 26px 60px rgba(6, 40, 92, 0.32); }
+    #end-rock { position: absolute; left: 0; top: 0; width: 280px; height: 280px; display: block; }
+    /* Starts exactly where the closed island sits on the laptop at the end of the claim shot. */
+    #end-pill { position: absolute; left: 868.9px; top: 296.5px; width: 182.3px; height: 31px; background: #000; }
+    #end-word { position: absolute; left: 770px; top: 400px; color: #0a2a4f; font-family: "Anybody"; font-weight: 700; font-stretch: 118%; font-size: 168px; line-height: 1; letter-spacing: -0.015em; }
+    #end-line { position: absolute; left: 0; top: 690px; width: 1920px; text-align: center; color: #0a2a4f; font-family: "Rethink Sans"; font-weight: 700; font-size: 46px; line-height: 1.2; }
+  </style>
+  <div id="root" data-composition-id="endcard" data-width="1920" data-height="1080">
+    <div id="end-square">
+      <svg id="end-rock" viewBox="0 0 64 64" aria-hidden="true"><path d="M9 52c5-6 9-9 14-10 3-.6 5-4 9-4s6 3 9 4c5 1 9 4 14 10z" fill="#000" /></svg>
+    </div>
+    <div id="end-pill"></div>
+    <div id="end-word">Skerry</div>
+    <div id="end-line">Free and open source for Windows</div>
+  </div>
+  <script>
+    (function () {
+      var tl = gsap.timeline({ paused: true });
+      // The laptop sinks away; the closed island lifts off its screen and becomes the pill of the mark.
+      // Mark square at (440, 340), 280 px; its pill (20, 9, 24, 9 on a 64 grid) = (527.5, 379.4), 105 x 39.4.
+      tl.fromTo("#end-pill", { x: 0, y: 0, scaleX: 1, scaleY: 1, transformOrigin: "0% 0%", borderRadius: "0px 0px 15.5px 15.5px" },
+        { x: -341.4, y: 82.9, scaleX: 0.576, scaleY: 1.271, borderRadius: "34px 34px 34px 34px / 15.5px 15.5px 15.5px 15.5px", duration: 0.637, ease: "power3.inOut" }, 0.053);
+      tl.fromTo("#end-square", { scale: 0.3, opacity: 0, transformOrigin: "50% 20%" }, { scale: 1, opacity: 1, duration: 0.424, ease: "back.out(1.5)" }, 0.42);
+      tl.fromTo("#end-rock", { y: 90 }, { y: 0, duration: 0.361, ease: "power3.out" }, 0.62);
+      tl.fromTo("#end-word", { clipPath: "inset(0% 100% 0% 0%)", x: -24 }, { clipPath: "inset(0% 0% 0% 0%)", x: 0, duration: 0.446, ease: "power3.out" }, 0.8);
+      tl.fromTo("#end-line", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.297, ease: "power2.out" }, 1.1);
+      window.__timelines = window.__timelines || {};
+      window.__timelines["endcard"] = tl;
+    })();
+  </script>
+</template>

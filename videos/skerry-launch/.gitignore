@@ -1,0 +1,7 @@
+# HyperFrames working files (snapshots, checks, previews)
+.hyperframes/
+.thumbnails/
+.waveform-cache/
+node_modules/
+# Unused soundtrack samples
+music-options/

@@ -1,0 +1,20 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; }
+    #cl-isl { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.28)); }
+    #cl-box { position: absolute; left: 460px; top: 250px; width: 1000px; height: 520px; background: #000; clip-path: inset(0px 353px 470px 353px round 0px 0px 25px 25px); }
+  </style>
+  <div id="root" data-composition-id="claim" data-width="1920" data-height="1080">
+    <div id="cl-isl"><div id="cl-box"></div></div>
+  </div>
+  <script>
+    (function () {
+      var tl = gsap.timeline({ paused: true });
+      function ins(w, h, r) { var s = (1000 - w) / 2; return "inset(0px " + s + "px " + (520 - h) + "px " + s + "px round 0px 0px " + r + "px " + r + "px)"; }
+            tl.set("#cl-box", { clipPath: ins(294, 50, 25) }, 0.000); // the laptop rises back with the island closed
+      tl.to({}, { duration: 3.131 }, 0.000);
+      window.__timelines = window.__timelines || {};
+      window.__timelines["claim"] = tl;
+    })();
+  </script>
+</template>
