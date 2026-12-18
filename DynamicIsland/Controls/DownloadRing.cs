@@ -16,12 +16,36 @@ namespace DynamicIsland.Controls
         const double Size = 20, Thick = 2.25, Part = 0.28;
         const double Full = Math.PI * (Size - Thick) / Thick; // once around, in stroke widths, which is how dashes are measured
 
-        static readonly Geometry Arrow = Geometry.Parse("M10,5.8 V13.4 M6.9,10.6 L10,13.7 L13.1,10.6"), Tick = Geometry.Parse("M6.4,10.3 L9,12.9 L13.7,7.6");
+        static readonly Geometry ArrowMark = Geometry.Parse("M10,5.8 V13.4 M6.9,10.6 L10,13.7 L13.1,10.6"), Tick = Geometry.Parse("M6.4,10.3 L9,12.9 L13.7,7.6");
         readonly Ellipse _track, _arc;
         readonly Path _mark;
         readonly RotateTransform _turn = new();
         readonly ScaleTransform _pop = new(1, 1);
-        bool _done, _turning;
+        bool _done, _turning, _arrow = true;
+        double? _fraction;
+
+        /// <summary>The arrow inside, for a download; a long job shows the ring alone.</summary>
+        public bool Arrow { get => _arrow; set { if (_arrow == value) return; _arrow = value; Paint(); } }
+
+        /// <summary>How far, when it is known: the ring fills from the top and stands still. Null: a part of it turns.</summary>
+        public double? Fraction
+        {
+            get => _fraction;
+            set
+            {
+                if (_fraction == value) return;
+                bool was = _fraction != null;
+                _fraction = value is double f ? Math.Clamp(f, 0, 1) : null;
+                if (!_done)
+                {
+                    _arc.BeginAnimation(Shape.StrokeDashOffsetProperty, null);
+                    _arc.StrokeDashOffset = Full * (1 - (_fraction ?? Part));
+                }
+                Turn();
+                if (_fraction != null) _turn.Angle = -90; // from the top
+                else if (was) _turn.Angle = 0;
+            }
+        }
 
         /// <summary>Set by the window, which knows about the app's own motion setting as well as Windows'.</summary>
         public Func<bool> Calm { get; set; } = () => !SystemParameters.ClientAreaAnimation;
@@ -47,7 +71,7 @@ namespace DynamicIsland.Controls
                 Paint();
                 bool move = value && !Calm();
                 _arc.BeginAnimation(Shape.StrokeDashOffsetProperty, move ? new DoubleAnimation(0, TimeSpan.FromMilliseconds(380)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } } : null);
-                _arc.StrokeDashOffset = value ? 0 : Full * (1 - Part);
+                _arc.StrokeDashOffset = value ? 0 : Full * (1 - (_fraction ?? Part));
                 if (move)
                 {
                     var pop = new DoubleAnimation(.4, 1, TimeSpan.FromMilliseconds(420)) { EasingFunction = new BackEase { Amplitude = .5, EasingMode = EasingMode.EaseOut } };
@@ -61,12 +85,12 @@ namespace DynamicIsland.Controls
         {
             _track.Stroke = (Brush)TryFindResource(_done ? "GreenDim" : "BlueDim");
             _arc.Stroke = (Brush)TryFindResource(_done ? "Green" : "Blue");
-            _mark.Data = _done ? Tick : Arrow;
+            _mark.Data = _done ? Tick : _arrow ? ArrowMark : null;
         }
 
         void Turn()
         {
-            bool on = IsVisible && !_done && !Calm();
+            bool on = IsVisible && !_done && _fraction == null && !Calm();
             if (on == _turning) return;
             _turning = on;
             if (!on) { double at = _turn.Angle % 360; _turn.BeginAnimation(RotateTransform.AngleProperty, null); _turn.Angle = at; return; }

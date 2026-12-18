@@ -29,7 +29,7 @@ namespace DynamicIsland
         const double WinW = 880, WinH = 320, CompactH = 126;
         TrayIcon _tray;
 
-        enum Mode { Idle, Music, NowPlaying, Timer, Agent, AgentDone, Hud, Charging, Download, Notice, Message, Alert, Approve, Question, Prompter, Expanded }
+        enum Mode { Idle, Music, NowPlaying, Timer, Agent, AgentDone, Hud, Charging, Download, Notice, Message, Alert, Approve, Question, Prompter, Expanded, Job }
 
         /// <summary>States that ask you something. They stay put: hovering or clicking beside a button does not open the island.</summary>
         bool Asking => _mode is Mode.Message or Mode.Alert or Mode.Approve or Mode.Question or Mode.Prompter || (_mode == Mode.Notice && _noticeHasActions);
@@ -173,6 +173,7 @@ namespace DynamicIsland
             InitControls();
             InitFileActions();
             InitLive();
+            InitJobs();
             InitBubble();
             InitMessages();
             InitSearch();
@@ -287,8 +288,8 @@ namespace DynamicIsland
             (Mode.Music, false) => (ShowsPillLyrics ? 440 : 292, 30),
             (Mode.Music, true) => (ShowsPillLyrics ? 420 : 236, 36),
             (Mode.Notice, _) when _noticeSmall => (SmallNoticeWidth, Floating ? 38 : 32),
-            (Mode.Notice or Mode.Download, false) => (400, 34),
-            (Mode.Notice or Mode.Download, true) => (380, 38),
+            (Mode.Notice or Mode.Download or Mode.Job, false) => (400, 34),
+            (Mode.Notice or Mode.Download or Mode.Job, true) => (380, 38),
             (Mode.Message, _) => (MessageWidth, _messageTall ? 76 : 60),
             (Mode.Approve, _) => (460, 178),
             (Mode.Question, _) => (QuestionWidth, _questionHeight),
@@ -331,7 +332,7 @@ namespace DynamicIsland
             Mode.Approve => ApprovePanel,
             Mode.Question => QuestionPanel,
             Mode.Prompter => PrompterPanel,
-            Mode.Notice or Mode.Download => NoticePanel,
+            Mode.Notice or Mode.Download or Mode.Job => NoticePanel,
             Mode.Agent or Mode.AgentDone => AgentPanel,
             Mode.Expanded => ExpandedPanel,
             _ => IdlePanel,
@@ -354,6 +355,7 @@ namespace DynamicIsland
                 if (_timer.AnyActive) m = Mode.Timer;
                 else if (_agents != null && _agents.ActiveCount > 0) m = Mode.Agent;
                 else if (ShowMusicCompact()) m = Mode.Music;
+                else if (JobOn) m = Mode.Job;
                 else if (_downloads?.Current != null) m = Mode.Download;
                 else m = Mode.Idle;
             }
@@ -441,6 +443,7 @@ namespace DynamicIsland
         {
             UpdateCaptureState();
             if (m == Mode.Download) UpdateDownload();
+            if (m == Mode.Job) UpdateJob();
             if (m == Mode.Expanded) OnExpandedShown();
             if (m is Mode.Agent or Mode.AgentDone) UpdateAgentCompact();
             else StopAgentMotion();

@@ -79,6 +79,8 @@ namespace DynamicIsland.Services
         /// <summary>Show the current lyric on the closed island. Off by default: it makes the island wider.</summary>
         public bool LyricsInPill { get; set; }
         public bool ShowDownloads { get; set; } = true;
+        /// <summary>Copies, installers and your scripts' jobs on the island.</summary>
+        public bool ShowJobs { get; set; } = true;
         public bool ShowDevices { get; set; } = true;
         /// <summary>Short notices when the keyboard's language, Caps Lock or the internet connection changes.</summary>
         public bool ShowLanguage { get; set; } = true;

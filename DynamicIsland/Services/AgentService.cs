@@ -105,6 +105,8 @@ namespace DynamicIsland.Services
         public event Action<PermissionPrompt> PermissionAsked, PermissionGone;
         /// <summary>Raised with a new question; QuestionGone when it no longer needs an answer.</summary>
         public event Action<AgentQuestion> QuestionAsked, QuestionGone;
+        /// <summary>A script reporting a long job on /job: {"id","title","progress","detail","state"}.</summary>
+        public event Action<JsonElement> JobReported;
         /// <summary>Claude Code posts its questions here, apart from its permission requests, so that each can be switched alone.</summary>
         public const string QuestionPath = "/questions";
 
@@ -162,6 +164,7 @@ namespace DynamicIsland.Services
                     var reply = Encoding.ASCII.GetBytes("HTTP/1.1 200 OK\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
                     if (path != null && path.StartsWith("/agent", StringComparison.OrdinalIgnoreCase) && await AskPermission(path, body, stream)) return;
                     await stream.WriteAsync(reply);
+                    if (TryJob(path, body)) return;
                     if (path == null || !path.StartsWith("/agent", StringComparison.OrdinalIgnoreCase) || body.Length == 0) return;
                     string agent = AgentName(path);
                     using var doc = JsonDocument.Parse(body);
@@ -170,6 +173,17 @@ namespace DynamicIsland.Services
                 }
                 catch (Exception ex) { App.Trace("Agent request failed: " + ex.Message); }
             }
+        }
+
+        /// <summary>A script's report of a long job, on /job.</summary>
+        internal bool TryJob(string path, byte[] body)
+        {
+            if (path == null || !path.StartsWith("/job", StringComparison.OrdinalIgnoreCase)) return false;
+            if (body.Length == 0) return true;
+            using var job = JsonDocument.Parse(body);
+            var j = job.RootElement.Clone();
+            _ = _ui.BeginInvoke(() => JobReported?.Invoke(j));
+            return true;
         }
 
         static string AgentName(string path)

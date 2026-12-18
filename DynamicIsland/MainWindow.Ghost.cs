@@ -75,7 +75,7 @@ namespace DynamicIsland
         DateTime _grownUntil;
 
         /// <summary>Only what can wait becomes a line. Anything that has news keeps its full size.</summary>
-        bool Thin(Mode m) => _thin && m is (Mode.Idle or Mode.Music or Mode.Timer or Mode.Agent or Mode.Download);
+        bool Thin(Mode m) => _thin && m is (Mode.Idle or Mode.Music or Mode.Timer or Mode.Agent or Mode.Download or Mode.Job);
 
         void UpdateThin()
         {
@@ -114,6 +114,7 @@ namespace DynamicIsland
                 Mode.Timer => (RingFraction, TimerRing.Stroke),
                 Mode.Agent => (1, _agents.Primary?.State == AgentState.Waiting ? Res("Orange") : AgentLine),
                 Mode.Download => (1, Res("Accent")),
+                Mode.Job => (_jobs?.Current?.Fraction ?? 1, Res("Accent")),
                 _ => (0d, (Brush)null),
             };
             LineFill.Visibility = brush == null ? Visibility.Collapsed : Visibility.Visible;
@@ -146,7 +147,7 @@ namespace DynamicIsland
         /// <summary>Where the closed island is at its full size. Measuring the line itself would make it grow and shrink in turns.</summary>
         Int32Rect ClosedRectPx()
         {
-            var (w, h) = FullSize(_mode is Mode.Music or Mode.Timer or Mode.Agent or Mode.Download ? _mode : Mode.Idle);
+            var (w, h) = FullSize(_mode is Mode.Music or Mode.Timer or Mode.Agent or Mode.Download or Mode.Job ? _mode : Mode.Idle);
             double s = Dpi;
             return new Int32Rect((int)((Left + (WinW - w) / 2) * s), (int)((Top + IslandTop) * s), (int)(w * s), (int)(h * s));
         }

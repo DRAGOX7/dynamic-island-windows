@@ -328,6 +328,7 @@ namespace DynamicIsland
             try { _downloads?.Dispose(); } catch { }
             try { _feed?.Dispose(); } catch { }
             try { _devices?.Dispose(); } catch { }
+            try { _jobs?.Dispose(); } catch { }
             StopAlarmSound();
             _settings.Save();
         }

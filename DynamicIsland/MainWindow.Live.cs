@@ -77,6 +77,7 @@ namespace DynamicIsland
         {
             if (_settings.ShowDownloads) _downloads.Start(); else _downloads.Stop();
             if (_settings.ShowDevices) _devices.Start(); else _devices.Stop();
+            if (_jobs != null) { if (_settings.ShowJobs) _jobs.Start(); else _jobs.Stop(); }
             UpdateMode();
         }
 
@@ -123,6 +124,8 @@ namespace DynamicIsland
             if (_downloads.Current is not { } d) { UpdateMode(); return; }
             FillNotice("", "Blue", d.Name, (_downloads.Count > 1 ? $"{_downloads.Count} files · " : "") + SystemPulse.Size(d.Bytes));
             NoticeIcon.Visibility = Visibility.Collapsed;
+            NoticeLoad.Arrow = true;
+            NoticeLoad.Fraction = null;
             NoticeLoad.Visibility = Visibility.Visible;
         }
 

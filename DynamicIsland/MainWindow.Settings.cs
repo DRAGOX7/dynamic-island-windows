@@ -516,7 +516,8 @@ namespace DynamicIsland
                 Toggle("language", "Keyboard language", "When you switch, such as between English and Arabic", _settings.ShowLanguage, v => _settings.ShowLanguage = v),
                 Toggle("capslock", "Caps Lock", null, _settings.ShowCapsLock, v => _settings.ShowCapsLock = v),
                 Toggle("internet", "Internet lost and back", null, _settings.ShowInternet, v => _settings.ShowInternet = v),
-                Toggle("downloads", "Downloads", null, _settings.ShowDownloads, v => { _settings.ShowDownloads = v; ApplyLiveSettings(); }));
+                Toggle("downloads", "Downloads", null, _settings.ShowDownloads, v => { _settings.ShowDownloads = v; ApplyLiveSettings(); }),
+                Toggle("jobs", "Long jobs", "Copying, moving and deleting files, installers, and your own scripts", _settings.ShowJobs, v => { _settings.ShowJobs = v; ApplyLiveSettings(); }));
             Card("The second bubble",
                 Toggle("two", "Two things at once", "Such as a timer or a download beside your music", _settings.TwoAtOnce, v => { _settings.TwoAtOnce = v; UpdateBubble(); }),
                 Toggle("privacy", "Camera and microphone in use", "Says which app is using them", _settings.ShowPrivacy, v => { _settings.ShowPrivacy = v; CheckPrivacy(); UpdateBubble(); }));

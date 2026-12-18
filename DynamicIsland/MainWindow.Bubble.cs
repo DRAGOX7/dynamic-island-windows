@@ -80,6 +80,7 @@ namespace DynamicIsland
             {
                 if (_timer.AnyActive && _mode != Mode.Timer) return "timer";
                 if (_agents?.ActiveCount > 0 && _mode != Mode.Agent) return "agent";
+                if (_mode != Mode.Job && JobOn) return "job";
                 if (loading) return "download";
                 if (_media is { HasSession: true, IsPlaying: true } && _mode != Mode.Music) return "music";
             }
@@ -93,7 +94,7 @@ namespace DynamicIsland
             if (now == _bubble) { if (now != null) DrawBubble(); return; }
             bool was = _bubble != null;
             _bubble = now;
-            _bubbleTab = now switch { null => null, "timer" => TimerTab, "agent" => AgentsTab, "music" => HomeTab, "todo" => NotesTab, "messages" => MessagesTab, "download" or "downloaded" => null, _ => ControlsTab };
+            _bubbleTab = now switch { null => null, "timer" => TimerTab, "agent" => AgentsTab, "music" => HomeTab, "todo" => NotesTab, "messages" => MessagesTab, "download" or "downloaded" or "job" => null, _ => ControlsTab };
             if (now != null)
             {
                 Bubble.Visibility = Visibility.Visible;
@@ -110,7 +111,8 @@ namespace DynamicIsland
         Brush DotColour() => _bubble switch
         {
             "camera" or "downloaded" => Res("Green"),
-            "messages" or "download" => Res("Accent"),
+            "messages" or "download" or "job" => Res("Accent"),
+            "battery" => Res("Red"),
             "music" => _accent,
             _ => Res("Orange"),
         };
@@ -127,14 +129,17 @@ namespace DynamicIsland
             BubbleArt.Visibility = _bubble == "music" ? Visibility.Visible : Visibility.Collapsed;
             BubbleTimer.Visibility = _bubble == "timer" ? Visibility.Visible : Visibility.Collapsed;
             BubbleLoad.Done = _bubble == "downloaded";
-            BubbleLoad.Visibility = _bubble is "download" or "downloaded" ? Visibility.Visible : Visibility.Collapsed;
-            BubbleIcon.Visibility = _bubble is "music" or "timer" or "download" or "downloaded" ? Visibility.Collapsed : Visibility.Visible;
+            BubbleLoad.Arrow = _bubble != "job";
+            BubbleLoad.Fraction = _bubble == "job" ? _jobs?.Current?.Fraction : null;
+            BubbleLoad.Visibility = _bubble is "download" or "downloaded" or "job" ? Visibility.Visible : Visibility.Collapsed;
+            BubbleIcon.Visibility = _bubble is "music" or "timer" or "download" or "downloaded" or "job" ? Visibility.Collapsed : Visibility.Visible;
             bool waiting = _agents?.Primary?.State == AgentState.Waiting;
             switch (_bubble)
             {
                 case "music": BubbleArt.Background = CArt.Background; Bubble.ToolTip = _media.Title; break;
                 case "timer": BubbleRing.Data = Arc(10, 10, 8.75, RingFraction); Bubble.ToolTip = null; break;
                 case "download": if (_downloads.Current is { } d) Bubble.ToolTip = $"{d.Name}, {SystemPulse.Size(d.Bytes)} so far"; break;
+                case "job": if (_jobs?.Current is { } jb) Bubble.ToolTip = jb.Title + (jb.Detail.Length > 0 ? ", " + jb.Detail : ""); break;
                 case "downloaded": Bubble.ToolTip = System.IO.Path.GetFileName(_downloaded) + " is here"; break;
                 case "agent": Icon(waiting ? "" : "", "Orange", waiting ? "A coding agent needs you" : "A coding agent is working"); break;
                 case "camera": Icon("", "Green", _cameraUser + " is using your camera"); break;
