@@ -115,8 +115,12 @@ namespace DynamicIsland.Interop
             var dv = new DrawingVisual();
             using (var dc = dv.RenderOpen())
             {
-                dc.DrawRoundedRectangle(Brushes.White, null, new Rect(1, 1, 30, 30), 8, 8);
-                dc.DrawRoundedRectangle(Brushes.Black, null, new Rect(6, 12, 20, 8), 4, 4);
+                // The Skerry mark, drawn on a 64 grid: the island at the top of a screen, and a rock below
+                dc.PushTransform(new ScaleTransform(S / 64.0, S / 64.0));
+                dc.DrawRoundedRectangle(Brushes.White, null, new Rect(0, 0, 64, 64), 15, 15);
+                dc.DrawRoundedRectangle(Brushes.Black, null, new Rect(20, 9, 24, 9), 4.5, 4.5);
+                dc.DrawGeometry(Brushes.Black, null, Geometry.Parse("M9 52c5-6 9-9 14-10 3-.6 5-4 9-4s6 3 9 4c5 1 9 4 14 10z"));
+                dc.Pop();
             }
             var rtb = new RenderTargetBitmap(S, S, 96, 96, PixelFormats.Pbgra32);
             rtb.Render(dv);

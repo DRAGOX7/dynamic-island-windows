@@ -14,8 +14,7 @@ h1,h2,h3{font-family:var(--head);font-weight:650;font-stretch:100%;letter-spacin
 button,.btn,.pill{transition:transform .12s ease-out,background .15s,opacity .2s}button:active,.btn:active,.pill:active{transform:scale(.96)}
 
 .nav{position:sticky;top:0;z-index:40;height:60px;display:flex;justify-content:space-between;align-items:center;padding:0 max(24px,calc(50vw - 640px));background:#000}
-.logo{display:flex;align-items:center;gap:10px;font:600 19px var(--head);min-height:44px}.logo i{position:relative;width:28px;height:28px;border-radius:8px;background:#fff}.logo i::before{content:"";position:absolute;left:7px;top:0;width:14px;height:7px;border-radius:0 0 4px 4px;background:#000}
-.nav nav{display:flex;align-items:center;gap:26px;font-size:15px;color:#cfcfd6}.nav nav a{min-height:44px;display:flex;align-items:center}.nav nav a:hover{color:#fff}
+.logo{display:flex;align-items:center;gap:10px;font:600 19px var(--head);min-height:44px}.logo i{width:28px;height:28px;flex:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%23fff'/%3E%3Crect x='20' y='9' width='24' height='9' rx='4.5'/%3E%3Cpath d='M9 52c5-6 9-9 14-10 3-.6 5-4 9-4s6 3 9 4c5 1 9 4 14 10z'/%3E%3C/svg%3E") center/contain no-repeat}.nav nav{display:flex;align-items:center;gap:26px;font-size:15px;color:#cfcfd6}.nav nav a{min-height:44px;display:flex;align-items:center}.nav nav a:hover{color:#fff}
 .btn{display:inline-flex!important;align-items:center;min-height:48px;padding:0 24px;border-radius:24px;background:#fff;color:#000!important;font-weight:600}.btn.small{min-height:44px!important;padding:0 18px}.btn.ghost{background:#1c1c20;color:#fff!important}.btns{display:flex;gap:10px;justify-content:center;margin-top:28px}
 
 /* Hero */
