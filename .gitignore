@@ -9,3 +9,4 @@ dist/
 # Local tool caches and settings
 .impeccable/
 .claude/settings.local.json
+.claude/
