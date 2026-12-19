@@ -76,7 +76,7 @@ There's more to change: a notch or a floating pill, three sizes, seven clock fac
 
 ## Install
 
-No release is published yet. To get an installer, build one (below) or ask the maintainer for one.
+Download **[DynamicIslandSetup-1.10.0.exe](https://github.com/DRAGOX7/dynamic-island-windows/releases/download/v1.10.0/DynamicIslandSetup-1.10.0.exe)** from the [latest release](https://github.com/DRAGOX7/dynamic-island-windows/releases/latest) and run it. You can also build one yourself (below).
 
 - Windows 10 version 2004 or later, or Windows 11, 64‑bit. It brings its own .NET, so nothing else is needed.
 - It installs for you alone, in `%LOCALAPPDATA%\Programs\Dynamic Island`, without asking for an administrator.
