@@ -390,6 +390,7 @@ namespace DynamicIsland
             // Colony: a message waits for the thrown blade to strike before it opens.
             if (!ColonyModeChange(_mode, m)) return;
             if (GlassOn) GlassModeChange(_mode, m);
+            if (PixelOn) PixelModeChange(_mode, m);
             _mode = m;
             var (w, h) = SizeFor(m);
             double r = RadiusFor(m, h);
@@ -532,6 +533,7 @@ namespace DynamicIsland
             TickMusic();
             TickSpark();
             TickColony();
+            TickPixel();
             TickTimer();
             TickAgents();
             TickLive();
@@ -587,7 +589,7 @@ namespace DynamicIsland
             bool moving = _w.Step(dt) | _h.Step(dt) | _r.Step(dt) | _ear.Step(dt) | _top.Step(dt) | _hang.Step(dt) | _swing.Step(dt) | _hangH.Step(dt);
             if (moving) UpdateShape();
             bool bars = AnimateBars(dt);
-            bool ink = StepInk(dt) | StepSpark(dt) | StepColony(dt);
+            bool ink = StepInk(dt) | StepSpark(dt) | StepColony(dt) | StepPixel(dt);
 
             // Shrink the window back only once the collapse has fully settled, so nothing is cut off mid-spring.
             if (!moving && Height > HeightFor(_mode)) Height = HeightFor(_mode);

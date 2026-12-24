@@ -18,7 +18,7 @@ namespace DynamicIsland
         int _glowTurn;
         readonly SolidColorBrush _songColour = new(Colors.White), _songTimes = new(Color.FromRgb(0x8E, 0x8E, 0x93)), _songArtist = new(Color.FromRgb(0x8E, 0x8E, 0x93));
 
-        bool GlowOn => _settings.MusicGlow && !SuitOn && !SketchOn && !ColonyOn && !GlassOn && _hasGlow && _media is { HasSession: true };
+        bool GlowOn => _settings.MusicGlow && !SuitOn && !SketchOn && !ColonyOn && !GlassOn && !PixelOn && _hasGlow && _media is { HasSession: true };
 
         void InitGlow()
         {
@@ -39,14 +39,14 @@ namespace DynamicIsland
         {
             if (_media == null) return;
             bool on = GlowOn;
-            ArtGlow.Visibility = on || SuitOn || SketchOn || ColonyOn || GlassOn ? Visibility.Collapsed : Visibility.Visible; // the small one it replaces
+            ArtGlow.Visibility = on || SuitOn || SketchOn || ColonyOn || GlassOn || PixelOn ? Visibility.Collapsed : Visibility.Visible; // the small one it replaces
             var slow = TimeSpan.FromMilliseconds(ReducedMotion ? 0 : 900);
-            if (_glowWriting != (on, _glowNear, SuitOn || ColonyOn))
+            if (_glowWriting != (on, _glowNear, SuitOn || ColonyOn || PixelOn))
             {
-                _glowWriting = (on, _glowNear, SuitOn || ColonyOn);
+                _glowWriting = (on, _glowNear, SuitOn || ColonyOn || PixelOn);
                 void To(SolidColorBrush b, Color c) => b.BeginAnimation(SolidColorBrush.ColorProperty, new ColorAnimation(c, slow));
                 var song = Glow.Readable(_glowNear);
-                var grey = SuitOn ? Suit.Secondary : LiveGlass ? Color.FromRgb(0xE2, 0xE5, 0xEB) : GlassOn ? Color.FromRgb(0xC9, 0xCD, 0xD6) : ColonyOn ? Color.FromRgb(0xB0, 0xAE, 0xAC) : Color.FromRgb(0x8E, 0x8E, 0x93);
+                var grey = SuitOn ? Suit.Secondary : LiveGlass ? Color.FromRgb(0xE2, 0xE5, 0xEB) : GlassOn || PixelOn ? Color.FromRgb(0xC9, 0xCD, 0xD6) : ColonyOn ? Color.FromRgb(0xB0, 0xAE, 0xAC) : Color.FromRgb(0x8E, 0x8E, 0x93);
                 To(_songColour, on ? song : ColonyOn ? Color.FromRgb(0xE0, 0x9A, 0x5C) : Colors.White); // amber on the armour
                 To(_songTimes, on ? song : ColonyOn ? Color.FromRgb(0xE0, 0x9A, 0x5C) : grey);
                 To(_songArtist, on ? Color.FromRgb(0xC7, 0xC7, 0xCC) : grey);
