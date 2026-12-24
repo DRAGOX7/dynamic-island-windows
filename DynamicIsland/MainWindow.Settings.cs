@@ -520,6 +520,8 @@ namespace DynamicIsland
                 Toggle("jobs", "Long jobs", "Copying, moving and deleting files, installers, and your own scripts", _settings.ShowJobs, v => { _settings.ShowJobs = v; ApplyLiveSettings(); }));
             Card("The second bubble",
                 Toggle("two", "Two things at once", "Such as a timer or a download beside your music", _settings.TwoAtOnce, v => { _settings.TwoAtOnce = v; UpdateBubble(); }),
+                Choice("infront", "In front", "The other one goes to the bubble. Automatic: a timer, then a coding agent, then music", _settings.InFront, v => { _settings.InFront = v; _front = null; UpdateMode(); },
+                    ("Automatic", "auto"), ("Coding agent", "agent"), ("Music", "music")),
                 Toggle("privacy", "Camera and microphone in use", "Says which app is using them", _settings.ShowPrivacy, v => { _settings.ShowPrivacy = v; CheckPrivacy(); UpdateBubble(); }));
             Card("To-do reminders",
                 Toggle("remsound", "Chime", "A short sound with the notice", _settings.ReminderSound, v => _settings.ReminderSound = v),
@@ -639,7 +641,7 @@ namespace DynamicIsland
 
         // ------------------------------------------------------------------ keys and mouse
 
-        static readonly string[] ForMouse = { "none", "playpause", "next", "mute", "micmute", "output", "focus", "ocr", "colour", "shot", "translateclip", "todo", "prompter", "mirror", "awake", "dark", "settings" };
+        static readonly string[] ForMouse = { "none", "playpause", "swap", "next", "mute", "micmute", "output", "focus", "ocr", "colour", "shot", "translateclip", "todo", "prompter", "mirror", "awake", "dark", "settings" };
 
         void BuildKeys()
         {

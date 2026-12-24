@@ -28,6 +28,7 @@ namespace DynamicIsland
 
             Add("Island", "open", "Open or close the island", "", ToggleFromShortcut);
             Add("Island", "search", "Quick search", "", OpenSearch);
+            Add("Island", "swap", "Swap the island and the small bubble", "\uE8AB", () => { if (!SwapBubble()) Flash("Nothing to swap right now"); });
             Add("Island", "settings", "Open settings", "", () => OpenSettings());
             foreach (var tab in TabButtons)
                 Add("Open a tab", "tab:" + tab.Name, (string)tab.ToolTip, (string)tab.Content, () => OpenTab(tab));
@@ -172,6 +173,14 @@ namespace DynamicIsland
             Root.PreviewMouseUp += (_, e) =>
             {
                 if (_expanded || Asking) return;
+                // On the second bubble a right click trades places with the island. Another one in the same spot
+                // trades back, though the bubble has moved.
+                if (e.ChangedButton == MouseButton.Right && (StillAtSwap || e.Source is Visual on && Bubble.IsAncestorOf(on)) && SwapBubble())
+                {
+                    e.Handled = true;
+                    _hoverOpen.Stop();
+                    return;
+                }
                 string id = e.ChangedButton == MouseButton.Middle ? _settings.MiddleClick : e.ChangedButton == MouseButton.Right ? _settings.RightClick : null;
                 if (id is null or "none") return;
                 e.Handled = true;

@@ -51,6 +51,10 @@ shortcut of their own.
 - A second bubble beside the island: a timer next to your music, a running agent, a download, or an orange or green sign
   while an app uses your microphone or camera, with the app's name. A download's ring says that it is running, not how far it
   is, because the unfinished file does not tell its full size. It closes into a tick when the file is there. Click it for the folder.
+  Right-click the bubble to trade places: your music comes to the front and the coding agent goes to the bubble, or the other
+  way round. It stays so until what you put in front has been over for two minutes. An agent that needs you still comes to the front.
+  Pointing at a bubble you can swap does not open the island; a click does. Over a window the closed island lets clicks through,
+  so there choose what is **In front** in Settings > Closed island, or give the swap a shortcut in Settings > Keys and mouse.
 - If you like, a clock, the battery, the next prayer or what's next (a meeting or a reminder) while nothing is going on.
 - Coding agent at work: a spinning spark, the project, what it's doing and a timer. When it needs
   your permission or an answer, an orange dot and "Needs you". When a task of 4 s or longer
@@ -98,7 +102,7 @@ shortcut of their own.
 | --- | --- |
 | General | Start with Windows, how it opens and closes, staying out of the way, screen sharing, quick search, which display |
 | Look | Black, Suit (red and navy fabric with a raised web; messages hang on a thread) or Ink (living black liquid that drips, holds the cover and holds on to the pointer when it leaves: the island closes when the last rope breaks), notch or floating pill, three sizes, what an empty island shows, movement, colour, the glow on the music page |
-| Closed island | Every notice on its own switch, the second bubble, the to-do reminders' chime and how long "later" is, a reminder to rest your eyes |
+| Closed island | Every notice on its own switch, the second bubble and what is in front of it, the to-do reminders' chime and how long "later" is, a reminder to rest your eyes |
 | Notifications | Whether Windows' own pop-ups stay away, what a notice shows and for how long, when to keep quiet, and which apps |
 | Tabs, Widgets, Controls | What to show, dragged into your order. Also what sits beside the music |
 | Keys and mouse | Wheel, middle and right click, and your own shortcuts |

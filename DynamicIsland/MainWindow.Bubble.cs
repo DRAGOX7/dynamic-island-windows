@@ -1,6 +1,7 @@
 using System;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using DynamicIsland.Services;
@@ -21,11 +22,17 @@ namespace DynamicIsland
         DateTime _downloadedUntil;
         DateTime _workingSince = DateTime.Now;
 
+        Mode? _front;                   // what you brought to the front by right-clicking the bubble; null leaves it to the island
+        DateTime _frontSeen;            // when that was last going on
+        Point? _swapAt;                 // where the pointer was at the last swap, until it goes somewhere else
+
         double BubbleGap => Thin(_mode) ? 5 : Floating ? 7 : 14;
 
         void InitBubble()
         {
             StyleBubble();
+            // From the bubble straight onto the island: that is pointing at the island after all.
+            Bubble.MouseLeave += (_, _) => { if (Root.IsMouseOver && !_expanded && _settings.HoverToOpen && !Asking) _hoverOpen.Start(); };
             BubbleLoad.Calm = NoticeLoad.Calm = () => ReducedMotion;
             Bubble.MouseLeftButtonUp += (_, e) =>
             {
@@ -66,6 +73,64 @@ namespace DynamicIsland
             BubbleShift.Y = _top.Value;
         }
 
+        // ------------------------------------------------------------------ trading places
+
+        /// <summary>What can be on the island or in the bubble. The bubble takes the first one after the one on the island, starting over at the end.</summary>
+        static readonly (string id, Mode mode)[] Turns = { ("timer", Mode.Timer), ("agent", Mode.Agent), ("job", Mode.Job), ("download", Mode.Download), ("music", Mode.Music) };
+
+        bool GoingOn(Mode m) => m switch
+        {
+            Mode.Timer => _timer.AnyActive,
+            Mode.Agent => _agents?.ActiveCount > 0,
+            Mode.Job => JobOn,
+            Mode.Download => _downloads?.Current != null,
+            Mode.Music => ShowMusicCompact(),
+            _ => false,
+        };
+
+        bool AgentWaits => _agents?.Primary?.State == AgentState.Waiting;
+
+        /// <summary>
+        /// What you put in front, while it is going on: by a swap, or else in Settings. A swap keeps its place through a
+        /// short pause. Both give way to a coding agent that needs you.
+        /// </summary>
+        Mode? InFront()
+        {
+            Mode? m = _settings.InFront switch { "agent" => Mode.Agent, "music" => Mode.Music, _ => null };
+            if (m is { } chosen && !GoingOn(chosen)) m = null;
+            if (_front is { } swapped)
+            {
+                if (GoingOn(swapped)) { _frontSeen = DateTime.Now; m = swapped; }
+                else if (DateTime.Now - _frontSeen > TimeSpan.FromMinutes(2)) _front = null;
+            }
+            return m != null && AgentWaits ? Mode.Agent : m;
+        }
+
+        /// <summary>The bubble holds something that can take the island. An agent that needs you is not moved away.</summary>
+        bool CanSwap => !(AgentWaits && _mode == Mode.Agent) && Array.Exists(Turns, t => t.id == _bubble && GoingOn(t.mode));
+
+        /// <summary>Puts what is in the bubble on the island; what was there goes to the bubble.</summary>
+        bool SwapBubble()
+        {
+            if (!CanSwap) return false;
+            _front = Array.Find(Turns, t => t.id == _bubble).mode;
+            _frontSeen = DateTime.Now;
+            _swapAt = Mouse.GetPosition(Root);
+            UpdateMode();
+            return true;
+        }
+
+        /// <summary>
+        /// Pointing opens the island, but not at a bubble you can right-click, or there would be no time to.
+        /// And not after a swap, when the island only slid under the pointer.
+        /// </summary>
+        bool PointingOpens(bool atBubble) => _swapAt == null && !(atBubble && CanSwap);
+
+        /// <summary>The pointer has not moved since the swap, whatever is under it now.</summary>
+        bool StillAtSwap => _swapAt is { } p && (Mouse.GetPosition(Root) - p).Length < 8;
+
+        void ForgetSwap() { if (!StillAtSwap) _swapAt = null; }
+
         string BubbleWanted()
         {
             if (_mode is Mode.Expanded or Mode.Alert or Mode.Approve or Mode.Question or Mode.Prompter) return null;
@@ -78,11 +143,12 @@ namespace DynamicIsland
             if (_unseen.Count > 0) return "todo";
             if (_settings.TwoAtOnce)
             {
-                if (_timer.AnyActive && _mode != Mode.Timer) return "timer";
-                if (_agents?.ActiveCount > 0 && _mode != Mode.Agent) return "agent";
-                if (_mode != Mode.Job && JobOn) return "job";
-                if (loading) return "download";
-                if (_media is { HasSession: true, IsPlaying: true } && _mode != Mode.Music) return "music";
+                int on = Array.FindIndex(Turns, t => t.mode == _mode); // -1 when nothing is on the island: then from the top
+                for (int i = 1; i <= Turns.Length; i++)
+                {
+                    var (id, mode) = Turns[(on + i) % Turns.Length];
+                    if (mode != _mode && (mode == Mode.Music ? _media is { HasSession: true, IsPlaying: true } : GoingOn(mode))) return id;
+                }
             }
             if (_settings.NotifyBubble && _missed.Count > 0) return "messages";
             return KeepAwake.On ? "awake" : null;
@@ -149,6 +215,7 @@ namespace DynamicIsland
                 case "battery": Icon("\ueba0", "Red", $"{System.Math.Round(_battery.Level * 100)}% battery left. Plug in soon"); break;
                 case "awake": Icon("", "Orange", "Your PC is being kept awake"); break;
             }
+            if (CanSwap) Bubble.ToolTip = (Bubble.ToolTip is string tip && tip.Length > 0 ? tip + "\n" : "") + "Right-click to bring it to the front";
         }
 
         // ------------------------------------------------------------------ once a second

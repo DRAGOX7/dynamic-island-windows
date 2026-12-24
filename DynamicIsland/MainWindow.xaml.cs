@@ -72,7 +72,7 @@ namespace DynamicIsland
             _tick.Tick += OnTick;
 
             _hoverOpen = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(settings.HoverDelay) };
-            _hoverOpen.Tick += (_, _) => { _hoverOpen.Stop(); if (Root.IsMouseOver && !_expanded && !Asking) Expand(Bubble.IsMouseOver ? _bubbleTab : null); };
+            _hoverOpen.Tick += (_, _) => { _hoverOpen.Stop(); if (Root.IsMouseOver && !_expanded && !Asking && PointingOpens(Bubble.IsMouseOver)) Expand(Bubble.IsMouseOver ? _bubbleTab : null); };
             _hoverClose = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(settings.CloseDelay) };
             _hoverClose.Tick += (_, _) => { if (!InkHolds) CloseIfLeft(); }; // held by the ink: it asks again a moment later
 
@@ -81,11 +81,13 @@ namespace DynamicIsland
                 App.Trace($"MouseEnter mode={_mode} expanded={_expanded}");
                 _hoverClose.Stop();
                 _openedByShortcut = false;
+                ForgetSwap();
                 if (!_expanded && _settings.HoverToOpen && !Asking) _hoverOpen.Start();
             };
             Root.MouseLeave += (_, _) =>
             {
                 _hoverOpen.Stop();
+                ForgetSwap();
                 if (_expanded && !_openedByShortcut) _hoverClose.Start();
             };
             Root.MouseLeftButtonUp += (_, e) =>
@@ -352,7 +354,8 @@ namespace DynamicIsland
             else
             {
                 _transient = null;
-                if (_timer.AnyActive) m = Mode.Timer;
+                if (InFront() is { } front) m = front;
+                else if (_timer.AnyActive) m = Mode.Timer;
                 else if (_agents != null && _agents.ActiveCount > 0) m = Mode.Agent;
                 else if (ShowMusicCompact()) m = Mode.Music;
                 else if (JobOn) m = Mode.Job;

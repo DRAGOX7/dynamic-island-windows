@@ -146,6 +146,8 @@ namespace DynamicIsland.Services
         public bool ShowPrivacy { get; set; } = true;
         /// <summary>A second bubble beside the island when two things are going on.</summary>
         public bool TwoAtOnce { get; set; } = true;
+        /// <summary>What gets the island when several things are going on: "auto" (timer, agent, music), "agent" or "music".</summary>
+        public string InFront { get; set; } = "auto";
         /// <summary>Minutes of work between reminders to look away. 0: off.</summary>
         public int BreakEvery { get; set; }
         /// <summary>A short chime with a to-do reminder.</summary>
@@ -260,6 +262,7 @@ namespace DynamicIsland.Services
             if (Timers.Count > TimerService.MostTimers) Timers.RemoveRange(TimerService.MostTimers, Timers.Count - TimerService.MostTimers);
             NotifyApps ??= new(); NotifyMuted ??= new(); SearchUsed ??= new();
             if (NotifyShows is not ("all" or "sender" or "app")) NotifyShows = "all";
+            if (InFront is not ("auto" or "agent" or "music")) InFront = "auto";
             NotifySeconds = Math.Clamp(NotifySeconds, 2, 30);
             SnoozeMinutes = Math.Clamp(SnoozeMinutes, 1, 240);
             if (PrayerAdjust?.Length != 5) PrayerAdjust = new int[5];
