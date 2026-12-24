@@ -12,7 +12,7 @@
 <p align="center">
   <img alt="Windows 10 and 11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-0b0b0b?style=flat-square">
   <img alt=".NET 10" src="https://img.shields.io/badge/.NET-10-0b0b0b?style=flat-square">
-  <img alt="Version 1.10.0" src="https://img.shields.io/badge/version-1.10.0-0b0b0b?style=flat-square">
+  <img alt="Version 1.10.1" src="https://img.shields.io/badge/version-1.10.1-0b0b0b?style=flat-square">
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-0b0b0b?style=flat-square"></a>
   <img alt="No account, no tracking" src="https://img.shields.io/badge/account-none-0b0b0b?style=flat-square">
 </p>
@@ -76,7 +76,7 @@ There's more to change: a notch or a floating pill, three sizes, seven clock fac
 
 ## Install
 
-Download **[DynamicIslandSetup-1.10.0.exe](https://github.com/DRAGOX7/dynamic-island-windows/releases/download/v1.10.0/DynamicIslandSetup-1.10.0.exe)** from the [latest release](https://github.com/DRAGOX7/dynamic-island-windows/releases/latest) and run it. You can also build one yourself (below).
+Download **[DynamicIslandSetup-1.10.1.exe](https://github.com/DRAGOX7/dynamic-island-windows/releases/download/v1.10.1/DynamicIslandSetup-1.10.1.exe)** from the [latest release](https://github.com/DRAGOX7/dynamic-island-windows/releases/latest) and run it. You can also build one yourself (below).
 
 - Windows 10 version 2004 or later, or Windows 11, 64‑bit. It brings its own .NET, so nothing else is needed.
 - It installs for you alone, in `%LOCALAPPDATA%\Programs\Dynamic Island`, without asking for an administrator.
