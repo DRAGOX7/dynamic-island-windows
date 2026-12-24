@@ -691,7 +691,7 @@
                         <StackPanel x:Name="BigClock" Grid.Row="1" Orientation="Horizontal" VerticalAlignment="Center">
                             <Button x:Name="BtnMinus" Style="{StaticResource IconButton}" Width="30" Height="30" FontSize="12" Background="{StaticResource Fill2}" Content="&#xE738;"/>
                             <TextBlock x:Name="TimeBig" FontFamily="{StaticResource Display}" FontSize="52" FontWeight="Light" Margin="14,-6,14,0"
-                                       VerticalAlignment="Center" Typography.NumeralAlignment="Tabular" Text="5:00"/>
+                                       VerticalAlignment="Center" Typography.NumeralAlignment="Tabular" Background="Transparent" Text="5:00"/>
                             <Button x:Name="BtnPlus" Style="{StaticResource IconButton}" Width="30" Height="30" FontSize="12" Background="{StaticResource Fill2}" Content="&#xE710;"/>
                             <TextBlock x:Name="TimerName" Visibility="Collapsed" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource Secondary}" MaxWidth="150" Margin="16,0,0,0"
                                        VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>

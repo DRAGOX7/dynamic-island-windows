@@ -3,6 +3,8 @@ using System.IO;
 using System.Media;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Documents;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 using DynamicIsland.Services;
@@ -16,22 +18,24 @@ namespace DynamicIsland
         DispatcherTimer _alertAutoClose;
         Action _alertSecondary;
 
-        static readonly int[] PresetMinutes = { 1, 3, 5, 10, 15, 25, 45, 60 };
+        static readonly int[] PresetSeconds = { 30, 60, 180, 300, 600, 900, 1500, 2700, 3600 };
+        static readonly TimeSpan ShortestSet = TimeSpan.FromSeconds(5), LongestSet = TimeSpan.FromHours(3); // with plus and minus
+        bool _setSeconds;                           // plus and minus change the seconds: you clicked them on the big clock
+        Run _bigMinutes, _bigSeconds;
         static readonly (int focus, int rest)[] FocusPresets = { (15, 3), (25, 5), (45, 10), (50, 10) };
 
         void InitTimer()
         {
             InitTimers();
-            foreach (int m in PresetMinutes)
+            foreach (int seconds in PresetSeconds)
             {
                 var chip = new Button
                 {
                     Style = (Style)FindResource("PillButton"), Height = 24, FontSize = 11.5, Padding = new Thickness(10, 0, 10, 0),
-                    Margin = new Thickness(0, 0, 6, 0), Content = m < 60 ? $"{m}m" : "1h",
+                    Margin = new Thickness(0, 0, 6, 0), Content = seconds < 60 ? $"{seconds}s" : seconds < 3600 ? $"{seconds / 60}m" : "1h",
                 };
-                int minutes = m;
                 // Each tap adds a timer. A name you typed goes with it.
-                chip.Click += (_, _) => AddTimer(TimeSpan.FromMinutes(minutes), LengthReader.Read(TimerInput.Text).Name);
+                chip.Click += (_, _) => AddTimer(TimeSpan.FromSeconds(seconds), LengthReader.Read(TimerInput.Text).Name);
                 Chips.Children.Add(chip);
             }
             foreach (var (focus, rest) in FocusPresets)
@@ -73,6 +77,13 @@ namespace DynamicIsland
             };
             BtnMinus.Click += (_, _) => Adjust(-1);
             BtnPlus.Click += (_, _) => Adjust(+1);
+            TimeBig.MouseLeftButtonDown += (_, e) =>
+            {
+                if (!SettingLength) return;
+                e.Handled = true;
+                // The nearer side counts, so the colon and the space around the digits work too.
+                PickTimePart(e.GetPosition(TimeBig).X >= _bigSeconds.ContentStart.GetCharacterRect(LogicalDirection.Forward).X);
+            };
 
             RestoreAlarm();
 
@@ -129,10 +140,47 @@ namespace DynamicIsland
                 SetFocusLength(Math.Clamp(_timer.FocusMinutes + 5 * dir, 5, 120), _timer.BreakMinutes);
             else if (_timer.Mode == TimerService.Kind.Timer && !_timer.Active)
             {
-                var d = _timer.Duration + TimeSpan.FromMinutes(dir);
-                _timer.Duration = d < TimeSpan.FromMinutes(1) ? TimeSpan.FromMinutes(1) : d > TimeSpan.FromHours(3) ? TimeSpan.FromHours(3) : d;
+                var d = _timer.Duration + (_setSeconds ? TimeSpan.FromSeconds(5 * dir) : TimeSpan.FromMinutes(dir));
+                if (d >= ShortestSet) _timer.Duration = d > LongestSet ? LongestSet : d;
             }
             UpdateTimerUi();
+        }
+
+        /// <summary>The big clock shows the length for plus and minus: nothing is counting and you typed no length.</summary>
+        bool SettingLength => _timer.Mode == TimerService.Kind.Timer && !_timer.Active && LengthReader.Read(TimerInput.Text).Length == null;
+
+        void PickTimePart(bool seconds)
+        {
+            _setSeconds = seconds;
+            UpdateTimerUi();
+        }
+
+        /// <summary>While you set a length, the part that plus and minus change is bright and the other one is dim.</summary>
+        void ShowBigTime(string text)
+        {
+            bool setting = SettingLength;
+            TimeBig.Cursor = setting ? Cursors.Hand : null;
+            TimeBig.ToolTip = setting ? "Click the minutes or the seconds to change them" : null;
+            BtnMinus.ToolTip = !setting ? null : _setSeconds ? "5 seconds less" : "1 minute less";
+            BtnPlus.ToolTip = !setting ? null : _setSeconds ? "5 seconds more" : "1 minute more";
+            if (!setting)
+            {
+                _bigMinutes = _bigSeconds = null;
+                TimeBig.Text = text;
+                return;
+            }
+            if (_bigSeconds == null)
+            {
+                TimeBig.Inlines.Clear();
+                TimeBig.Inlines.Add(_bigMinutes = new Run());
+                TimeBig.Inlines.Add(_bigSeconds = new Run());
+            }
+            int colon = text.LastIndexOf(':');
+            _bigMinutes.Text = text[..(colon + 1)];
+            _bigSeconds.Text = text[(colon + 1)..];
+            var dim = (Brush)FindResource("Secondary");
+            _bigMinutes.Foreground = _setSeconds ? dim : Brushes.White;
+            _bigSeconds.Foreground = _setSeconds ? Brushes.White : dim;
         }
 
         void TickTimer()
@@ -184,10 +232,10 @@ namespace DynamicIsland
             bool stopwatch = kind == TimerService.Kind.Stopwatch;
             bool focus = kind == TimerService.Kind.Focus;
 
-            TimeBig.Text = alarm ? DateTime.Today.Add(_timer.AlarmTime).ToString("t")
+            ShowBigTime(alarm ? DateTime.Today.Add(_timer.AlarmTime).ToString("t")
                          : stopwatch ? FmtStopwatch(_timer.StopwatchElapsed)
                          : focus ? FmtClock(_timer.FocusRemaining)
-                         : FmtClock(_timer.Active ? _timer.Remaining : LengthReader.Read(TimerInput.Text).Length ?? _timer.Duration);
+                         : FmtClock(_timer.Active ? _timer.Remaining : LengthReader.Read(TimerInput.Text).Length ?? _timer.Duration));
             var compact = _timer.Compact;
             TCText.Text = compact == TimerService.Kind.Stopwatch ? FmtStopwatch(_timer.StopwatchElapsed)
                         : FmtClock(compact == TimerService.Kind.Focus ? _timer.FocusRemaining : _timer.Remaining);

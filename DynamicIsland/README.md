@@ -111,11 +111,15 @@ shortcut of their own.
 Tap a length to add a timer, or type one with a name. Up to six run at once. A single timer has the big clock; two or
 more get a tile each, where the ring pauses it and the cross removes it.
 
+The − and + beside the big clock change the bright part of it. Click the seconds and they go in steps of 5 seconds;
+click the minutes to go back to whole minutes.
+
 | You type | You get |
 | --- | --- |
 | Tea 5 min | Tea, 5:00 |
 | Laundry 1h 20m | Laundry, 1:20:00 |
 | Eggs 4:30 | Eggs, 4:30 |
+| Plank 45 sec | Plank, 0:45 |
 | 90 | 90 minutes, without a name |
 | الشاي 5 دقائق | الشاي, 5:00 |
 
