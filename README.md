@@ -12,7 +12,7 @@
 <p align="center">
   <img alt="Windows 10 and 11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-0b0b0b?style=flat-square">
   <img alt=".NET 10" src="https://img.shields.io/badge/.NET-10-0b0b0b?style=flat-square">
-  <img alt="Version 1.12.0" src="https://img.shields.io/badge/version-1.12.0-0b0b0b?style=flat-square">
+  <img alt="Version 1.15.0" src="https://img.shields.io/badge/version-1.15.0-0b0b0b?style=flat-square">
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-0b0b0b?style=flat-square"></a>
   <img alt="No account, no tracking" src="https://img.shields.io/badge/account-none-0b0b0b?style=flat-square">
 </p>
@@ -26,7 +26,7 @@
 ## Contents
 
 - [What it does](#what-it-does)
-- [Eight looks](#eight-looks)
+- [Thirteen looks](#thirteen-looks)
 - [Install](#install)
 - [Use it](#use-it)
 - [Privacy](#privacy)
@@ -61,7 +61,7 @@
 
 Every feature, with the details, is in the [app's README](DynamicIsland/README.md).
 
-## Eight looks
+## Thirteen looks
 
 Plain black, or something to wear. Pick one in **Settings > Look**, then a colour, or let the colour follow the album cover.
 
@@ -71,12 +71,15 @@ Plain black, or something to wear. Pick one in **Settings > Look**, then a colou
 | **Ink**: living ink that drips and reaches for your pointer<br><img src="website/img/looks/ink.webp" alt="The Ink look"> | **Sketch**: drawn in pencil; the strokes fan out on the beat<br><img src="website/img/looks/sketch.webp" alt="The Sketch look"> |
 | **Spark**: a black suit with a red web and sparks on the beat<br><img src="website/img/looks/spark.webp" alt="The Spark look"> | **Suit**: red and navy fabric with a raised web<br><img src="website/img/looks/suit.webp" alt="The Suit look"> |
 | **Colony**: dark armour; a thrown blade brings each message<br><img src="website/img/looks/colony.webp" alt="The Colony look"> | **Pixel**: a pixel city that follows the time of day; its windows light up with the music<br><img src="website/img/looks/pixel.webp" alt="The Pixel look"> |
+| **Neon**: a sign of glass tubes on a brick wall; it flickers on when the island opens<br><img src="website/img/looks/neon.webp" alt="The Neon look"> | **Doodle**: ink on white paper, drawn again and again while music plays<br><img src="website/img/looks/doodle.webp" alt="The Doodle look"> |
+| **Retro**: a cream window from an old desktop, with covers drawn in dots<br><img src="website/img/looks/retro.webp" alt="The Retro look"> | **Window**: a grey desktop window with a blue title bar and a level meter<br><img src="website/img/looks/window.webp" alt="The Window look"> |
+| **Sticker**: pastel paper, with a cat that nods with the music<br><img src="website/img/looks/sticker.webp" alt="The Sticker look"> |  |
 
 There's more to change: a notch or a floating pill, three sizes, seven clock faces, three visualizers, and which tabs and widgets you see, in what order.
 
 ## Install
 
-Download **[DynamicIslandSetup-1.12.0.exe](https://github.com/DRAGOX7/dynamic-island-windows/releases/download/v1.12.0/DynamicIslandSetup-1.12.0.exe)** from the [latest release](https://github.com/DRAGOX7/dynamic-island-windows/releases/latest) and run it. You can also build one yourself (below).
+Download **[DynamicIslandSetup-1.15.0.exe](https://github.com/DRAGOX7/dynamic-island-windows/releases/download/v1.15.0/DynamicIslandSetup-1.15.0.exe)** from the [latest release](https://github.com/DRAGOX7/dynamic-island-windows/releases/latest) and run it. You can also build one yourself (below).
 
 - Windows 10 version 2004 or later, or Windows 11, 64‑bit. It brings its own .NET, so nothing else is needed.
 - It installs for you alone, in `%LOCALAPPDATA%\Programs\Dynamic Island`, without asking for an administrator.
