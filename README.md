@@ -79,7 +79,7 @@ There's more to change: a notch or a floating pill, three sizes, seven clock fac
 
 ## Install
 
-Download **[DynamicIslandSetup-1.15.0.exe](https://github.com/DRAGOX7/dynamic-island-windows/releases/download/v1.15.0/DynamicIslandSetup-1.15.0.exe)** from the [latest release](https://github.com/DRAGOX7/dynamic-island-windows/releases/latest) and run it. You can also build one yourself (below).
+Download **[DynamicIslandSetup-1.15.0.exe](https://github.com/DRAGOX7/skerry/releases/download/v1.15.0/DynamicIslandSetup-1.15.0.exe)** from the [latest release](https://github.com/DRAGOX7/skerry/releases/latest) and run it. You can also build one yourself (below).
 
 - Windows 10 version 2004 or later, or Windows 11, 64‑bit. It brings its own .NET, so nothing else is needed.
 - It installs for you alone, in `%LOCALAPPDATA%\Programs\Dynamic Island`, without asking for an administrator.
@@ -120,8 +120,8 @@ Prayer times are worked out on your PC. Coding agents talk to the island only on
 You need Windows and the [.NET 10 SDK](https://dotnet.microsoft.com/download).
 
 ```powershell
-git clone https://github.com/DRAGOX7/dynamic-island-windows.git
-cd dynamic-island-windows
+git clone https://github.com/DRAGOX7/skerry.git
+cd skerry
 dotnet publish DynamicIsland -c Release -o publish
 .\publish\DynamicIsland.exe
 ```

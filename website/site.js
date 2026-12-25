@@ -1,6 +1,6 @@
 {
 // Put the link to the installer here once there is one. While it is empty, the page says so.
-const DOWNLOAD = 'https://github.com/DRAGOX7/dynamic-island-windows/releases/download/v1.15.0/DynamicIslandSetup-1.15.0.exe';
+const DOWNLOAD = 'https://github.com/DRAGOX7/skerry/releases/download/v1.15.0/DynamicIslandSetup-1.15.0.exe';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
