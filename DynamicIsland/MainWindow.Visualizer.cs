@@ -22,7 +22,7 @@ namespace DynamicIsland
         /// <summary>The little visualizer beside the song, in its chosen style, in all three places it shows.</summary>
         void BuildBars()
         {
-            CoverSpectrum.Fill = _accent;
+            CoverSpectrum.Fill = WindowOn ? Desktop.Meter : _accent;
             _compactBars.Clear(); _npBars.Clear(); _expandedBars.Clear(); _waves.Clear();
             foreach (var (host, list) in new[] { (CBars, _compactBars), (NPBars, _npBars), (EBars, _expandedBars) })
             {
@@ -81,6 +81,7 @@ namespace DynamicIsland
             // The cover breathes with the low notes
             double beat = _settings.CoverPulse && playing && _mode == Mode.Expanded ? Math.Clamp((_barLevels[0] * 0.7 + _barLevels[1] * 0.3 - 0.35) / 0.65, 0, 1) : 0;
             CoverScale.ScaleX = CoverScale.ScaleY = 1 + 0.045 * beat;
+            Nod(playing);
             return settled;
         }
 
@@ -88,11 +89,11 @@ namespace DynamicIsland
         Geometry Spectrum(int n, double w, double h)
         {
             var g = new GeometryGroup();
-            double gap = 2.6, bw = (w - gap * (n - 1)) / n;
+            double gap = 2.6, bw = (w - gap * (n - 1)) / n, round = Tones.IsWindow ? 0 : bw / 2;
             for (int i = 0; i < n; i++)
             {
                 double bh = 2 + Group(i, n) * (h - 2);
-                g.Children.Add(new RectangleGeometry(new Rect(i * (bw + gap), h - bh, bw, bh), bw / 2, bw / 2));
+                g.Children.Add(new RectangleGeometry(new Rect(i * (bw + gap), h - bh, bw, bh), round, round));
             }
             g.Freeze();
             return g;

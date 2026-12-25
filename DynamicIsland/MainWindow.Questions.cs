@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using DynamicIsland.Controls;
 using DynamicIsland.Services;
 
 namespace DynamicIsland
@@ -88,9 +89,8 @@ namespace DynamicIsland
 
         FrameworkElement OptionRow(string label, string detail, bool many)
         {
-            Brush Res(string key) => (Brush)FindResource(key);
-            Brush rest = Frozen("#1C1C1E"), over = Frozen("#2C2C2E"), chosen = Frozen("#26323F");
-            static Brush Frozen(string hex) { var b = new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex)); b.Freeze(); return b; }
+            Brush Res(string key) => Tones.Of(key);
+            Brush rest = Tones.Of("FieldFill"), over = Tones.Of("Raised"), chosen = Tones.Of("Chosen");
 
             var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center, FlowDirection = Reading(label) };
             text.Children.Add(new TextBlock { Text = AgentService.Reveal(label), FontSize = 13, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap });
@@ -109,9 +109,9 @@ namespace DynamicIsland
                 line.Children.Add(tick);
             }
             line.Children.Add(text);
-            var row = new Border
+            var row = new Box
             {
-                Background = rest, CornerRadius = new CornerRadius(12), Padding = new Thickness(12, 7, 12, 8), Margin = new Thickness(0, 0, 0, 6),
+                Background = rest, Round = 12, Padding = new Thickness(12, 7, 12, 8), Margin = new Thickness(0, 0, 0, 6),
                 Child = line, Cursor = Cursors.Hand, Tag = label, ToolTip = detail.Length > 150 ? AgentService.Reveal(detail) : null,
             };
             row.MouseEnter += (_, _) => row.Background = over;

@@ -104,7 +104,7 @@ namespace DynamicIsland
                 var t = new TextBlock { Text = ClockText(p.At), FontSize = 11.5, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(14, 0, 0, 0) };
                 t.SetValue(System.Windows.Documents.Typography.NumeralAlignmentProperty, FontNumeralAlignment.Tabular);
                 var name = new TextBlock { Text = p.Name, FontSize = 11.5, VerticalAlignment = VerticalAlignment.Center };
-                t.Foreground = on ? Res("Accent") : past ? Res("Tertiary") : Brushes.White;
+                t.Foreground = on ? Res("Accent") : past ? Res("Tertiary") : Tones.Of("Text");
                 name.Foreground = on ? Res("Accent") : past ? Res("Tertiary") : Res("Secondary");
                 if (on) t.FontWeight = name.FontWeight = FontWeights.SemiBold;
                 DockPanel.SetDock(t, Dock.Right);
@@ -210,8 +210,8 @@ namespace DynamicIsland
                 bool on = value == get();
                 var b = SetPill(label, () => set(value));
                 b.Tag = id + "=" + value; b.Height = 24; b.FontSize = 11.5; b.Margin = new Thickness(0, 0, 5, 5);
-                b.Background = on ? Brushes.White : Res("Fill1");
-                b.Foreground = on ? Brushes.Black : Brushes.White;
+                b.Background = on ? Tones.Of("Text") : Res("Fill1");
+                b.Foreground = on ? Tones.Of("OnText") : Tones.Of("Text");
                 list.Children.Add(b);
             }
             stack.Children.Add(Row(name, detail, current));

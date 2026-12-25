@@ -14,11 +14,11 @@ namespace DynamicIsland
         Color _glowNear, _glowFar;
         bool _hasGlow, _glowShown;
         (Color, Color, double) _glowPainted;
-        (bool, Color, bool) _glowWriting;
+        (bool, Color, string, bool) _glowWriting;
         int _glowTurn;
         readonly SolidColorBrush _songColour = new(Colors.White), _songTimes = new(Color.FromRgb(0x8E, 0x8E, 0x93)), _songArtist = new(Color.FromRgb(0x8E, 0x8E, 0x93));
 
-        bool GlowOn => _settings.MusicGlow && !SuitOn && !SketchOn && !ColonyOn && !GlassOn && !PixelOn && _hasGlow && _media is { HasSession: true };
+        bool GlowOn => _settings.MusicGlow && !SuitOn && !SketchOn && !ColonyOn && !GlassOn && !PixelOn && !NeonOn && !PaperOn && _hasGlow && _media is { HasSession: true };
 
         void InitGlow()
         {
@@ -39,15 +39,20 @@ namespace DynamicIsland
         {
             if (_media == null) return;
             bool on = GlowOn;
-            ArtGlow.Visibility = on || SuitOn || SketchOn || ColonyOn || GlassOn || PixelOn ? Visibility.Collapsed : Visibility.Visible; // the small one it replaces
+            ArtGlow.Visibility = on || SuitOn || SketchOn || ColonyOn || GlassOn || PixelOn || NeonOn || PaperOn ? Visibility.Collapsed : Visibility.Visible; // the small one it replaces
             var slow = TimeSpan.FromMilliseconds(ReducedMotion ? 0 : 900);
-            if (_glowWriting != (on, _glowNear, SuitOn || ColonyOn || PixelOn))
+            if (_glowWriting != (on, _glowNear, _settings.Look, LiveGlass))
             {
-                _glowWriting = (on, _glowNear, SuitOn || ColonyOn || PixelOn);
-                void To(SolidColorBrush b, Color c) => b.BeginAnimation(SolidColorBrush.ColorProperty, new ColorAnimation(c, slow));
+                _glowWriting = (on, _glowNear, _settings.Look, LiveGlass);
+                void To(SolidColorBrush b, Color c)
+                {
+                    var fade = new ColorAnimation(c, slow);
+                    if (b == _songColour) fade.Completed += (_, _) => EProgress.InvalidateVisual(); // some looks draw a pattern in place of the plain colour
+                    b.BeginAnimation(SolidColorBrush.ColorProperty, fade);
+                }
                 var song = Glow.Readable(_glowNear);
-                var grey = SuitOn ? Suit.Secondary : LiveGlass ? Color.FromRgb(0xE2, 0xE5, 0xEB) : GlassOn || PixelOn ? Color.FromRgb(0xC9, 0xCD, 0xD6) : ColonyOn ? Color.FromRgb(0xB0, 0xAE, 0xAC) : Color.FromRgb(0x8E, 0x8E, 0x93);
-                To(_songColour, on ? song : ColonyOn ? Color.FromRgb(0xE0, 0x9A, 0x5C) : Colors.White); // amber on the armour
+                var grey = PaperOn ? Tones.Now("Secondary") : SuitOn ? Suit.Secondary : NeonOn ? Neon.Secondary : LiveGlass ? Color.FromRgb(0xE2, 0xE5, 0xEB) : GlassOn || PixelOn ? Color.FromRgb(0xC9, 0xCD, 0xD6) : ColonyOn ? Color.FromRgb(0xB0, 0xAE, 0xAC) : Color.FromRgb(0x8E, 0x8E, 0x93);
+                To(_songColour, on ? song : PaperOn ? Tones.Now(WindowOn ? "Blue" : StickerOn ? "Accent" : "Text") : NeonOn ? Neon.Mix(Neon.Pink, Colors.White, 0.18) : ColonyOn ? Color.FromRgb(0xE0, 0x9A, 0x5C) : Colors.White); // amber on the armour
                 To(_songTimes, on ? song : ColonyOn ? Color.FromRgb(0xE0, 0x9A, 0x5C) : grey);
                 To(_songArtist, on ? Color.FromRgb(0xC7, 0xC7, 0xCC) : grey);
             }

@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Media;
 using System.Windows.Threading;
 using DynamicIsland.Interop;
+using DynamicIsland.Services;
 
 namespace DynamicIsland
 {
@@ -128,7 +129,7 @@ namespace DynamicIsland
         {
             bool on = _settings.HideFromCapture;
             BtnPrHide.Content = on ? "Hidden when sharing" : "Seen when sharing";
-            BtnPrHide.Foreground = on ? (Brush)FindResource("Green") : Brushes.White;
+            BtnPrHide.Foreground = on ? Tones.Of("Green") : Tones.Of("Text");
         }
     }
 }

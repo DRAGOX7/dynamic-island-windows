@@ -7,6 +7,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using DynamicIsland.Interop;
+using DynamicIsland.Controls;
 using DynamicIsland.Services;
 
 namespace DynamicIsland
@@ -75,11 +76,11 @@ namespace DynamicIsland
 
         // ------------------------------------------------------------------ building blocks
 
-        Brush Res(string key) => (Brush)FindResource(key);
+        Brush Res(string key) => Tones.Of(key);
 
         TextBlock Words(string s, double size = 12.5, string colour = null, bool bold = false) => new()
         {
-            Text = s, FontSize = size, Foreground = colour == null ? Brushes.White : Res(colour), TextWrapping = TextWrapping.Wrap,
+            Text = s, FontSize = size, Foreground = colour == null ? Tones.Of("Text") : Res(colour), TextWrapping = TextWrapping.Wrap,
             FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal, VerticalAlignment = VerticalAlignment.Center,
         };
 
@@ -98,7 +99,7 @@ namespace DynamicIsland
                 if (stack.Children.Count > 0) stack.Children.Add(new Rectangle { Height = 1, Fill = Res("Fill2"), Margin = new Thickness(12, 0, 0, 0) });
                 stack.Children.Add(r);
             }
-            SetBody.Children.Add(new Border { Background = Res("Card"), CornerRadius = new CornerRadius(14), Child = stack, Margin = new Thickness(0, title == null && SetBody.Children.Count > 0 ? 10 : 0, 0, 0) });
+            SetBody.Children.Add(Tones.Rim(new Box { Background = Res("Card"), Round = 14, Child = stack, Margin = new Thickness(0, title == null && SetBody.Children.Count > 0 ? 10 : 0, 0, 0) }));
             return stack;
         }
 
@@ -158,7 +159,7 @@ namespace DynamicIsland
                 b.Checked += (_, _) => { set(value); _settings.Save(); };
                 strip.Children.Add(b);
             }
-            return Row(name, detail, new Border { Background = new SolidColorBrush(Color.FromRgb(0x24, 0x24, 0x26)), CornerRadius = new CornerRadius(14), Padding = new Thickness(2), Child = strip });
+            return Row(name, detail, new Box { Background = Tones.Of("Inset"), Round = 14, Padding = new Thickness(2), Child = strip });
         }
 
         /// <summary>A picture the person has put there for this look, if there is one that opens.</summary>
@@ -198,14 +199,25 @@ namespace DynamicIsland
                     "M11,8.5 H25 A3.5,3.5 0 0 1 28.5,12 V24 A3.5,3.5 0 0 1 25,27.5 H11 A3.5,3.5 0 0 1 7.5,24 V12 A3.5,3.5 0 0 1 11,8.5 Z M12.5,21 L20,13 M16.5,23.5 L24.5,15", "#F4F7FC", false),
                 ("pixel", "Pixel", "A pixel city that follows the time of day; its windows light up with the music", "#1C3F6B",
                     "M8,28 V17 H14 V28 Z M15,28 V11 H21 V28 Z M22,28 V19 H28 V28 Z M24,8 H27 V11 H24 Z", "#FFE1A0", true),
+                ("neon", "Neon", "A neon sign on a brick wall: it flickers on when it opens and glows with the beat", "#1D1115",
+                    "M11,9 H25 A4,4 0 0 1 29,13 V23 A4,4 0 0 1 25,27 H11 A4,4 0 0 1 7,23 V13 A4,4 0 0 1 11,9 Z M13,22 V18 M18,22 V14 M23,22 V17", "#FF6FAE", false),
+                ("doodle", "Doodle", "Ink on white paper: thick, wobbly lines that shake a little with the music", "#FFFFFF",
+                    "M9,10 L27,8.5 L28.5,26 L8,27.5 Z M13,22 L16,15 L19,21 L23,13.5", "#0A0A0A", false),
+                ("retro", "Retro", "A cream window from an old desktop: bold outlines, a hard shadow and a cover drawn in dots", "#FBF4E8",
+                    "M8,10.5 H28 V26 H8 Z M8,15 H28 M10.4,12.8 H11 M13,12.8 H13.6 M23,15 V26 M29.6,12.5 V27.6 H10", "#33322E", false),
+                ("window", "Window", "A grey window from the nineties: a blue title bar, raised buttons and a level meter for the music", "#3F8C8C",
+                    "M8,10 H28 V13 H8 Z M8,14 H28 V26.5 H8 Z", "#E4E2DD", true),
+                ("sticker", "Sticker", "White paper with a pink grid and rose outlines, and a cat on the cover that nods with the music", "#FDD3E2",
+                    "M10,24 V11.5 L14.6,15.6 H21.4 L26,11.5 V24 Q18,29.5 10,24 Z M15,20 V21.4 M21,20 V21.4", "#A8506F", false),
                 ("ink", "Ink", "Living black ink that drips and grabs your pointer", "#ECECEF", "M18,6 C21,13 26.5,17 26.5,22.5 C26.5,27.2 22.7,30.5 18,30.5 C13.3,30.5 9.5,27.2 9.5,22.5 C9.5,17 15,13 18,6 Z", "#0B0B0D", true),
             };
             static Brush Paint(string hex) => new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));
-            var strip = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 7, 0, 3) };
+            var strip = new WrapPanel { Margin = new Thickness(0, 7, 0, 3) };
             var now = looks[0];
             foreach (var look in looks)
             {
                 if (look.id == _settings.Look) now = look;
+                var small = new ScaleTransform(0.95, 0.95);
                 var art = new Grid { Width = 36, Height = 36 };
                 art.Children.Add(new System.Windows.Shapes.Ellipse { Fill = Paint(look.circle), Stroke = Paint("#4A4A4E"), StrokeThickness = 1 });
                 var own = OwnPicture(look.id);
@@ -216,7 +228,7 @@ namespace DynamicIsland
                     if (look.filled) shape.Fill = Paint(look.ink); else { shape.Stroke = Paint(look.ink); shape.StrokeThickness = 1.1; }
                     art.Children.Add(shape);
                 }
-                var b = new RadioButton { Style = (Style)FindResource("LookDot"), GroupName = "Set_look", Content = art, Tag = "look=" + look.id, ToolTip = look.name, IsChecked = look.id == _settings.Look };
+                var b = new RadioButton { Style = (Style)FindResource("LookDot"), GroupName = "Set_look", Margin = new Thickness(0, 0, 4, 4), LayoutTransform = small, Content = art, Tag = "look=" + look.id, ToolTip = look.name, IsChecked = look.id == _settings.Look };
                 System.Windows.Automation.AutomationProperties.SetName(b, look.name);
                 var id = look.id;
                 b.Checked += (_, _) => { set(id); _settings.Save(); };
@@ -232,7 +244,7 @@ namespace DynamicIsland
         Button SetPill(string text, Action run, bool strong = false)
         {
             var b = new Button { Style = (Style)FindResource("PillButton"), Height = 26, Content = text, FontSize = 12 };
-            if (strong) { b.Background = Brushes.White; b.Foreground = Brushes.Black; }
+            if (strong) { b.Background = Tones.Of("Text"); b.Foreground = Tones.Of("OnText"); }
             b.Click += (_, _) => run();
             return b;
         }
@@ -245,7 +257,7 @@ namespace DynamicIsland
             ghost.IsHitTestVisible = false; ghost.Margin = new Thickness(2, 0, 0, 0); ghost.TextWrapping = TextWrapping.NoWrap;
             var grid = new Grid();
             grid.Children.Add(box); grid.Children.Add(ghost);
-            var frame = new Border { Style = (Style)FindResource("FieldBorder"), CornerRadius = new CornerRadius(12), Height = 30, Padding = new Thickness(10, 0, 10, 0), Child = grid, Background = new SolidColorBrush(Color.FromRgb(0x24, 0x24, 0x26)) };
+            var frame = new Box { Style = (Style)FindResource("FieldBorder"), Round = 12, Height = 30, Padding = new Thickness(10, 0, 10, 0), Child = grid, Background = Tones.Of("Inset") };
             var go = SetPill(button, () => done(box.Text), true);
             go.Height = 30; go.Margin = new Thickness(8, 0, 0, 0); go.Tag = id + ":go";
             DockPanel.SetDock(go, Dock.Right);
@@ -323,7 +335,7 @@ namespace DynamicIsland
                     dock.Children.Add(d);
                 }
                 var shift = new TranslateTransform();
-                var row = new Border { Height = ListRow, Tag = item.id, Child = dock, Background = Res("Card"), CornerRadius = new CornerRadius(12), RenderTransform = shift };
+                var row = new Box { Height = ListRow, Tag = item.id, Child = dock, Background = Res("Card"), Round = 12, RenderTransform = shift };
                 panel.Children.Add(row);
 
                 void Flip(bool v)
@@ -346,7 +358,7 @@ namespace DynamicIsland
                     e.Handled = true;
                     grip.CaptureMouse();
                     drag.Begin(e.GetPosition(panel).Y);
-                    row.Background = new SolidColorBrush(Color.FromRgb(0x2A, 0x2A, 0x2C));
+                    row.Background = Tones.Of("Lift");
                 };
                 grip.MouseMove += (_, e) =>
                 {
@@ -459,7 +471,7 @@ namespace DynamicIsland
                     ? new Ellipse { Fill = new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex)) }
                     : new Ellipse { Fill = new LinearGradientBrush(new GradientStopCollection { new(Color.FromRgb(0xFF, 0x37, 0x5F), 0), new(Color.FromRgb(0xFF, 0x9F, 0x0A), 0.35), new(Color.FromRgb(0x30, 0xD1, 0x58), 0.65), new(Color.FromRgb(0x0A, 0x84, 0xFF), 1) }, 45) };
                 fill.Margin = new Thickness(3);
-                var ring = new Border { Width = 26, Height = 26, CornerRadius = new CornerRadius(13), BorderThickness = new Thickness(1.5), BorderBrush = on ? Brushes.White : Brushes.Transparent, Background = Brushes.Transparent, Child = fill, Margin = new Thickness(2, 0, 2, 0), Cursor = Cursors.Hand, ToolTip = name, Tag = "accent=" + hex };
+                var ring = new Border { Width = 26, Height = 26, CornerRadius = new CornerRadius(13), BorderThickness = new Thickness(1.5), BorderBrush = on ? Tones.Of("Text") : Brushes.Transparent, Background = Brushes.Transparent, Child = fill, Margin = new Thickness(2, 0, 2, 0), Cursor = Cursors.Hand, ToolTip = name, Tag = "accent=" + hex };
                 ring.MouseLeftButtonUp += (_, e) =>
                 {
                     e.Handled = true;
@@ -476,7 +488,7 @@ namespace DynamicIsland
             foreach (var (name, hex) in Accents) Dot(name, hex);
             Card("Colour", Row(_settings.Accent == null ? "From the music" : Accents.FirstOrDefault(a => a.hex == _settings.Accent).name ?? "Your own",
                 _settings.Accent == null ? "Takes the colour of the cover" : "Used everywhere on the island", dots),
-                Toggle("glow", "Glow on the music page", SuitOn ? "Rests while the island wears the suit" : SketchOn ? "Rests with the Sketch look, which is black and white" : GlassOn ? "Rests on the Glass look" : ColonyOn ? "Rests on the Colony look's armour" : PixelOn ? "Rests with the Pixel look: the city lights up instead" : "A soft light in the colours of the cover", _settings.MusicGlow, v => { _settings.MusicGlow = v; UpdateGlow(); }));
+                Toggle("glow", "Glow on the music page", DoodleOn ? "Rests with the Doodle look, which is ink on paper" : RetroOn ? "Rests with the Retro look, which is ink on cream" : WindowOn ? "Rests with the Window look, which has plain colours" : StickerOn ? "Rests with the Sticker look, which is drawn on white paper" : SuitOn ? "Rests while the island wears the suit" : SketchOn ? "Rests with the Sketch look, which is black and white" : GlassOn ? "Rests on the Glass look" : ColonyOn ? "Rests on the Colony look's armour" : PixelOn ? "Rests with the Pixel look: the city lights up instead" : NeonOn ? "Rests with the Neon look: the tubes glow instead" : "A soft light in the colours of the cover", _settings.MusicGlow, v => { _settings.MusicGlow = v; UpdateGlow(); }));
         }
 
         /// <summary>After the shape or size of the closed island changed.</summary>
@@ -487,14 +499,21 @@ namespace DynamicIsland
             ApplyReserveSetting(); // the floating pill sits lower, so it needs a taller strip
         }
 
-        void ApplyAccent()
+        /// <summary>The colour you chose, or the look's own.</summary>
+        void UseAccent()
         {
             Color? c = null;
-            try { if (_settings.Accent != null) c = (Color)ColorConverter.ConvertFromString(_settings.Accent); } catch { }
-            Brush Frozen(Color x) { var b = new SolidColorBrush(x); b.Freeze(); return b; }
-            var app = Application.Current.Resources;
-            app["Accent"] = Frozen(c ?? Color.FromRgb(0x0A, 0x84, 0xFF));
-            app["SwitchOn"] = Frozen(c ?? Color.FromRgb(0x30, 0xD1, 0x58));
+            try { if (_settings.Accent != null) c = Tones.Fit((Color)ColorConverter.ConvertFromString(_settings.Accent)); } catch { }
+            Tones.Default("Accent");
+            Tones.Default("SwitchOn");
+            if (c is not { } own) return;
+            Tones.Set("Accent", own);
+            Tones.Set("SwitchOn", own);
+        }
+
+        void ApplyAccent()
+        {
+            UseAccent();
             RefreshTiles();
             if (_media != null) OnArtChanged(_media.Art);
         }
@@ -685,8 +704,8 @@ namespace DynamicIsland
             void Paint(Button b, string tag)
             {
                 bool on = tag == id + "=" + get();
-                b.Background = on ? Brushes.White : Res("Fill1");
-                b.Foreground = on ? Brushes.Black : Brushes.White;
+                b.Background = on ? Tones.Of("Text") : Res("Fill1");
+                b.Foreground = on ? Tones.Of("OnText") : Tones.Of("Text");
             }
             stack.Children.Add(Row(name, null, current));
             stack.Children.Add(options);
@@ -705,16 +724,16 @@ namespace DynamicIsland
                 Style = (Style)FindResource("Field"), IsReadOnly = true, IsReadOnlyCaretVisible = false, TextAlignment = TextAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
                 FontSize = 12, Text = Shown(), Tag = "key:" + action.Id, Cursor = Cursors.Hand, Focusable = true, ContextMenu = null,
             };
-            void Colour() => box.Foreground = box.Text == "None" ? Res("Secondary") : _hotkeyTaken.Contains(action.Id) ? Res("Orange") : Brushes.White;
+            void Colour() => box.Foreground = box.Text == "None" ? Res("Secondary") : _hotkeyTaken.Contains(action.Id) ? Res("Orange") : Tones.Of("Text");
             Colour();
-            var frame = new Border { Style = (Style)FindResource("FieldBorder"), CornerRadius = new CornerRadius(10), Width = 158, Height = 26, Cursor = Cursors.Hand, Child = box, Background = new SolidColorBrush(Color.FromRgb(0x24, 0x24, 0x26)) };
+            var frame = new Box { Style = (Style)FindResource("FieldBorder"), Round = 10, Width = 158, Height = 26, Cursor = Cursors.Hand, Child = box, Background = Tones.Of("Inset") };
             frame.PreviewMouseLeftButtonDown += (_, _) =>
             {
                 if (_recorder == box) return;
                 StopRecording();
                 _recorder = box; _recorderWas = box.Text;
                 box.Text = "Press the keys";
-                box.Foreground = Brushes.White;
+                box.Foreground = Tones.Of("Text");
                 RegisterHotkeys(false); // so that pressing one of ours lands here instead of running it
                 EnterTypingMode(box, frame);
             };
@@ -755,7 +774,7 @@ namespace DynamicIsland
             var box = _recorder;
             _recorder = null;
             box.Text = _recorderWas;
-            box.Foreground = _recorderWas == "None" ? Res("Secondary") : Brushes.White;
+            box.Foreground = _recorderWas == "None" ? Res("Secondary") : Tones.Of("Text");
             RegisterHotkeys(true);
         }
 

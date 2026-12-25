@@ -46,11 +46,10 @@ namespace DynamicIsland
             _battery.Changed += () => { if (BatteryLow != (_bubble == "battery")) UpdateBubble(); };
             _battery.WarnAt = _settings.LowBatteryAt;
             _battery.LowBattery += ShowLowBattery;
-            Resources["RedDim"] = new SolidColorBrush(Color.FromArgb(0x3D, 0xFF, 0x45, 0x3A));
             _battery.Start();
 
             OutputPick.MouseLeftButtonUp += (_, e) => { e.Handled = true; ShowOutputs(!_outputsOpen); };
-            OutputPick.MouseEnter += (_, _) => OutputPick.Background = (Brush)FindResource("Fill2");
+            OutputPick.MouseEnter += (_, _) => OutputPick.Background = Tones.Of("Fill2");
             OutputPick.MouseLeave += (_, _) => OutputPick.Background = Brushes.Transparent;
             MasterSlider.ValueChanging += (_, v) => { _audio.SetVolume((float)v); MasterPct.Text = $"{Math.Round(v * 100)}%"; MasterIcon.Content = VolumeGlyph((float)v, false); };
             MasterIcon.Click += (_, _) => { _audio.ToggleMute(); ShowMaster(_audio.Volume, _audio.Muted); };
@@ -121,7 +120,7 @@ namespace DynamicIsland
             var all = await System.Threading.Tasks.Task.Run(SoundOutputs.List);
             if (!_outputsOpen) return;
             foreach (var o in all) AppsList.Children.Add(OutputRow(o));
-            if (all.Count == 0) AppsList.Children.Add(new TextBlock { Text = "No speakers or headphones found", Foreground = (Brush)FindResource("Secondary"), FontSize = 11.5, Margin = new Thickness(2, 6, 0, 6) });
+            if (all.Count == 0) AppsList.Children.Add(new TextBlock { Text = "No speakers or headphones found", Foreground = Tones.Of("Secondary"), FontSize = 11.5, Margin = new Thickness(2, 6, 0, 6) });
         }
 
         FrameworkElement OutputRow(SoundOutput o)
@@ -132,8 +131,8 @@ namespace DynamicIsland
             dock.Children.Add(tick);
             dock.Children.Add(new TextBlock { Text = "\uE7F5", FontFamily = (FontFamily)FindResource("Icons"), FontSize = 13, Width = 28, VerticalAlignment = VerticalAlignment.Center });
             dock.Children.Add(new TextBlock { Text = o.Name, FontSize = 12.5, FontWeight = o.Current ? FontWeights.SemiBold : FontWeights.Normal, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
-            var row = new Border { Height = 30, CornerRadius = new CornerRadius(9), Padding = new Thickness(6, 0, 0, 0), Background = Brushes.Transparent, Cursor = System.Windows.Input.Cursors.Hand, Child = dock, Tag = o.Id };
-            row.MouseEnter += (_, _) => row.Background = (Brush)FindResource("Fill2");
+            var row = new Box { Height = 30, Round = 9, Padding = new Thickness(6, 0, 0, 0), Background = Brushes.Transparent, Cursor = System.Windows.Input.Cursors.Hand, Child = dock, Tag = o.Id };
+            row.MouseEnter += (_, _) => row.Background = Tones.Of("Fill2");
             row.MouseLeave += (_, _) => row.Background = Brushes.Transparent;
             row.MouseLeftButtonUp += async (_, e) =>
             {
@@ -160,7 +159,7 @@ namespace DynamicIsland
             var sessions = _audio.GetSessions();
             if (sessions.Count == 0)
             {
-                AppsList.Children.Add(new TextBlock { Text = "No apps are playing sound", Foreground = (Brush)FindResource("Secondary"), FontSize = 11.5, Margin = new Thickness(2, 6, 0, 6) });
+                AppsList.Children.Add(new TextBlock { Text = "No apps are playing sound", Foreground = Tones.Of("Secondary"), FontSize = 11.5, Margin = new Thickness(2, 6, 0, 6) });
                 return;
             }
             foreach (var s in sessions)

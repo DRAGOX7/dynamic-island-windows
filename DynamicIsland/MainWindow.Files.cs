@@ -59,7 +59,7 @@ namespace DynamicIsland
         void SetConvertLabel(string text, string color)
         {
             ConvertLabel.Text = text;
-            ConvertLabel.Foreground = (Brush)FindResource(color);
+            ConvertLabel.Foreground = Tones.Of(color);
         }
 
         async void ConvertFile(string path, string target)

@@ -7,6 +7,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 using DynamicIsland.Interop;
+using DynamicIsland.Controls;
 using DynamicIsland.Services;
 
 namespace DynamicIsland
@@ -84,8 +85,8 @@ namespace DynamicIsland
                                   string subtitle, Action action, string offGlyph, string offText)
         {
             var icon = new TextBlock { Text = glyph, FontFamily = (FontFamily)FindResource("Icons"), FontSize = 14, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-            var circle = new Border { Width = 30, Height = 30, CornerRadius = new CornerRadius(15), Background = (Brush)FindResource("Fill1"), Child = icon };
-            var sub = new TextBlock { FontSize = 11, Foreground = (Brush)FindResource("Secondary"), Text = subtitle ?? "", TextTrimming = TextTrimming.CharacterEllipsis };
+            var circle = new Box { Width = 30, Height = 30, Round = 15, Background = Tones.Of("Fill1"), Child = icon };
+            var sub = new TextBlock { FontSize = 11, Foreground = Tones.Of("Secondary"), Text = subtitle ?? "", TextTrimming = TextTrimming.CharacterEllipsis };
             var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(9, 0, 0, 0) };
             text.Children.Add(new TextBlock { Text = name, FontSize = 12, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
             text.Children.Add(sub);
@@ -93,16 +94,19 @@ namespace DynamicIsland
             DockPanel.SetDock(circle, Dock.Left);
             dock.Children.Add(circle);
             dock.Children.Add(text);
-            var card = (Brush)FindResource("Card");
-            var tile = new Border { Background = card, CornerRadius = new CornerRadius(15), Margin = new Thickness(3), Padding = new Thickness(9, 0, 8, 0), Height = 46, Cursor = Cursors.Hand, Child = dock, Tag = name };
-            tile.MouseEnter += (_, _) => tile.Background = (Brush)FindResource("Fill1");
+            var card = Tones.Of("Card");
+            var tile = new Box { Background = card, Round = 15, Margin = new Thickness(3), Padding = new Thickness(9, 0, 8, 0), Height = 46, Cursor = Cursors.Hand, Child = dock, Tag = name };
+            tile.MouseEnter += (_, _) => tile.Background = Tones.Of("Fill1");
             tile.MouseLeave += (_, _) => tile.Background = card;
+
+            Tones.Rim(tile);
 
             void Refresh()
             {
                 if (state == null) return;
                 bool? on = state();
-                circle.Background = on == true ? (Brush)FindResource(onColor) : (Brush)FindResource("Fill1");
+                icon.Foreground = Tones.Of(on == true ? "OnColour" : "Text");
+                circle.Background = on == true ? Tones.Of(onColor) : Tones.Of("Fill1");
                 icon.Text = on == false && offGlyph != null ? offGlyph : glyph;
                 sub.Text = on switch { true => "On", false => offText, _ => "Not available" };
                 tile.Opacity = on == null ? 0.5 : 1;
@@ -242,21 +246,21 @@ namespace DynamicIsland
             var src = web ? null : Native.GetShellIcon(item.Target);
             FrameworkElement icon = src != null ? new Image { Source = src, Width = 22, Height = 22 } : Glyph(web ? "" : "");
             if (icon is TextBlock g) { g.FontSize = 17; g.HorizontalAlignment = HorizontalAlignment.Center; }
-            var label = new TextBlock { Text = item.Name, FontSize = 10.5, Foreground = (Brush)FindResource("Secondary"), TextTrimming = TextTrimming.CharacterEllipsis, TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 3, 0, 0) };
+            var label = new TextBlock { Text = item.Name, FontSize = 10.5, Foreground = Tones.Of("Secondary"), TextTrimming = TextTrimming.CharacterEllipsis, TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 3, 0, 0) };
             var stack = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
             stack.Children.Add(icon);
             stack.Children.Add(label);
             var remove = new Button
             {
-                Style = (Style)FindResource("IconButton"), Width = 16, Height = 16, FontSize = 7, Content = "", Background = new SolidColorBrush(Color.FromRgb(0x48, 0x48, 0x4A)),
+                Style = (Style)FindResource("IconButton"), Width = 16, Height = 16, FontSize = 7, Content = "", Background = Tones.Of("Knob"),
                 HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Visibility = Visibility.Hidden, ToolTip = "Remove",
             };
             remove.Click += (_, _) => { _settings.Shortcuts.Remove(item); _settings.Save(); RenderShortcuts(); };
             var grid = new Grid();
             grid.Children.Add(stack);
             grid.Children.Add(remove);
-            var tile = new Border { Width = 74, Height = 48, CornerRadius = new CornerRadius(12), Margin = new Thickness(0, 0, 4, 0), Padding = new Thickness(4, 0, 4, 0), Background = Brushes.Transparent, Cursor = Cursors.Hand, Child = grid, ToolTip = item.Target };
-            tile.MouseEnter += (_, _) => { tile.Background = (Brush)FindResource("Fill2"); remove.Visibility = Visibility.Visible; };
+            var tile = new Box { Width = 74, Height = 48, Round = 12, Margin = new Thickness(0, 0, 4, 0), Padding = new Thickness(4, 0, 4, 0), Background = Brushes.Transparent, Cursor = Cursors.Hand, Child = grid, ToolTip = item.Target };
+            tile.MouseEnter += (_, _) => { tile.Background = Tones.Of("Fill2"); remove.Visibility = Visibility.Visible; };
             tile.MouseLeave += (_, _) => { tile.Background = Brushes.Transparent; remove.Visibility = Visibility.Hidden; };
             tile.MouseLeftButtonUp += (_, e) => { e.Handled = true; OpenAndClose(item.Target); };
             return tile;

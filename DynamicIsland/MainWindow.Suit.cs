@@ -31,7 +31,7 @@ namespace DynamicIsland
         /// <summary>The fabric looks: the Suit, and Spark, which is the same fabric in black with a red web.</summary>
         bool SuitOn => _settings.Look is "suit" or "spark";
         /// <summary>The looks drawn as still pictures under the words: the fabric, the Sketch look's paper grain and Colony's armour.</summary>
-        bool Clothed => SuitOn || SketchOn || ColonyOn || PixelOn || GlassOn && !LiveGlass; // live glass needs no picture
+        bool Clothed => SuitOn || SketchOn || ColonyOn || PixelOn || NeonOn || PaperOn || GlassOn && !LiveGlass; // live glass needs no picture
         bool Hangs(Mode m) => (SuitOn || InkOn) && m == Mode.Message;
 
         void InitSuit()
@@ -42,18 +42,20 @@ namespace DynamicIsland
             InitSpark();
             InitColony();
             InitGlass();
+            InitNeon();
+            InitDoodle();
             ApplyLook();
         }
 
         /// <summary>At the start, and after another look was chosen.</summary>
         void ApplyLook()
         {
-            static Brush Frozen(Color c) { var b = new SolidColorBrush(c); b.Freeze(); return b; }
+            Tones.Use(_settings.Look);
+            UseAccent();
             ApplyLiveGlass(); // first: whether the glass is live decides the greys
-            var app = Application.Current.Resources;
-            app["Secondary"] = Frozen(SuitOn ? Suit.Secondary : LiveGlass ? Color.FromRgb(0xE2, 0xE5, 0xEB) : GlassOn || PixelOn ? Color.FromRgb(0xC9, 0xCD, 0xD6) : ColonyOn ? Color.FromRgb(0xB0, 0xAE, 0xAC) : Color.FromRgb(0x8E, 0x8E, 0x93));
+            if (!Tones.Paper) Tones.Set("Secondary", SuitOn ? Suit.Secondary : NeonOn ? Neon.Secondary : LiveGlass ? Color.FromRgb(0xE2, 0xE5, 0xEB) : GlassOn || PixelOn ? Color.FromRgb(0xC9, 0xCD, 0xD6) : ColonyOn ? Color.FromRgb(0xB0, 0xAE, 0xAC) : Color.FromRgb(0x8E, 0x8E, 0x93));
             // On the Sketch look's paper grain the dimmest grey is lifted a little, so it stays readable.
-            app["Tertiary"] = Frozen(SuitOn ? Suit.Tertiary : SketchOn ? Color.FromRgb(0x80, 0x80, 0x85) : LiveGlass ? Color.FromRgb(0xD4, 0xD8, 0xDF) : GlassOn || PixelOn ? Color.FromRgb(0xB4, 0xB9, 0xC3) : ColonyOn ? Color.FromRgb(0x96, 0x96, 0x9C) : Color.FromRgb(0x63, 0x63, 0x66));
+            if (!Tones.Paper) Tones.Set("Tertiary", SuitOn ? Suit.Tertiary : NeonOn ? Neon.Tertiary : SketchOn ? Color.FromRgb(0x80, 0x80, 0x85) : LiveGlass ? Color.FromRgb(0xD4, 0xD8, 0xDF) : GlassOn || PixelOn ? Color.FromRgb(0xB4, 0xB9, 0xC3) : ColonyOn ? Color.FromRgb(0x96, 0x96, 0x9C) : Color.FromRgb(0x63, 0x63, 0x66));
             SuitEdge.Visibility = SuitOn ? Visibility.Visible : Visibility.Collapsed;
             // Glass: a fine light line round the island, brighter where light falls from above. Half of it lies outside the island.
             IslandShape.Stroke = GlassOn ? GlassRim : null;
@@ -74,6 +76,11 @@ namespace DynamicIsland
             if (_pixels != null && !PixelOn) MakePixels();
             StyleEdge();
             ApplyColony();
+            ApplyNeon();
+            ApplyDoodle();
+            ApplyRetro();
+            ApplyWindow();
+            ApplySticker();
             UpdateSuit();
             StyleBubble();
             PlaceHang();
@@ -83,11 +90,13 @@ namespace DynamicIsland
         Suit.Cut? ClothWanted()
         {
             if (!Clothed || Thin(_mode)) return null;
+            // The grey band and the title bar belong behind the tabs: a page without them is plain paper.
+            if (PaperOn && (_mode is Mode.Approve or Mode.Question or Mode.Prompter or Mode.Alert || Searching)) return Suit.Cut.Words;
             return _mode switch
             {
                 Mode.Expanded => _tabPanel == HomeTab ? Suit.Cut.Home : Suit.Cut.Page,
                 Mode.Approve or Mode.Question or Mode.Prompter or Mode.Alert => Suit.Cut.Page,
-                Mode.Message => ColonyOn || GlassOn || PixelOn ? Suit.Cut.Words : Suit.Cut.Small, // the armour fills a tall message too
+                Mode.Message => ColonyOn || GlassOn || PixelOn || NeonOn || PaperOn ? Suit.Cut.Words : Suit.Cut.Small, // the armour fills a tall message too
                 Mode.Music => ShowsPillLyrics ? Suit.Cut.Words : Suit.Cut.Small,
                 Mode.Idle => IdleText.Text.Length > 0 ? Suit.Cut.Words : Suit.Cut.Small,
                 _ => Suit.Cut.Words,
@@ -100,6 +109,7 @@ namespace DynamicIsland
             UpdateInk();
             if (Clothed && _clothPainted != (Dpi, Floating, _settings.Look)) PaintCloth();
             CheckPixel();
+            if (DoodleOn) ShapeDoodle(); // the dashes in the corners belong to the music page alone
             var now = ClothWanted();
             if (now == _clothShown) return;
             bool first = _clothShown == null;
@@ -114,12 +124,13 @@ namespace DynamicIsland
         {
             _clothPainted = (Dpi, Floating, _settings.Look);
             var (scale, floating, look) = _clothPainted;
+            RetroScale();
             int turn = ++_clothTurn;
             if (PixelOn) { MakePixels(); return; }
             foreach (var (cut, image) in _cloth)
             {
                 var scene = look == "glass" ? Scene() : null;
-                var pic = await Task.Run(() => look == "glass" ? Glass.Paint(cut, scale, floating, scene) : look == "sketch" ? Suit.Grain(cut, scale) : look == "colony" ? Suit.Armor(cut, scale, floating) : Suit.Paint(cut, scale, floating, look == "spark"));
+                var pic = await Task.Run(() => look == "glass" ? Glass.Paint(cut, scale, floating, scene) : look == "sketch" ? Suit.Grain(cut, scale) : look == "colony" ? Suit.Armor(cut, scale, floating) : look == "doodle" ? Doodle.Paint(cut, scale) : look == "retro" ? Retro.Paint(cut, scale, PageHeight) : look == "window" ? Desktop.Paint(cut, scale, PageHeight) : look == "sticker" ? Sticker.Paint(cut, scale, PageHeight) : look == "neon" ? Neon.Paint(cut, scale) : Suit.Paint(cut, scale, floating, look == "spark"));
                 if (turn != _clothTurn) return; // another look or display since
                 image.Source = pic;
                 (image.Width, image.Height) = (pic.Width, pic.Height); // a look may paint a piece taller than usual

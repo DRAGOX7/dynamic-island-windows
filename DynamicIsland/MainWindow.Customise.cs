@@ -170,10 +170,10 @@ namespace DynamicIsland
             card.IsHitTestVisible = false; // the tile is what you take hold of
             var t = new EditTile { Id = id, Card = card, Width = width };
             string name = AllWidgets.First(w => w.id == id).name;
-            t.Edge = new Rectangle { RadiusX = 18, RadiusY = 18, Stroke = Res("Tertiary"), StrokeThickness = 1.5, StrokeDashArray = new DoubleCollection { 4, 3 }, IsHitTestVisible = false };
+            t.Edge = new Rectangle { RadiusX = WindowOn ? 0 : 18, RadiusY = WindowOn ? 0 : 18, Stroke = Res("Tertiary"), StrokeThickness = 1.5, StrokeDashArray = new DoubleCollection { 4, 3 }, IsHitTestVisible = false };
             t.Remove = new Button
             {
-                Style = (Style)FindResource("IconButton"), Width = 24, Height = 24, FontSize = 10, Content = "", Background = new SolidColorBrush(Color.FromRgb(0x3A, 0x3A, 0x3C)), ToolTip = "Take it off the page", Tag = "remove:" + id,
+                Style = (Style)FindResource("IconButton"), Width = 24, Height = 24, FontSize = 10, Content = "", Background = Tones.Of("Button"), ToolTip = "Take it off the page", Tag = "remove:" + id,
             };
             AutomationProperties.SetName(t.Remove, "Remove " + name);
             t.Remove.Click += (_, _) => RemoveWidget(id);
@@ -233,7 +233,7 @@ namespace DynamicIsland
                 {
                     EditSlot.Visibility = Visibility.Visible;
                     EditSlot.Width = t.Width * scale; EditSlot.Height = EditCardHeight * scale;
-                    EditSlot.RadiusX = EditSlot.RadiusY = 18 * scale;
+                    EditSlot.RadiusX = EditSlot.RadiusY = WindowOn ? 0 : 18 * scale;
                     Canvas.SetLeft(EditSlot, x); Canvas.SetTop(EditSlot, y);
                 }
                 else
@@ -483,7 +483,7 @@ namespace DynamicIsland
             foreach (var s in AllSides)
             {
                 var chip = EditChip(s.glyph, s.name, "side:" + s.id, s.name);
-                if (s.id == Side) chip.Background = Res("Accent");
+                if (s.id == Side) { chip.Background = Res("Accent"); chip.Foreground = Res("OnColour"); }
                 var shift = new TranslateTransform();
                 var holder = new Border { Child = chip, Margin = new Thickness(0, 0, 6, 6), RenderTransform = shift };
                 chip.Click += (_, _) => PickSide(s.id);
@@ -539,7 +539,7 @@ namespace DynamicIsland
                 {
                     Text = s, FontSize = size, FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal, TextTrimming = TextTrimming.CharacterEllipsis, TextWrapping = rows.Count == 0 ? TextWrapping.Wrap : TextWrapping.NoWrap, Margin = new Thickness(0, top, 0, 0),
                 };
-                if (colour == null) t.Foreground = Brushes.White; else t.SetResourceReference(TextBlock.ForegroundProperty, colour);
+                if (colour == null) t.Foreground = Tones.Of("Text"); else t.SetResourceReference(TextBlock.ForegroundProperty, colour);
                 SideDueList.Children.Add(t);
             }
             if (rows.Count == 0)

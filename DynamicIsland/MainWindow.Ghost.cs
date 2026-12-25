@@ -99,7 +99,7 @@ namespace DynamicIsland
         void OnLineMaybeChanged()
         {
             bool thin = Thin(_mode);
-            IslandShadow.Opacity = thin ? 0.15 : 0.4;
+            IslandShadow.Opacity = thin ? 0.15 : Titled ? 0 : 0.4;
             if (thin) DrawLine();
             StyleBubble();
             if (_bubble != null) DrawBubble();
@@ -264,6 +264,11 @@ namespace DynamicIsland
             ContentHost.BeginAnimation(OpacityProperty, anim);
             InkLayer.BeginAnimation(OpacityProperty, anim);
             SketchLayer.BeginAnimation(OpacityProperty, anim);
+            NeonLayer.BeginAnimation(OpacityProperty, anim);
+            DoodleLayer.BeginAnimation(OpacityProperty, anim);
+            RetroShade.BeginAnimation(OpacityProperty, anim);
+            WindowLayer.BeginAnimation(OpacityProperty, anim);
+            RetroEdge.BeginAnimation(OpacityProperty, anim);
             ColonyLayer.BeginAnimation(OpacityProperty, anim);
             if (_bubbleTab != null) Bubble.BeginAnimation(OpacityProperty, anim);
         }

@@ -178,9 +178,9 @@ namespace DynamicIsland
             int colon = text.LastIndexOf(':');
             _bigMinutes.Text = text[..(colon + 1)];
             _bigSeconds.Text = text[(colon + 1)..];
-            var dim = (Brush)FindResource("Secondary");
-            _bigMinutes.Foreground = _setSeconds ? dim : Brushes.White;
-            _bigSeconds.Foreground = _setSeconds ? Brushes.White : dim;
+            var dim = Tones.Of("Secondary");
+            _bigMinutes.Foreground = _setSeconds ? dim : Tones.Of("Text");
+            _bigSeconds.Foreground = _setSeconds ? Tones.Of("Text") : dim;
         }
 
         void TickTimer()
@@ -240,8 +240,8 @@ namespace DynamicIsland
             TCText.Text = compact == TimerService.Kind.Stopwatch ? FmtStopwatch(_timer.StopwatchElapsed)
                         : FmtClock(compact == TimerService.Kind.Focus ? _timer.FocusRemaining : _timer.Remaining);
             bool resting = compact == TimerService.Kind.Focus && _timer.OnBreak; // a break is green, work is orange
-            TCText.Foreground = TimerRing.Stroke = (Brush)FindResource(resting ? "Green" : "Orange");
-            TimerTrack.Stroke = (Brush)FindResource(resting ? "GreenDim" : "OrangeDim");
+            TCText.Foreground = TimerRing.Stroke = Tones.Of(resting ? "Green" : "Orange");
+            TimerTrack.Stroke = Tones.Of(resting ? "GreenDim" : "OrangeDim");
 
             Chips.Visibility = kind == TimerService.Kind.Timer ? Visibility.Visible : Visibility.Hidden;
             BtnMinus.Visibility = BtnPlus.Visibility = stopwatch ? Visibility.Hidden : Visibility.Visible;
@@ -252,7 +252,7 @@ namespace DynamicIsland
                 int n = FocusToday;
                 string phase = _timer.LongBreak ? "Long break" : _timer.OnBreak ? "Break" : $"Round {_timer.Round % TimerService.RoundsBeforeLongBreak + 1} of {TimerService.RoundsBeforeLongBreak}";
                 FocusInfo.Text = phase + (n > 0 ? $"  ·  {n} done today" : "");
-                FocusInfo.Foreground = (Brush)FindResource(_timer.OnBreak ? "Green" : "Secondary");
+                FocusInfo.Foreground = Tones.Of(_timer.OnBreak ? "Green" : "Secondary");
             }
             BtnMinus.IsEnabled = BtnPlus.IsEnabled = focus ? !_timer.Active && !_timer.OnBreak : alarm ? _timer.AlarmAt == null : !_timer.Active;
 
@@ -261,13 +261,13 @@ namespace DynamicIsland
                 bool set = _timer.AlarmAt != null;
                 SetStartButton(set ? "Cancel" : "Set", !set);
                 BtnReset.IsEnabled = set;
-                TimeBig.Foreground = set ? (Brush)FindResource("Orange") : Brushes.White;
+                TimeBig.Foreground = set ? Tones.Of("Orange") : Tones.Of("Text");
             }
             else
             {
                 SetStartButton(_timer.Running ? "Pause" : _timer.Active ? "Resume" : "Start", !_timer.Running);
                 BtnReset.IsEnabled = _timer.Active || (focus && (_timer.OnBreak || _timer.Round > 0));
-                TimeBig.Foreground = focus && _timer.OnBreak ? (Brush)FindResource("Green") : Brushes.White;
+                TimeBig.Foreground = focus && _timer.OnBreak ? Tones.Of("Green") : Tones.Of("Text");
             }
 
             // Progress ring in the compact island: remaining time for a countdown, the second hand for the stopwatch.
@@ -282,8 +282,8 @@ namespace DynamicIsland
         void SetStartButton(string text, bool primaryGo)
         {
             BtnStart.Content = text;
-            BtnStart.Background = (Brush)FindResource(primaryGo ? "OrangeDim" : "Fill1");
-            BtnStart.Foreground = primaryGo ? (Brush)FindResource("Orange") : Brushes.White;
+            BtnStart.Background = Tones.Of(primaryGo ? "OrangeDim" : "Fill1");
+            BtnStart.Foreground = primaryGo ? Tones.Of("Orange") : Tones.Of("Text");
         }
 
         /// <summary>Counting up shows whole seconds passed; counting down (FmtClock) rounds up, so it ends on 0:00.</summary>
@@ -333,16 +333,16 @@ namespace DynamicIsland
             AlertSub.Text = caption;
             AlertTitle.Text = title;
             AlertIcon.Text = glyph;
-            AlertIcon.Foreground = (Brush)FindResource(colorKey);
-            AlertIconBg.Background = (Brush)FindResource(dimKey);
+            AlertIcon.Foreground = Tones.Of(colorKey);
+            AlertIconBg.Background = Tones.Of(dimKey);
             _alertSecondary = secondary;
             AlertSecondary.Visibility = secondary != null ? Visibility.Visible : Visibility.Collapsed;
             if (secondaryGlyph != null) AlertSecondary.Content = secondaryGlyph;
             AlertSecondary.ToolTip = secondaryTip;
             AlertBattery.Visibility = Visibility.Collapsed; // only the low battery alert draws one
             AlertIcon.Visibility = Visibility.Visible;
-            AlertSecondary.Background = (Brush)FindResource(dimKey);
-            AlertSecondary.Foreground = (Brush)FindResource(colorKey);
+            AlertSecondary.Background = Tones.Of(dimKey);
+            AlertSecondary.Foreground = Tones.Of(colorKey);
 
             if (sound) PlayAlarmSound();
             _alertAutoClose?.Stop();

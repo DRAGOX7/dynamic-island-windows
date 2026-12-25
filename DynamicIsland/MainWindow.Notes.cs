@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
+using DynamicIsland.Controls;
 using DynamicIsland.Services;
 
 namespace DynamicIsland
@@ -77,21 +78,21 @@ namespace DynamicIsland
             var mark = new Border
             {
                 Width = 16, Height = 16, CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(1.5), VerticalAlignment = VerticalAlignment.Center,
-                BorderBrush = (Brush)FindResource(item.Done ? "Green" : "Tertiary"), Background = item.Done ? (Brush)FindResource("Green") : Brushes.Transparent,
+                BorderBrush = Tones.Of(item.Done ? "Green" : "Tertiary"), Background = item.Done ? Tones.Of("Green") : Brushes.Transparent,
                 Child = item.Done ? new TextBlock
                 {
-                    Text = "", FontFamily = (FontFamily)FindResource("Icons"), FontSize = 8.5, FontWeight = FontWeights.Bold, Foreground = Brushes.Black,
+                    Text = "", FontFamily = (FontFamily)FindResource("Icons"), FontSize = 8.5, FontWeight = FontWeights.Bold, Foreground = Tones.Of("OnText"),
                     HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
                 } : null,
             };
             var text = new TextBlock
             {
                 Text = item.Text, FontSize = 12.5, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(9, 0, 6, 0),
-                Foreground = item.Done ? (Brush)FindResource("Secondary") : Brushes.White, TextDecorations = item.Done ? TextDecorations.Strikethrough : null,
+                Foreground = item.Done ? Tones.Of("Secondary") : Tones.Of("Text"), TextDecorations = item.Done ? TextDecorations.Strikethrough : null,
             };
             var remove = new Button
             {
-                Style = (Style)FindResource("IconButton"), Width = 20, Height = 20, FontSize = 8, Content = "", Foreground = (Brush)FindResource("Secondary"),
+                Style = (Style)FindResource("IconButton"), Width = 20, Height = 20, FontSize = 8, Content = "", Foreground = Tones.Of("Secondary"),
                 Visibility = Visibility.Hidden, ToolTip = "Remove",
             };
             remove.Click += (_, _) => { _settings.Todos.Remove(item); TodosChanged(item); };
@@ -105,7 +106,7 @@ namespace DynamicIsland
                 remind = new Button
                 {
                     Style = (Style)FindResource(has ? "PillButton" : "IconButton"), Height = 20, FontSize = has ? 11 : 12, Background = Brushes.Transparent, FlowDirection = FlowDirection.LeftToRight,
-                    Foreground = (Brush)FindResource(label == "Late" ? "Orange" : "Secondary"), Visibility = has ? Visibility.Visible : Visibility.Hidden,
+                    Foreground = Tones.Of(label == "Late" ? "Orange" : "Secondary"), Visibility = has ? Visibility.Visible : Visibility.Hidden,
                     ToolTip = !has ? "Remind me" : (label == "Late" ? "Was due " : "") + WhenText(item.Due.Value, item.Repeat),
                 };
                 if (has)
@@ -127,11 +128,11 @@ namespace DynamicIsland
             dock.Children.Add(remove);
             if (remind != null) { DockPanel.SetDock(remind, Dock.Right); dock.Children.Add(remind); }
             dock.Children.Add(text);
-            var row = new Border { Height = 28, CornerRadius = new CornerRadius(9), Padding = new Thickness(7, 0, 4, 0), Background = Brushes.Transparent, Cursor = Cursors.Hand, Child = dock };
+            var row = new Box { Height = 28, Round = 9, Padding = new Thickness(7, 0, 4, 0), Background = Brushes.Transparent, Cursor = Cursors.Hand, Child = dock };
             if (item.Text.Length > (item.RemindAt != null ? 20 : 26)) row.ToolTip = item.Text;
             void Hover(bool on)
             {
-                row.Background = on ? (Brush)FindResource("Fill2") : Brushes.Transparent;
+                row.Background = on ? Tones.Of("Fill2") : Brushes.Transparent;
                 remove.Visibility = on ? Visibility.Visible : Visibility.Hidden;
                 if (remind != null && item.RemindAt == null) remind.Visibility = remove.Visibility;
             }

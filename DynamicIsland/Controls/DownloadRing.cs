@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Shapes;
+using DynamicIsland.Services;
 
 namespace DynamicIsland.Controls
 {
@@ -55,7 +56,7 @@ namespace DynamicIsland.Controls
             Width = Height = Size;
             _track = new Ellipse { StrokeThickness = Thick };
             _arc = new Ellipse { StrokeThickness = Thick, StrokeDashArray = new DoubleCollection { Full, Full }, StrokeDashOffset = Full * (1 - Part), RenderTransform = _turn, RenderTransformOrigin = new Point(.5, .5) };
-            _mark = new Path { StrokeThickness = 1.8, Stroke = Brushes.White, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, StrokeLineJoin = PenLineJoin.Round, RenderTransform = _pop, RenderTransformOrigin = new Point(.5, .5) };
+            _mark = new Path { StrokeThickness = 1.8, Stroke = Tones.Of("Text"), StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, StrokeLineJoin = PenLineJoin.Round, RenderTransform = _pop, RenderTransformOrigin = new Point(.5, .5) };
             Children.Add(_track); Children.Add(_arc); Children.Add(_mark);
             IsVisibleChanged += (_, _) => Turn(); // nothing moves while nobody can see it
             Loaded += (_, _) => Paint();
@@ -83,8 +84,8 @@ namespace DynamicIsland.Controls
 
         void Paint()
         {
-            _track.Stroke = (Brush)TryFindResource(_done ? "GreenDim" : "BlueDim");
-            _arc.Stroke = (Brush)TryFindResource(_done ? "Green" : "Blue");
+            _track.Stroke = Tones.Of(_done ? "GreenDim" : "BlueDim");
+            _arc.Stroke = Tones.Of(_done ? "Green" : "Blue");
             _mark.Data = _done ? Tick : _arrow ? ArrowMark : null;
         }
 

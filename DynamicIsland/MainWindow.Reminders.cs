@@ -80,7 +80,7 @@ namespace DynamicIsland
             TodoWhen.Visibility = w == null ? Visibility.Collapsed : Visibility.Visible;
             if (w == null) return;
             TodoWhenText.Text = w.Past ? WhenText(w.At, null) + " has passed" : WhenText(w.At, w.Repeat);
-            TodoWhenIcon.Foreground = TodoWhenText.Foreground = (Brush)FindResource(w.Past ? "Secondary" : "Orange");
+            TodoWhenIcon.Foreground = TodoWhenText.Foreground = Tones.Of(w.Past ? "Secondary" : "Orange");
         }
 
         // ------------------------------------------------------------------ words for a time

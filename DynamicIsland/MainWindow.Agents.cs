@@ -6,6 +6,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Shapes;
+using DynamicIsland.Controls;
 using DynamicIsland.Services;
 
 namespace DynamicIsland
@@ -81,7 +82,7 @@ namespace DynamicIsland
             AgentProj.Text = name;
             AgentAct.Text = done ? "  Done" : "  " + (string.IsNullOrEmpty(s.Activity) ? "Working…" : s.Activity);
             AgentTime.Text = waiting ? "Needs you" : Fmt(s.Elapsed);
-            AgentTime.Foreground = (Brush)FindResource(done ? "Green" : "Orange");
+            AgentTime.Foreground = Tones.Of(done ? "Green" : "Orange");
 
             int n = _agents.ActiveCount;
             AgentCountBadge.Visibility = !done && n > 1 ? Visibility.Visible : Visibility.Collapsed;
@@ -142,14 +143,14 @@ namespace DynamicIsland
         {
             FrameworkElement status = s.State switch
             {
-                AgentState.Working => new TextBlock { Text = "✳", FontFamily = new FontFamily("Segoe UI Symbol"), FontSize = 15, Foreground = (Brush)FindResource("Orange") },
-                AgentState.Waiting => new Ellipse { Width = 10, Height = 10, Fill = (Brush)FindResource("Orange") },
+                AgentState.Working => new TextBlock { Text = "✳", FontFamily = new FontFamily("Segoe UI Symbol"), FontSize = 15, Foreground = Tones.Of("Orange") },
+                AgentState.Waiting => new Ellipse { Width = 10, Height = 10, Fill = Tones.Of("Orange") },
                 AgentState.Done => new Border
                 {
-                    Width = 16, Height = 16, CornerRadius = new CornerRadius(8), Background = (Brush)FindResource("Green"),
-                    Child = new TextBlock { Text = "", FontFamily = (FontFamily)FindResource("Icons"), FontSize = 9, FontWeight = FontWeights.Bold, Foreground = Brushes.Black, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
+                    Width = 16, Height = 16, CornerRadius = new CornerRadius(8), Background = Tones.Of("Green"),
+                    Child = new TextBlock { Text = "", FontFamily = (FontFamily)FindResource("Icons"), FontSize = 9, FontWeight = FontWeights.Bold, Foreground = Tones.Of("OnText"), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
                 },
-                _ => new Ellipse { Width = 8, Height = 8, Fill = (Brush)FindResource("Tertiary") },
+                _ => new Ellipse { Width = 8, Height = 8, Fill = Tones.Of("Tertiary") },
             };
             status.HorizontalAlignment = HorizontalAlignment.Left;
             status.VerticalAlignment = VerticalAlignment.Top;
@@ -157,7 +158,7 @@ namespace DynamicIsland
 
             var title = new TextBlock { FontSize = 13, TextTrimming = TextTrimming.CharacterEllipsis };
             title.Inlines.Add(new System.Windows.Documents.Run(string.IsNullOrEmpty(s.Project) ? "Session" : s.Project) { FontWeight = FontWeights.SemiBold });
-            title.Inlines.Add(new System.Windows.Documents.Run("  " + s.Agent) { Foreground = (Brush)FindResource("Secondary"), FontSize = 11.5 });
+            title.Inlines.Add(new System.Windows.Documents.Run("  " + s.Agent) { Foreground = Tones.Of("Secondary"), FontSize = 11.5 });
 
             string stateText = s.State switch
             {
@@ -168,7 +169,7 @@ namespace DynamicIsland
             var activity = new TextBlock
             {
                 Text = stateText, FontSize = 11.5, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 2, 0, 0),
-                Foreground = s.State == AgentState.Waiting ? (Brush)FindResource("Orange") : (Brush)FindResource("Secondary"),
+                Foreground = s.State == AgentState.Waiting ? Tones.Of("Orange") : Tones.Of("Secondary"),
             };
             var body = new StackPanel();
             body.Children.Add(title);
@@ -177,13 +178,13 @@ namespace DynamicIsland
                 body.Children.Add(new TextBlock
                 {
                     Text = "“" + s.Prompt + "”", FontSize = 11, FontStyle = FontStyles.Italic, Margin = new Thickness(0, 2, 0, 0),
-                    Foreground = (Brush)FindResource("Tertiary"), TextTrimming = TextTrimming.CharacterEllipsis,
+                    Foreground = Tones.Of("Tertiary"), TextTrimming = TextTrimming.CharacterEllipsis,
                 });
 
             var time = new TextBlock
             {
                 Text = AgentTimeText(s), FontSize = 12, FontWeight = FontWeights.SemiBold,
-                Foreground = s.State == AgentState.Done ? (Brush)FindResource("Green") : s.State == AgentState.Idle ? (Brush)FindResource("Secondary") : (Brush)FindResource("Orange"),
+                Foreground = s.State == AgentState.Done ? Tones.Of("Green") : s.State == AgentState.Idle ? Tones.Of("Secondary") : Tones.Of("Orange"),
                 VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(10, 1, 0, 0),
             };
             _agentTimes.Add((s, time));
@@ -202,7 +203,7 @@ namespace DynamicIsland
                 var clear = new Button
                 {
                     Style = (Style)FindResource("IconButton"), Width = 22, Height = 22, FontSize = 9, Content = "",
-                    Foreground = (Brush)FindResource("Secondary"), VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(6, -2, -4, 0), ToolTip = "Clear",
+                    Foreground = Tones.Of("Secondary"), VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(6, -2, -4, 0), ToolTip = "Clear",
                 };
                 var session = s;
                 clear.Click += (_, _) => _agents.Clear(session);
@@ -211,17 +212,17 @@ namespace DynamicIsland
 
             if (HasAsk(s))
             {
-                var review = new Button { Style = (Style)FindResource("PillButton"), Height = 24, FontSize = 11.5, Background = (Brush)FindResource("Orange"), Foreground = Brushes.Black, Content = _questions.Any(q => q.Session == s) ? "Answer" : "Review", VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(10, 0, 0, 0), ToolTip = "Shows what it asks" };
+                var review = new Button { Style = (Style)FindResource("PillButton"), Height = 24, FontSize = 11.5, Background = Tones.Of("Orange"), Foreground = Tones.Of("OnText"), Content = _questions.Any(q => q.Session == s) ? "Answer" : "Review", VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(10, 0, 0, 0), ToolTip = "Shows what it asks" };
                 review.Click += (_, _) => Collapse(); // the closed island shows the question
                 time.Visibility = Visibility.Collapsed;
                 Grid.SetColumn(review, 2); grid.Children.Add(review);
             }
 
-            return new Border
+            return Tones.Rim(new Box
             {
-                Background = s.State == AgentState.Waiting ? new SolidColorBrush(Color.FromArgb(0x24, 0xFF, 0x9F, 0x0A)) : (Brush)new SolidColorBrush(Color.FromRgb(0x14, 0x14, 0x16)),
-                CornerRadius = new CornerRadius(14), Padding = new Thickness(12, 8, 12, 8), Margin = new Thickness(0, 0, 0, 6), Child = grid,
-            };
+                Background = s.State == AgentState.Waiting ? new SolidColorBrush(Color.FromArgb(0x24, 0xFF, 0x9F, 0x0A)) : Tones.Of("Card"),
+                Round = 14, Padding = new Thickness(12, 8, 12, 8), Margin = new Thickness(0, 0, 0, 6), Child = grid,
+            });
         }
 
         // ------------------------------------------------------------------ Claude Code connection
@@ -247,14 +248,14 @@ namespace DynamicIsland
             void Connect(Button b, bool connected)
             {
                 b.Content = connected ? "Disconnect" : "Connect";
-                b.Foreground = (Brush)FindResource(connected ? "Secondary" : "Orange");
+                b.Foreground = Tones.Of(connected ? "Secondary" : "Orange");
             }
             void Switch(Button b, FrameworkElement row, bool usable, bool isOn)
             {
                 row.IsEnabled = usable;
                 row.Opacity = usable ? 1 : 0.4;
                 b.Content = isOn ? "On" : "Off";
-                b.Foreground = (Brush)FindResource(isOn ? "Green" : "Secondary");
+                b.Foreground = Tones.Of(isOn ? "Green" : "Secondary");
             }
             Connect(BtnConnectClaude, on);
             ClaudeState.Text = on ? "Connected. New sessions show up here." : "See what it's doing and when it needs you.";

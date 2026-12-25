@@ -59,12 +59,18 @@ namespace DynamicIsland
                 return;
             }
             // A piece of the same fabric: the dark one, because of the icon on it.
-            Bubble.Background = SuitOn && ClothWords.Source is { } cloth ? new ImageBrush(cloth) { Viewbox = new Rect(0.53, 0, 0.055, 0.5), Stretch = Stretch.UniformToFill, AlignmentY = AlignmentY.Top } : Brushes.Black;
+            Bubble.Background = (SuitOn || NeonOn) && ClothWords.Source is { } cloth ? new ImageBrush(cloth) { Viewbox = new Rect(0.53, 0, 0.055, 0.5), Stretch = Stretch.UniformToFill, AlignmentY = AlignmentY.Top } : Tones.Of("Page");
             double h = FullSize(Mode.Timer).h;
             if (PixelOn) Bubble.Background = PixelBubble(Floating ? h : h + 4, h);
+            if (NeonOn) { Bubble.BorderBrush = _neonPink.Ink; Bubble.BorderThickness = Floating ? new Thickness(1.3) : new Thickness(1.3, 0, 1.3, 1.3); }
+            else if (DoodleOn) { Bubble.BorderBrush = Tones.Of("Edge"); Bubble.BorderThickness = Floating ? new Thickness(2, 2, 2, 3) : new Thickness(2, 0, 2, 3); }
+            else if (Titled) { Bubble.BorderBrush = Tones.Of("Edge"); Bubble.BorderThickness = Floating ? new Thickness(2) : new Thickness(2, 0, 2, 2); }
+            else if (!LiveGlass) Bubble.BorderBrush = Tones.Of("Page");
             Bubble.Height = h;
             Bubble.Width = Floating ? h : h + 4;
             Bubble.CornerRadius = Floating ? new CornerRadius(h / 2) : new CornerRadius(0, 0, h / 2 - 1, h / 2 - 1);
+            if (WindowOn) Bubble.CornerRadius = new CornerRadius(0);
+            if (RetroOn) Bubble.CornerRadius = Floating ? new CornerRadius(9) : new CornerRadius(0, 0, 9, 9);
             PlaceBubble();
         }
 
@@ -190,7 +196,7 @@ namespace DynamicIsland
             void Icon(string glyph, string colour, string tip)
             {
                 BubbleIcon.Text = glyph;
-                BubbleIcon.Foreground = (Brush)FindResource(colour);
+                BubbleIcon.Foreground = Tones.Of(colour);
                 Bubble.ToolTip = tip;
             }
             BubbleArt.Visibility = _bubble == "music" ? Visibility.Visible : Visibility.Collapsed;

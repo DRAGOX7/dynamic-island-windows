@@ -107,10 +107,10 @@ namespace DynamicIsland
                     Grid.SetColumn(t, col);
                     row.Children.Add(t);
                 }
-                var secondary = (Brush)FindResource("Secondary");
+                var secondary = Tones.Of("Secondary");
                 Cell(0, d.Date.ToString("ddd"), secondary, HorizontalAlignment.Left);
-                Cell(1, sym, Brushes.White, HorizontalAlignment.Center, "Segoe UI Symbol");
-                Cell(2, $"{Math.Round(d.High)}°", Brushes.White, HorizontalAlignment.Right);
+                Cell(1, sym, Tones.Of("Text"), HorizontalAlignment.Center, "Segoe UI Symbol");
+                Cell(2, $"{Math.Round(d.High)}°", Tones.Of("Text"), HorizontalAlignment.Right);
                 Cell(3, $"{Math.Round(d.Low)}°", secondary, HorizontalAlignment.Right);
                 WxDays.Children.Add(row);
             }
@@ -134,14 +134,14 @@ namespace DynamicIsland
             var culture = CultureInfo.CurrentCulture;
             CalMonth.Text = culture.DateTimeFormat.GetMonthName(today.Month);
             CalDays.Children.Clear();
-            var secondary = (Brush)FindResource("Secondary");
+            var secondary = Tones.Of("Secondary");
             for (int i = -2; i <= 2; i++)
             {
                 var d = today.AddDays(i);
                 CalDays.Children.Add(new TextBlock
                 {
                     Text = culture.DateTimeFormat.GetShortestDayName(d.DayOfWeek).ToUpperInvariant(),
-                    FontSize = 10, FontWeight = FontWeights.SemiBold, Foreground = i == 0 ? Brushes.White : secondary,
+                    FontSize = 10, FontWeight = FontWeights.SemiBold, Foreground = i == 0 ? Tones.Of("Text") : secondary,
                     HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 3),
                 });
             }
@@ -151,11 +151,11 @@ namespace DynamicIsland
                 var num = new TextBlock
                 {
                     Text = d.Day.ToString(), FontSize = 13, FontWeight = i == 0 ? FontWeights.Bold : FontWeights.Normal,
-                    Foreground = i < 0 ? (Brush)FindResource("Tertiary") : Brushes.White,
+                    Foreground = i < 0 ? Tones.Of("Tertiary") : i == 0 ? Tones.Of("OnColour") : Tones.Of("Text"),
                     HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
                 };
                 CalDays.Children.Add(i == 0
-                    ? new Border { Width = 26, Height = 26, CornerRadius = new CornerRadius(13), Background = (Brush)FindResource("Red"), Child = num }
+                    ? new Border { Width = 26, Height = 26, CornerRadius = new CornerRadius(13), Background = Tones.Of("Red"), Child = num }
                     : new Border { Width = 26, Height = 26, Child = num });
             }
             TickExpanded();
@@ -314,7 +314,7 @@ namespace DynamicIsland
                 UseBars.Children.Add(new Border
                 {
                     Height = Math.Max(3, 36 * _usage.PerDay[i] / most), VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(2, 0, 2, 0), CornerRadius = new CornerRadius(3),
-                    Background = today ? (Brush)FindResource("Accent") : (Brush)FindResource("Tertiary"), ToolTip = $"{day:dddd}: {ClaudeUsage.Short(_usage.PerDay[i])} tokens",
+                    Background = today ? Tones.Of("Accent") : Tones.Of("Tertiary"), ToolTip = $"{day:dddd}: {ClaudeUsage.Short(_usage.PerDay[i])} tokens",
                 });
             }
         }

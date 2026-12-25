@@ -88,7 +88,7 @@ namespace DynamicIsland
             NoticeLoad.Visibility = Visibility.Collapsed;
             NoticeIcon.Visibility = Visibility.Visible;
             NoticeIcon.Text = glyph;
-            NoticeIcon.Foreground = (Brush)FindResource(color);
+            NoticeIcon.Foreground = Tones.Of(color);
             NoticeTitle.Text = title;
             NoticeDetail.Text = detail;
             NoticeActions.Children.Clear();

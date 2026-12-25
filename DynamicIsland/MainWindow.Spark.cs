@@ -309,12 +309,13 @@ namespace DynamicIsland
             }
         }
 
-        List<Line> Outline()
+        /// <summary>The outlines of the island and of a message hanging under it. <paramref name="whole"/>: right up to the top of the screen.</summary>
+        List<Line> Outline(bool whole = false)
         {
             var loops = new List<Line>();
             if (IslandShape.Data is not Geometry shape) return loops;
             var flat = shape.GetFlattenedPathGeometry(0.5, ToleranceType.Absolute);
-            double screenTop = Floating ? -1 : _top.Value + 3;
+            double screenTop = Floating ? -1 : _top.Value + (whole ? 0.05 : 3);
             foreach (var figure in flat.Figures)
             {
                 var all = new List<Point> { figure.StartPoint };
@@ -328,11 +329,14 @@ namespace DynamicIsland
                 // Where points were left out, the outline is cut: it starts again just after the cut, so that going round never
                 // jumps across it. (A long straight side is not a cut: it is measured like any other.)
                 int cut = -1;
+                Point start = default, end = default;       // where it leaves the top of the screen, and where it comes back
                 for (int i = 0; i < all.Count; i++)
                 {
                     if (all[i].Y <= screenTop) continue;
-                    if (cut < 0 && all[(i - 1 + all.Count) % all.Count].Y <= screenTop) cut = line.Points.Count;
+                    var before = all[(i - 1 + all.Count) % all.Count];
+                    if (cut < 0 && before.Y <= screenTop) { cut = line.Points.Count; start = before; }
                     line.Points.Add(all[i]);
+                    if (whole && all[(i + 1) % all.Count].Y <= screenTop) end = all[(i + 1) % all.Count];
                 }
                 if (line.Points.Count < 3) continue;
                 if (cut > 0)
@@ -343,6 +347,7 @@ namespace DynamicIsland
                     line.Points.AddRange(turned);
                 }
                 line.Open = cut >= 0;
+                if (whole && line.Open) { line.Points.Insert(0, start); line.Points.Add(end); }
                 double run = 0;
                 for (int i = 0; i < line.Points.Count; i++)
                 {

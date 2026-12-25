@@ -151,7 +151,7 @@ namespace DynamicIsland
             }
             if (rows.Count == 0)
             {
-                DueList.Children.Add(Line("Nothing to hand in", 14, Brushes.White, true));
+                DueList.Children.Add(Line("Nothing to hand in", 14, Tones.Of("Text"), true));
                 DueList.Children.Add(Line("in the next 60 days", 11.5, Res("Secondary")));
                 return;
             }
@@ -171,7 +171,7 @@ namespace DynamicIsland
                 };
                 tick.Click += (_, _) => SetDone(d, !d.Done);
                 DockPanel.SetDock(tick, Dock.Left);
-                var name = Line(d.Title, 12.5, d.Done ? Res("Tertiary") : Brushes.White, true);
+                var name = Line(d.Title, 12.5, d.Done ? Res("Tertiary") : Tones.Of("Text"), true);
                 if (d.Done) name.TextDecorations = TextDecorations.Strikethrough;
                 var when = Line(DueLine(d, now), 11, d.Done || late ? Res("Secondary") : Res(DueColour(d, now)));
                 var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Background = Brushes.Transparent, ToolTip = DueTip(d) };

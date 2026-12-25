@@ -14,6 +14,8 @@ using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using DynamicIsland.Interop;
+using DynamicIsland.Controls;
+using DynamicIsland.Services;
 
 namespace DynamicIsland
 {
@@ -34,7 +36,7 @@ namespace DynamicIsland
         uint _ownClipboardSeq;
         bool _dragInside;
         DispatcherTimer _dragLeaveTimer;
-        static readonly Brush DropIdle = Frozen(Color.FromRgb(0x3A, 0x3A, 0x3C));
+        static readonly Brush DropIdle = Tones.Of("Dash");
         static readonly Brush DropActive = Frozen(Color.FromRgb(0x0A, 0x84, 0xFF));
 
         static Brush Frozen(Color c) { var b = new SolidColorBrush(c); b.Freeze(); return b; }
@@ -52,7 +54,7 @@ namespace DynamicIsland
             ClipSearch.TextChanged += (_, _) => RenderClips();
             foreach (var (kind, glyph, tip) in new[] { (ClipKind.Text, "\uE8D2", "Text only"), (ClipKind.Link, "\uE71B", "Links only"), (ClipKind.Image, "\uEB9F", "Images only"), (ClipKind.File, "\uE8A5", "Files only") })
             {
-                var b = new Button { Style = (Style)FindResource("IconButton"), Width = 22, Height = 22, FontSize = 11, Content = glyph, ToolTip = tip, Foreground = (Brush)FindResource("Secondary"), Tag = kind };
+                var b = new Button { Style = (Style)FindResource("IconButton"), Width = 22, Height = 22, FontSize = 11, Content = glyph, ToolTip = tip, Foreground = Tones.Of("Secondary"), Tag = kind };
                 b.Click += (_, _) => { _clipFilter = _clipFilter == kind ? null : kind; RenderClips(); };
                 ClipFilters.Children.Add(b);
             }
@@ -152,12 +154,12 @@ namespace DynamicIsland
             {
                 Text = System.IO.Path.GetFileName(path.TrimEnd('\\')),
                 FontSize = 10.5, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap,
-                TextTrimming = TextTrimming.CharacterEllipsis, MaxHeight = 28, Foreground = Brushes.White,
+                TextTrimming = TextTrimming.CharacterEllipsis, MaxHeight = 28, Foreground = Tones.Of("Text"),
             };
             var remove = new Button
             {
                 Style = (Style)FindResource("IconButton"), Width = 18, Height = 18, FontSize = 8,
-                Content = "", Background = new SolidColorBrush(Color.FromRgb(0x48, 0x48, 0x4A)),
+                Content = "", Background = Tones.Of("Knob"),
                 HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top,
                 Margin = new Thickness(0, -2, -2, 0), Visibility = Visibility.Hidden, ToolTip = "Remove from shelf",
             };
@@ -167,13 +169,13 @@ namespace DynamicIsland
             var grid = new Grid();
             grid.Children.Add(stack);
             grid.Children.Add(remove);
-            var tile = new Border
+            var tile = new Box
             {
-                Width = 70, Height = 76, Margin = new Thickness(2), CornerRadius = new CornerRadius(12),
+                Width = 70, Height = 76, Margin = new Thickness(2), Round = 12,
                 Background = Brushes.Transparent, Child = grid, Cursor = Cursors.Hand,
                 ToolTip = path + "\nDrag out to use · double-click to open",
             };
-            tile.MouseEnter += (_, _) => { tile.Background = (Brush)FindResource("Fill2"); remove.Visibility = Visibility.Visible; };
+            tile.MouseEnter += (_, _) => { tile.Background = Tones.Of("Fill2"); remove.Visibility = Visibility.Visible; };
             tile.MouseLeave += (_, _) => { tile.Background = Brushes.Transparent; remove.Visibility = Visibility.Hidden; };
             var more = new Button
             {
@@ -328,7 +330,7 @@ namespace DynamicIsland
             ClipEmpty.Visibility = ClipList.Children.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
             ClipEmpty.Text = _clips.Count == 0 ? "Copy something.\nIt will stay here." : "Nothing matches";
             foreach (Button b in ClipFilters.Children)
-                b.Foreground = (ClipKind)b.Tag == _clipFilter ? (Brush)FindResource("Blue") : (Brush)FindResource("Secondary");
+                b.Foreground = (ClipKind)b.Tag == _clipFilter ? Tones.Of("Blue") : Tones.Of("Secondary");
             BtnClearClip.Visibility = _clips.Count == 0 ? Visibility.Hidden : Visibility.Visible;
         }
 
@@ -372,7 +374,7 @@ namespace DynamicIsland
                 var m = HexColor.Match(head);
                 if (m.Success && TryColor(m.Groups[1].Value, out var col))
                     lead = new Border { Width = 16, Height = 16, CornerRadius = new CornerRadius(8), Background = new SolidColorBrush(col),
-                                        BorderBrush = new SolidColorBrush(Color.FromArgb(0x40, 255, 255, 255)), BorderThickness = new Thickness(1) };
+                                        BorderBrush = Tones.Paper ? Tones.Of("Edge") : new SolidColorBrush(Color.FromArgb(0x40, 255, 255, 255)), BorderThickness = new Thickness(1) };
                 else lead = Glyph(Uri.IsWellFormedUriString(head.Trim(), UriKind.Absolute) ? "" : "");
                 text = head.Replace("\r", " ").Replace("\n", " ").Trim();
             }
@@ -387,20 +389,20 @@ namespace DynamicIsland
             Grid.SetColumn(label, 1);
             grid.Children.Add(label);
 
-            var fill2 = (Brush)FindResource("Fill2");
-            var row = new Border
+            var fill2 = Tones.Of("Fill2");
+            var row = new Box
             {
-                Height = 30, CornerRadius = new CornerRadius(9), Margin = new Thickness(0, 0, 0, 5),
+                Height = 30, Round = 9, Margin = new Thickness(0, 0, 0, 5),
                 Padding = new Thickness(8, 0, 8, 0), Background = fill2, Child = grid, Cursor = Cursors.Hand,
                 ToolTip = c.Text != null && c.Text.Length > 60 ? c.Text[..Math.Min(400, c.Text.Length)] : "Click to copy",
             };
-            row.MouseEnter += (_, _) => row.Background = (Brush)FindResource("Hover");
+            row.MouseEnter += (_, _) => row.Background = Tones.Of("Hover");
             row.MouseLeave += (_, _) => row.Background = fill2;
             row.MouseLeftButtonUp += (_, e) =>
             {
                 CopyBack(c);
                 label.Text = "Copied";
-                label.Foreground = (Brush)FindResource("Green");
+                label.Foreground = Tones.Of("Green");
                 var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(0.9) };
                 t.Tick += (_, _) => { t.Stop(); RenderClips(); };
                 t.Start();
@@ -412,7 +414,7 @@ namespace DynamicIsland
         static TextBlock Glyph(string g) => new()
         {
             Text = g, FontFamily = (FontFamily)Application.Current.FindResource("Icons"), FontSize = 12,
-            Foreground = (Brush)Application.Current.FindResource("Secondary"),
+            Foreground = Tones.Of("Secondary"),
         };
 
         static bool TryColor(string hex, out Color c)

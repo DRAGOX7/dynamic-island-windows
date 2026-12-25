@@ -114,19 +114,16 @@ namespace DynamicIsland
 
         void OnArtChanged(BitmapSource art)
         {
-            Brush b = art == null ? new SolidColorBrush(Color.FromRgb(0x2C, 0x2C, 0x2E))
-                                  : new ImageBrush(art) { Stretch = Stretch.UniformToFill };
-            if (b.CanFreeze) b.Freeze();
-            CArt.Background = b;
-            NPArt.Background = b;
-            EArt.Background = art == null ? null : b;
+            CArt.Background = art == null ? Tones.Of("Raised") : CoverBrush(art, CArt.Width, 1.5);
+            NPArt.Background = art == null ? Tones.Of("Raised") : CoverBrush(art, NPArt.Width, 1.5);
+            EArt.Background = art == null ? null : CoverBrush(art, CoverBox.Width, 1.8);
             EArtPlaceholder.Visibility = art == null ? Visibility.Visible : Visibility.Collapsed;
 
             var (c, second) = _settings.Accent == null ? ArtColor.Pair(art) : ArtColor.With(((SolidColorBrush)FindResource("Accent")).Color);
             SetGlowColours(c, second, art != null);
             var dur = TimeSpan.FromMilliseconds(600);
             // On red fabric the cover's own colour can vanish, so the bars are silver there.
-            _accent.BeginAnimation(SolidColorBrush.ColorProperty, new ColorAnimation((SuitOn || SketchOn || ColonyOn || GlassOn || PixelOn) && _settings.Accent == null ? PixelOn ? Color.FromRgb(0xFF, 0xE1, 0xA0) : GlassOn ? Color.FromRgb(0xF4, 0xF6, 0xFA) : ColonyOn ? Color.FromRgb(0xE0, 0x9A, 0x5C) : SketchOn ? Color.FromRgb(0xF2, 0xF2, 0xF2) : SparkOn ? Color.FromRgb(0x7F, 0xE3, 0xFF) : Color.FromRgb(0xEC, 0xEA, 0xEC) : c, dur));
+            _accent.BeginAnimation(SolidColorBrush.ColorProperty, new ColorAnimation((SuitOn || SketchOn || ColonyOn || GlassOn || PixelOn || NeonOn || PaperOn) && _settings.Accent == null ? PaperOn ? Tones.Now(WindowOn ? "Blue" : StickerOn ? "Accent" : "Text") : NeonOn ? Neon.Cyan : PixelOn ? Color.FromRgb(0xFF, 0xE1, 0xA0) : GlassOn ? Color.FromRgb(0xF4, 0xF6, 0xFA) : ColonyOn ? Color.FromRgb(0xE0, 0x9A, 0x5C) : SketchOn ? Color.FromRgb(0xF2, 0xF2, 0xF2) : SparkOn ? Color.FromRgb(0x7F, 0xE3, 0xFF) : Color.FromRgb(0xEC, 0xEA, 0xEC) : c, dur));
             GlowStop.BeginAnimation(GradientStop.ColorProperty,
                 new ColorAnimation(Color.FromArgb(art == null ? (byte)0 : (byte)0xA0, c.R, c.G, c.B), dur));
         }
@@ -148,6 +145,7 @@ namespace DynamicIsland
             if (!EProgress.IsDragging) EProgress.Value = known ? pos.TotalSeconds / dur.TotalSeconds : 0;
             EElapsed.Text = known ? Fmt(pos) : "";
             ERemain.Text = known ? "-" + Fmt(dur - pos) : "";
+            MoveThumb();
         }
 
         static string Fmt(TimeSpan t)

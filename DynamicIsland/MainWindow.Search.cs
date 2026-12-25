@@ -10,6 +10,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 using DynamicIsland.Interop;
+using DynamicIsland.Controls;
 using DynamicIsland.Services;
 
 namespace DynamicIsland
@@ -262,7 +263,7 @@ namespace DynamicIsland
             DockPanel.SetDock(detail, Dock.Right);
             name.Margin = new Thickness(11, 0, 0, 0);
             line.Children.Add(lead); line.Children.Add(detail); line.Children.Add(name);
-            var row = new Border { Height = SearchRow, CornerRadius = new CornerRadius(11), Padding = new Thickness(9, 0, 12, 0), Background = Brushes.Transparent, Child = line, Cursor = Cursors.Hand, Tag = f };
+            var row = new Box { Height = SearchRow, Round = 11, Padding = new Thickness(9, 0, 12, 0), Background = Brushes.Transparent, Child = line, Cursor = Cursors.Hand, Tag = f };
             if (f.Kind is FindKind.File or FindKind.Folder) row.ToolTip = f.Target;
             // Only a pointer that moves picks a row: rows also appear under one that is just lying there.
             row.MouseMove += (_, e) =>

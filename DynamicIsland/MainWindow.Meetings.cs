@@ -83,7 +83,7 @@ namespace DynamicIsland
         {
             RenderNextLine();
             NextList.Children.Clear();
-            var secondary = (Brush)FindResource("Secondary");
+            var secondary = Tones.Of("Secondary");
             TextBlock Text(string s, double size, Brush b, bool bold = false, double top = 0) => new()
             {
                 Text = s, FontSize = size, Foreground = b, FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal,
@@ -105,7 +105,7 @@ namespace DynamicIsland
                 var t = Text("See your next meeting here, and join it with one click.", 12, secondary);
                 t.TextWrapping = TextWrapping.Wrap;
                 NextList.Children.Add(t);
-                NextList.Children.Add(Pill("Connect a calendar", (Brush)FindResource("Fill1"), Brushes.White, () => OpenSettings("calendar")));
+                NextList.Children.Add(Pill("Connect a calendar", Tones.Of("Fill1"), Tones.Of("Text"), () => OpenSettings("calendar")));
                 return;
             }
             var now = DateTime.Now;
@@ -113,16 +113,16 @@ namespace DynamicIsland
             var today = _calendar.Upcoming(now).FirstOrDefault(e => e.AllDay);
             if (events.Count == 0)
             {
-                NextList.Children.Add(Text(_calendar.Error ?? (_calendar.Loaded ? "Nothing coming up" : "Loading…"), 13, Brushes.White, true));
+                NextList.Children.Add(Text(_calendar.Error ?? (_calendar.Loaded ? "Nothing coming up" : "Loading…"), 13, Tones.Of("Text"), true));
                 if (_calendar.Loaded && _calendar.Error == null) NextList.Children.Add(Text(today != null ? "Today: " + today.Title : "in the next week", 11.5, secondary, top: 2));
                 return;
             }
             var first = events[0];
-            NextList.Children.Add(Text(first.Title, 14, Brushes.White, true));
+            NextList.Children.Add(Text(first.Title, 14, Tones.Of("Text"), true));
             bool soon = (first.Start - now).TotalMinutes < 15;
             string place = first.Place.Length > 0 && !first.Place.Contains("://") ? ", " + first.Place.Split('\n')[0] : "";
-            NextList.Children.Add(Text(When(first, now) + place, 11.5, soon ? (Brush)FindResource("Red") : secondary, top: 1));
-            if (first.JoinUrl != null) NextList.Children.Add(Pill("Join", (Brush)FindResource("Green"), Brushes.Black, () => Join(first)));
+            NextList.Children.Add(Text(When(first, now) + place, 11.5, soon ? Tones.Of("Red") : secondary, top: 1));
+            if (first.JoinUrl != null) NextList.Children.Add(Pill("Join", Tones.Of("Green"), Tones.Of("OnText"), () => Join(first)));
             for (int i = 1; i < events.Count; i++)
                 NextList.Children.Add(Text($"{When(events[i], now)}  {events[i].Title}", 11.5, secondary, top: i == 1 ? 9 : 3));
         }

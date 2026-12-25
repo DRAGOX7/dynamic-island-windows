@@ -7,6 +7,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using DynamicIsland.Interop;
+using DynamicIsland.Controls;
 using DynamicIsland.Services;
 
 namespace DynamicIsland
@@ -38,6 +39,7 @@ namespace DynamicIsland
                 if (_message != null && DateTime.Now >= _messageArmedAt) OpenMessage(_message);
             };
             MessagePanel.MouseRightButtonUp += (_, e) => { e.Handled = true; OpenSettings("notify"); };
+            BarClose.Click += (_, _) => BtnMessageClose.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
             BtnMessageClose.Click += (_, _) => { if (_message != null) _missed.Remove(_message.Id); EndMessage(); };
             BtnMessageCode.Click += (_, _) => { CopyCode((string)BtnMessageCode.Tag); EndMessage(); };
             BtnFeedClear.Click += (_, _) => { foreach (var m in Listed()) _feed.Remove(m); };
@@ -194,7 +196,9 @@ namespace DynamicIsland
         }
 
         /// <summary>As tall as its messages, up to four and a hint of the next.</summary>
-        double FeedHeight => FeedList.Children.Count switch { <= 2 => 228, 3 => 254, 4 => 308, _ => 330 };
+        double FeedHeight => FeedList.Children.Count switch { <= 2 => 228, 3 => 254 + FeedLines, 4 => 308 + FeedLines, _ => 330 };
+        /// <summary>On paper every row has an outline, which takes room too.</summary>
+        double FeedLines => Tones.Paper ? 4 * FeedList.Children.Count : 0;
 
         void RenderFeed()
         {
@@ -249,7 +253,7 @@ namespace DynamicIsland
             var dock = new DockPanel();
             DockPanel.SetDock(icon, Dock.Left); DockPanel.SetDock(acts, Dock.Right); DockPanel.SetDock(time, Dock.Right);
             dock.Children.Add(icon); dock.Children.Add(acts); dock.Children.Add(time); dock.Children.Add(text);
-            var row = new Border { Background = Res("Card"), CornerRadius = new CornerRadius(14), Padding = new Thickness(11, 7, 8, 8), Margin = new Thickness(0, 0, 0, 6), MinHeight = 46, Cursor = Cursors.Hand, Child = dock, Tag = m };
+            var row = new Box { Background = Res("Card"), Round = 14, Padding = new Thickness(11, 7, 8, 8), Margin = new Thickness(0, 0, 0, 6), MinHeight = 46, Cursor = Cursors.Hand, Child = dock, Tag = m }; Tones.Rim(row);
             row.MouseEnter += (_, _) => { acts.Visibility = Visibility.Visible; time.Visibility = Visibility.Collapsed; };
             row.MouseLeave += (_, _) => { acts.Visibility = Visibility.Collapsed; time.Visibility = Visibility.Visible; };
             row.MouseLeftButtonUp += (_, e) => { e.Handled = true; OpenMessage(m); };

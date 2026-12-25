@@ -109,8 +109,8 @@ namespace DynamicIsland
                     Margin = new Thickness(0, 0, 6, 0), Content = lang.Native, ToolTip = lang.Name,
                 };
                 bool selected = lang == _target;
-                chip.Background = selected ? Brushes.White : (Brush)FindResource("Fill1");
-                chip.Foreground = selected ? Brushes.Black : Brushes.White;
+                chip.Background = selected ? Tones.Of("Text") : Tones.Of("Fill1");
+                chip.Foreground = selected ? Tones.Of("OnText") : Tones.Of("Text");
                 var l = lang;
                 chip.Click += (_, _) => { SetTarget(l); Translate(); };
                 LangChips.Children.Add(chip);
@@ -149,14 +149,14 @@ namespace DynamicIsland
                     }
                 }
                 if (cts.IsCancellationRequested) return;
-                if (r.Error != null) { TrDetected.Text = "ERROR"; TrOutput.Text = r.Error; TrOutput.Foreground = (Brush)FindResource("Secondary"); return; }
+                if (r.Error != null) { TrDetected.Text = "ERROR"; TrOutput.Text = r.Error; TrOutput.Foreground = Tones.Of("Secondary"); return; }
                 _detected = r.DetectedCode;
                 var from = TranslateService.Find(r.DetectedCode);
                 _translateCaption = ((from?.Name ?? "Detected") + "  →  " + target.Name).ToUpperInvariant();
                 if (text.Trim().Length > TranslateService.MaxChars) _translateCaption += $"  ·  FIRST {TranslateService.MaxChars} CHARACTERS";
                 TrDetected.Text = _translateCaption;
                 _translated = true;
-                TrOutput.Foreground = Brushes.White;
+                TrOutput.Foreground = Tones.Of("Text");
                 TrOutput.Text = r.Text;
                 TrOutputScroll.ScrollToTop();
                 TrOutput.FlowDirection = target.Rtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
@@ -206,10 +206,10 @@ namespace DynamicIsland
         void EnterTypingMode(TextBox box, Border frame)
         {
             if (_typing && _typingBox == box) return;
-            if (_typingFrame != null) _typingFrame.BorderBrush = Brushes.Transparent;
+            if (_typingFrame != null) _typingFrame.BorderBrush = Tones.Of("Edge");
             _typingBox = box;
             _typingFrame = frame;
-            frame.BorderBrush = (Brush)FindResource("Blue");
+            frame.BorderBrush = Tones.Of("Blue");
             if (!_typing)
             {
                 _typing = true;
@@ -231,7 +231,7 @@ namespace DynamicIsland
         {
             if (!_typing) return;
             _typing = false;
-            _typingFrame.BorderBrush = Brushes.Transparent;
+            _typingFrame.BorderBrush = Tones.Of("Edge");
             _typingBox = null;
             _typingFrame = null;
             FlushNotes();

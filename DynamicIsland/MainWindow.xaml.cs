@@ -35,7 +35,7 @@ namespace DynamicIsland
         bool Asking => _mode is Mode.Message or Mode.Alert or Mode.Approve or Mode.Question or Mode.Prompter || (_mode == Mode.Notice && _noticeHasActions);
 
         /// <summary>Window height for a state: the island, its shadow and some room to bounce.</summary>
-        double HeightFor(Mode m) => m is Mode.Expanded or Mode.Approve or Mode.Question or Mode.Prompter ? Math.Max(WinH, SizeFor(m).h + 92) : Hangs(m) ? HangHeight : CompactH;
+        double HeightFor(Mode m) => m is Mode.Expanded or Mode.Approve or Mode.Question or Mode.Prompter ? Math.Max(WinH, SizeFor(m).h + 92) : Hangs(m) ? HangHeight : Titled && m == Mode.Message ? CompactH + MessageBarHeight : CompactH;
 
         readonly Settings _settings;
         readonly Spring _w = new(184, 0.05), _h = new(30, 0.05), _r = new(12, 0.02), _ear = new(7, 0.02), _top = new(0, 0.05);
@@ -65,6 +65,7 @@ namespace DynamicIsland
         {
             _settings = settings;
             _motion = settings.Motion;
+            Tones.Use(_settings.Look); // before anything asks for a colour
             InitializeComponent();
             PlaceWindow();
 
@@ -292,7 +293,7 @@ namespace DynamicIsland
             (Mode.Notice, _) when _noticeSmall => (SmallNoticeWidth, Floating ? 38 : 32),
             (Mode.Notice or Mode.Download or Mode.Job, false) => (400, 34),
             (Mode.Notice or Mode.Download or Mode.Job, true) => (380, 38),
-            (Mode.Message, _) => (MessageWidth, _messageTall ? 76 : 60),
+            (Mode.Message, _) => (MessageWidth, (_messageTall ? 76 : 60) + (Titled ? MessageBarHeight : 0)),
             (Mode.Approve, _) => (460, 178),
             (Mode.Question, _) => (QuestionWidth, _questionHeight),
             (Mode.NowPlaying, false) => (410, 32),
@@ -312,6 +313,9 @@ namespace DynamicIsland
         double RadiusFor(Mode m, double h)
         {
             if (Thin(m)) return h / 2;
+            if (WindowOn) return 0;
+            if (StickerOn) return m is Mode.Expanded or Mode.Message or Mode.Alert or Mode.Approve or Mode.Question or Mode.Prompter ? 18 : 13;
+            if (RetroOn) return m is Mode.Expanded or Mode.Message or Mode.Alert or Mode.Approve or Mode.Question or Mode.Prompter ? 15 : 10;
             if (Floating) return m == Mode.Expanded ? 42 : m == Mode.Message ? 30 : m is Mode.Approve or Mode.Question or Mode.Prompter ? 34 : h / 2;
             return m switch
             {
@@ -391,10 +395,12 @@ namespace DynamicIsland
             if (!ColonyModeChange(_mode, m)) return;
             if (GlassOn) GlassModeChange(_mode, m);
             if (PixelOn) PixelModeChange(_mode, m);
+            if (NeonOn) NeonModeChange(_mode, m);
+            if (DoodleOn) DoodleModeChange(_mode, m);
             _mode = m;
             var (w, h) = SizeFor(m);
             double r = RadiusFor(m, h);
-            double ear = Floating || Thin(m) ? 0 : m is Mode.Expanded or Mode.Alert or Mode.Approve or Mode.Question or Mode.Prompter ? 14 : m == Mode.Message ? 10 : 7;
+            double ear = Floating || Thin(m) || Titled ? 0 : m is Mode.Expanded or Mode.Alert or Mode.Approve or Mode.Question or Mode.Prompter ? 14 : m == Mode.Message ? 10 : 7;
             bool hang = Hangs(m);
             if (hang)
             {
@@ -589,7 +595,7 @@ namespace DynamicIsland
             bool moving = _w.Step(dt) | _h.Step(dt) | _r.Step(dt) | _ear.Step(dt) | _top.Step(dt) | _hang.Step(dt) | _swing.Step(dt) | _hangH.Step(dt);
             if (moving) UpdateShape();
             bool bars = AnimateBars(dt);
-            bool ink = StepInk(dt) | StepSpark(dt) | StepColony(dt) | StepPixel(dt);
+            bool ink = StepInk(dt) | StepSpark(dt) | StepColony(dt) | StepPixel(dt) | StepNeon(dt) | StepDoodle(dt);
 
             // Shrink the window back only once the collapse has fully settled, so nothing is cut off mid-spring.
             if (!moving && Height > HeightFor(_mode)) Height = HeightFor(_mode);
@@ -612,6 +618,10 @@ namespace DynamicIsland
                 SuitEdge.Clip = g;
                 foreach (System.Windows.Shapes.Path edge in SuitEdge.Children) edge.Data = g;
             }
+            if (NeonOn) ShapeNeon();
+            if (DoodleOn) ShapeDoodle();
+            if (RetroOn || StickerOn) ShapeRetro();
+            if (WindowOn) ShapeWindow();
             PlaceBubble();
             ShapeGlass();
         }
@@ -875,7 +885,7 @@ namespace DynamicIsland
             FlushNotes();
             if (_convert == null) CloseFileActions();
             if (ShortcutEditor.Visibility == Visibility.Visible) ShowShortcutEditor(false);
-            DropZone.Stroke = new SolidColorBrush(Color.FromRgb(0x3A, 0x3A, 0x3C));
+            DropZone.Stroke = Tones.Of("Dash");
         }
     }
 }

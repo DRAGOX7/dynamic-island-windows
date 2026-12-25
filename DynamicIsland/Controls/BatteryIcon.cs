@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Media;
+using DynamicIsland.Services;
 
 namespace DynamicIsland.Controls
 {
@@ -16,12 +17,8 @@ namespace DynamicIsland.Controls
         public double Level { get => (double)GetValue(LevelProperty); set => SetValue(LevelProperty, value); }
         public bool Charging { get => (bool)GetValue(ChargingProperty); set => SetValue(ChargingProperty, value); }
 
-        static readonly Brush Green = Frozen(Color.FromRgb(0x30, 0xD1, 0x58));
-        static readonly Brush Red = Frozen(Color.FromRgb(0xFF, 0x45, 0x3A));
-        static readonly Brush Outline = Frozen(Color.FromArgb(0x8C, 255, 255, 255));
-        static readonly Brush Nub = Frozen(Color.FromArgb(0x8C, 255, 255, 255));
-
-        static Brush Frozen(Color c) { var b = new SolidColorBrush(c); b.Freeze(); return b; }
+        /// <summary>The colour of that name where the icon stands: a title bar can have its own.</summary>
+        Brush Here(string key) => TryFindResource(key) as Brush ?? Tones.Of(key);
 
         protected override void OnRender(DrawingContext dc)
         {
@@ -32,13 +29,13 @@ namespace DynamicIsland.Controls
             double stroke = System.Math.Max(1, H * 0.09);
             double r = H * 0.28;
             var body = new Rect(stroke / 2, stroke / 2, bodyW - stroke, H - stroke);
-            dc.DrawRoundedRectangle(null, new Pen(Outline, stroke), body, r, r);
-            dc.DrawRoundedRectangle(Nub, null, new Rect(bodyW + 0.5, H * 0.32, nubW, H * 0.36), nubW / 2, nubW / 2);
+            dc.DrawRoundedRectangle(null, new Pen(Here("Shade"), stroke), body, r, r);
+            dc.DrawRoundedRectangle(Here("Shade"), null, new Rect(bodyW + 0.5, H * 0.32, nubW, H * 0.36), nubW / 2, nubW / 2);
 
             double pad = stroke + H * 0.09;
             var inner = new Rect(pad, pad, body.Width - pad * 2 + stroke, H - pad * 2);
             double lv = System.Math.Clamp(Level, 0, 1);
-            Brush fill = Charging ? Green : lv <= 0.2 ? Red : Brushes.White;
+            Brush fill = Charging ? Here("Green") : lv <= 0.2 ? Here("Red") : Here("Text");
             if (lv > 0)
                 dc.DrawRoundedRectangle(fill, null, new Rect(inner.X, inner.Y, System.Math.Max(1.5, inner.Width * lv), inner.Height), r * 0.6, r * 0.6);
 

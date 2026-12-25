@@ -6,6 +6,7 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Shapes;
+using DynamicIsland.Controls;
 using DynamicIsland.Services;
 
 namespace DynamicIsland
@@ -32,9 +33,9 @@ namespace DynamicIsland
 
             for (int i = 1; i < RingsShown; i++)
             {
-                var ring = new Path { Stroke = (Brush)FindResource("Orange"), StrokeThickness = 2.5, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round };
+                var ring = new Path { Stroke = Tones.Of("Orange"), StrokeThickness = 2.5, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round };
                 var box = new Grid { Width = 20, Height = 20, Margin = new Thickness(5, 0, 0, 0), Visibility = Visibility.Collapsed };
-                box.Children.Add(new Ellipse { Stroke = (Brush)FindResource("OrangeDim"), StrokeThickness = 2.5 });
+                box.Children.Add(new Ellipse { Stroke = Tones.Of("OrangeDim"), StrokeThickness = 2.5 });
                 box.Children.Add(ring);
                 TimerRings.Children.Insert(i, box);
                 _moreRings.Add((box, ring));
@@ -237,10 +238,10 @@ namespace DynamicIsland
                 dock.Children.Add(dial);
                 dock.Children.Add(remove);
                 dock.Children.Add(words);
-                View = new Border { Background = Res("Fill2"), CornerRadius = new CornerRadius(14), Margin = new Thickness(3), Child = dock };
+                View = new Box { Background = Res("Fill2"), Round = 14, Margin = new Thickness(3), Child = dock };
             }
 
-            Brush Res(string key) => (Brush)_w.FindResource(key);
+            Brush Res(string key) => Tones.Of(key);
 
             public void Update(bool tall)
             {
@@ -250,7 +251,7 @@ namespace DynamicIsland
                 _ring.Data = Arc(15, 15, 13.75, 1 - Of.Progress);
                 if (_running == Of.Running) return;
                 _running = Of.Running;
-                _time.Foreground = Of.Running ? Brushes.White : Res("Secondary");
+                _time.Foreground = Of.Running ? Tones.Of("Text") : Res("Secondary");
                 _pause.Content = Of.Running ? "" : "";
                 _pause.ToolTip = Of.Running ? "Pause" : "Resume";
                 AutomationProperties.SetName(_pause, _pause.ToolTip + " " + Of.Label);

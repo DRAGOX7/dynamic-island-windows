@@ -1,4 +1,5 @@
 using System;
+using DynamicIsland.Services;
 using System.Windows;
 using System.Windows.Media;
 using DynamicIsland.Interop;
@@ -50,16 +51,15 @@ namespace DynamicIsland
                 };
             }
             // the island itself: a tint over the glass, darker below, so words stay easy to read on anything behind it
-            IslandShape.Fill = LiveGlass ? GlassTint : Brushes.Black;
-            Bubble.Background = Bubble.BorderBrush = LiveGlass ? GlassBubble : Brushes.Black;
-            MessageBody.Foreground = LiveGlass ? MessageOnGlass : MessageGrey;
+            IslandShape.Fill = LiveGlass ? GlassTint : Tones.Of("Page");
+            Bubble.Background = Bubble.BorderBrush = LiveGlass ? GlassBubble : Tones.Of("Page");
+            MessageBody.Foreground = LiveGlass ? MessageOnGlass : Tones.Of("Body");
             PlaceGlass();
             ShapeGlass();
         }
 
         static readonly Brush GlassTint = Frozen(new LinearGradientBrush(Color.FromArgb(0xA8, 0x0C, 0x0E, 0x14), Color.FromArgb(0xB8, 0x08, 0x09, 0x0D), 90));
         static readonly Brush MessageOnGlass = Frozen(new SolidColorBrush(Color.FromRgb(0xE8, 0xEA, 0xEF)));
-        static readonly Brush MessageGrey = Frozen(new SolidColorBrush(Color.FromRgb(0xD1, 0xD1, 0xD6)));
         static readonly Brush GlassBubble = Frozen(new SolidColorBrush(Color.FromArgb(0xF0, 0x12, 0x14, 0x1A)));
 
         bool GlassVisible => !_hiddenForFullscreen && IsVisible;
